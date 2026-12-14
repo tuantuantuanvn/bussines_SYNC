@@ -1,0 +1,20 @@
+# Local & production config / secrets
+/config.php
+.env
+.env.*
+
+# Deploy archives
+*.zip
+
+# Runtime storage
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/database/*.sqlite
+/storage/database/*.sqlite-*
+!/storage/database/.gitkeep
+
+# Dependencies & OS files
+/vendor/
+/node_modules/
+.DS_Store
+Thumbs.db

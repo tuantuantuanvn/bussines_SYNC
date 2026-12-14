@@ -1,0 +1,113 @@
+<?php
+/** @var array<string, string> $settings */
+/** @var array{id: int, name: string, email: string} $admin */
+/** @var array{type: string, message: string}|null $flash */
+/** @var string $pageTitle */
+/** @var string $activeMenu */
+/** @var string $content */
+/** @var string $csrf */
+/** @var int $newLeadsBadge */
+
+use SyncViet\Helpers;
+
+$e = static fn (?string $s): string => Helpers::e($s);
+$navItems = [
+    ['key' => 'dashboard', 'label' => 'Tổng quan', 'href' => '/admin', 'badge' => 0],
+    ['key' => 'demos', 'label' => 'Sản phẩm Demo', 'href' => '/admin/demos', 'badge' => 0],
+    ['key' => 'leads', 'label' => 'Khách báo giá', 'href' => '/admin/leads', 'badge' => $newLeadsBadge],
+    ['key' => 'packages', 'label' => 'Bảng giá dịch vụ', 'href' => '/admin/packages', 'badge' => 0],
+    ['key' => 'posts', 'label' => 'Bài viết SEO', 'href' => '/admin/posts', 'badge' => 0],
+    ['key' => 'settings', 'label' => 'Cài đặt & Telegram', 'href' => '/admin/settings', 'badge' => 0],
+];
+?>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title><?= $e($pageTitle ?? 'Quản trị') ?> — SyncViet Admin</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/app.css?v=1">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased">
+  <div class="flex min-h-screen">
+    <!-- Sidebar (Desktop) -->
+    <aside class="hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
+      <div class="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
+        <span class="flex size-8 items-center justify-center rounded-xl bg-indigo-600 text-white font-black text-sm">S</span>
+        <div class="leading-tight">
+          <span class="block text-sm font-extrabold text-slate-900"><?= $e($settings['site_name'] ?? 'SyncViet') ?></span>
+          <span class="block text-[10px] font-semibold text-indigo-600 uppercase">Admin Studio</span>
+        </div>
+      </div>
+
+      <nav class="flex-1 space-y-1 p-3">
+        <?php foreach ($navItems as $item): ?>
+          <a href="<?= $e($item['href']) ?>" class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition <?= $activeMenu === $item['key'] ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' ?>">
+            <span><?= $e($item['label']) ?></span>
+            <?php if ($item['badge'] > 0): ?>
+              <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white"><?= $item['badge'] ?></span>
+            <?php endif; ?>
+          </a>
+        <?php endforeach; ?>
+      </nav>
+
+      <div class="border-t border-slate-200 p-4 space-y-2">
+        <a href="/" target="_blank" class="block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100">
+          Xem trang chủ ↗
+        </a>
+        <form method="POST" action="/admin/logout">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <button type="submit" class="w-full rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
+            Đăng xuất (<?= $e($admin['email']) ?>)
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex flex-1 flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 sm:px-6 backdrop-blur-xs">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="document.getElementById('adminMobileNav').classList.toggle('hidden')" class="lg:hidden inline-flex size-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700">☰</button>
+          <h1 class="truncate text-base sm:text-lg font-extrabold text-slate-900"><?= $e($pageTitle ?? 'Quản trị') ?></h1>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="/admin/demos/create" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition">
+            <span>+ Đăng Demo mới</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Mobile Nav -->
+      <div id="adminMobileNav" class="hidden lg:hidden border-b border-slate-200 bg-white px-4 py-3 space-y-1">
+        <?php foreach ($navItems as $item): ?>
+          <a href="<?= $e($item['href']) ?>" class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold <?= $activeMenu === $item['key'] ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700' ?>">
+            <span><?= $e($item['label']) ?></span>
+            <?php if ($item['badge'] > 0): ?>
+              <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white"><?= $item['badge'] ?></span>
+            <?php endif; ?>
+          </a>
+        <?php endforeach; ?>
+        <a href="/" target="_blank" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600">Xem trang chủ ↗</a>
+      </div>
+
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+        <?php if ($flash !== null): ?>
+          <div class="rounded-2xl border px-4 py-3 text-sm font-medium flex items-center justify-between <?= $flash['type'] === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900' ?>">
+            <span><?= $e($flash['message']) ?></span>
+            <button type="button" onclick="this.parentElement.remove()" class="text-xs opacity-60 hover:opacity-100">✕</button>
+          </div>
+        <?php endif; ?>
+
+        <?= $content ?>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<?php
+/** @var array<string, mixed>|null $demo */
+/** @var string $csrf */
+
+use SyncViet\Helpers;
+
+$e = static fn (?string $s): string => Helpers::e($s);
+$isEdit = $demo !== null;
+$action = $isEdit ? '/admin/demos/'.(int) $demo['id'].'/update' : '/admin/demos/store';
+$featuresText = $isEdit ? implode("\n", Helpers::decodeStringList((string) ($demo['features_json'] ?? ''))) : '';
+$gallery = $isEdit ? Helpers::decodeStringList((string) ($demo['gallery_json'] ?? '')) : [];
+$categories = Helpers::demoCategories();
+?>
+<form method="POST" action="<?= $e($action) ?>" enctype="multipart/form-data" class="space-y-6">
+  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <!-- Left Main Fields -->
+    <div class="lg:col-span-8 space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Tên sản phẩm Demo <span class="text-rose-600">*</span></label>
+        <input type="text" name="title" required value="<?= $e((string) ($demo['title'] ?? '')) ?>" placeholder="VD: Aura Commerce — Website Bán Hàng Thời Trang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Danh mục ngành</label>
+          <select name="category" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
+            <?php foreach ($categories as $code => $label): ?>
+              <option value="<?= $e($code) ?>" <?= (($demo['category'] ?? 'corporate') === $code) ? 'selected' : '' ?>><?= $e($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn Slug (bỏ trống tự tạo)</label>
+          <input type="text" name="slug" value="<?= $e((string) ($demo['slug'] ?? '')) ?>" placeholder="web-ban-hang-thoi-trang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Câu giới thiệu ngắn (Tagline)</label>
+        <input type="text" name="tagline" value="<?= $e((string) ($demo['tagline'] ?? '')) ?>" placeholder="Giao diện bán lẻ hiện đại, tối ưu 100% trên điện thoại..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Tóm tắt SEO (hiển thị trên Google)</label>
+        <textarea name="summary" rows="2" placeholder="Mô tả ngắn gọn 1–2 câu về sản phẩm mẫu này..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"><?= $e((string) ($demo['summary'] ?? '')) ?></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Mô tả chi tiết sản phẩm Demo</label>
+        <textarea name="description" rows="5" placeholder="Giới thiệu chi tiết bố cục, trải nghiệm người dùng, lợi ích cho khách hàng..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"><?= $e((string) ($demo['description'] ?? '')) ?></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Danh sách tính năng nổi bật (mỗi dòng 1 tính năng)</label>
+        <textarea name="features_text" rows="5" placeholder="Giao diện chuẩn Mobile & PC&#10;Tích hợp thanh toán VietQR & Zalo&#10;Tối ưu SEO Google tự động xuất Sitemap" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"><?= $e($featuresText) ?></textarea>
+      </div>
+
+      <!-- Gallery Multiple Screenshots -->
+      <div class="border-t border-slate-100 pt-5">
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Thư viện ảnh chụp màn hình chi tiết (chọn nhiều ảnh JPG/PNG/WebP)</label>
+        <input type="file" name="gallery_files[]" multiple accept="image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-3 text-xs text-slate-600">
+        <p class="mt-1 text-[11px] text-slate-500">Ảnh tải lên sẽ tự động được nén chuẩn WebP để trang tải siêu nhanh (tối đa 5 MB/ảnh).</p>
+
+        <?php if ($gallery !== []): ?>
+          <div class="mt-3 grid grid-cols-3 sm:grid-cols-4 gap-3">
+            <?php foreach ($gallery as $gUrl): ?>
+              <label class="relative block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1 cursor-pointer">
+                <img src="<?= $e($gUrl) ?>" alt="Gallery" class="aspect-[16/10] w-full rounded-lg object-cover">
+                <div class="mt-1 flex items-center gap-1.5 px-1 text-[11px] font-medium text-slate-700">
+                  <input type="checkbox" name="keep_gallery[]" value="<?= $e($gUrl) ?>" checked>
+                  <span>Giữ ảnh này</span>
+                </div>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </div>
+    </div>
+
+    <!-- Right Sidebar Settings -->
+    <div class="lg:col-span-4 space-y-5">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+        <h3 class="text-sm font-extrabold text-slate-900">Ảnh đại diện &amp; Link xem thử</h3>
+
+        <?php if (! empty($demo['thumbnail_url'])): ?>
+          <img src="<?= $e((string) $demo['thumbnail_url']) ?>" alt="Preview" class="w-full aspect-[16/10] rounded-xl object-cover border border-slate-200">
+        <?php endif; ?>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Tải ảnh đại diện từ máy (khuyên dùng 16:10)</label>
+          <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Hoặc dán link ảnh sẵn có</label>
+          <input type="text" name="thumbnail_url" value="<?= $e((string) ($demo['thumbnail_url'] ?? '')) ?>" placeholder="/assets/demos/demo-ecommerce.png" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-600 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Link Live Demo trực tiếp (tùy chọn)</label>
+          <input type="url" name="live_url" value="<?= $e((string) ($demo['live_url'] ?? '')) ?>" placeholder="https://demo1.syncviet.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
+          <p class="mt-1 text-[11px] text-slate-500">Nếu điền link, khách sẽ có thêm nút <strong>Live Demo</strong> mở khung xem thử Desktop / Tablet / Mobile.</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+        <h3 class="text-sm font-extrabold text-slate-900">Thông số &amp; Hiển thị</h3>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Giá triển khai tham khảo</label>
+          <input type="text" name="price_label" value="<?= $e((string) ($demo['price_label'] ?? '6.900.000 ₫')) ?>" placeholder="6.900.000 ₫" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Thời gian bàn giao</label>
+          <input type="text" name="delivery_time" value="<?= $e((string) ($demo['delivery_time'] ?? '5 – 7 ngày')) ?>" placeholder="5 – 7 ngày" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Công nghệ (cách nhau dấu phẩy)</label>
+          <input type="text" name="tech_stack" value="<?= $e((string) ($demo['tech_stack'] ?? 'PHP 8.4, Tailwind CSS, MySQL, SEO')) ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Thứ tự sắp xếp (số nhỏ lên đầu)</label>
+          <input type="number" name="sort_order" value="<?= (int) ($demo['sort_order'] ?? 0) ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+
+        <label class="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+          <input type="checkbox" name="is_featured" value="1" <?= (! $isEdit || ! empty($demo['is_featured'])) ? 'checked' : '' ?>>
+          <span>Ghim nổi bật ở Trang chủ</span>
+        </label>
+
+        <label class="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+          <input type="checkbox" name="is_published" value="1" <?= (! $isEdit || ! empty($demo['is_published'])) ? 'checked' : '' ?>>
+          <span>Hiển thị công khai cho khách xem</span>
+        </label>
+
+        <div class="pt-2 flex gap-2">
+          <a href="/admin/demos" class="flex-1 rounded-xl border border-slate-300 py-2.5 text-center text-xs font-bold text-slate-700 hover:bg-slate-50">Hủy</a>
+          <button type="submit" class="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer">
+            <?= $isEdit ? 'Lưu thay đổi' : 'Đăng Demo ngay' ?>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

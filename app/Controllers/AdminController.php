@@ -1,0 +1,741 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SyncViet\Controllers;
+
+use SyncViet\Auth;
+use SyncViet\Database;
+use SyncViet\Helpers;
+use SyncViet\Settings;
+
+final class AdminController
+{
+    public function loginForm(): void
+    {
+        if (Auth::check()) {
+            Helpers::redirect('/admin');
+        }
+
+        $csrf = Helpers::csrfToken();
+        $flash = Helpers::pullFlash();
+        $settings = Settings::all();
+        require SYNCVIET_APP.'/Views/admin/login.php';
+    }
+
+    public function loginSubmit(): void
+    {
+        if (! Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
+            Helpers::flash('error', 'Phiên đăng nhập không hợp lệ. Vui lòng thử lại.');
+            Helpers::redirect('/admin/login');
+        }
+
+        $ip = Helpers::clientIp();
+        if (! Helpers::hitRateLimit('admin-login:'.$ip, 8, 600)) {
+            Helpers::flash('error', 'Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau 10 phút.');
+            Helpers::redirect('/admin/login');
+        }
+
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
+
+        if (! Auth::attempt($email, $password)) {
+            Helpers::flash('error', 'Email hoặc mật khẩu không chính xác.');
+            Helpers::redirect('/admin/login');
+        }
+
+        Helpers::flash('success', 'Đăng nhập quản trị thành công!');
+        Helpers::redirect('/admin');
+    }
+
+    public function logout(): void
+    {
+        if (Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
+            Auth::logout();
+        }
+        Helpers::redirect('/admin/login');
+    }
+
+    public function dashboard(): void
+    {
+        $admin = Auth::requireAdmin();
+        $pdo = Database::pdo();
+
+        $stats = [
+            'new_leads' => (int) $pdo->query("SELECT COUNT(*) FROM leads WHERE status = 'new'")->fetchColumn(),
+            'total_leads' => (int) $pdo->query('SELECT COUNT(*) FROM leads')->fetchColumn(),
+            'won_leads' => (int) $pdo->query("SELECT COUNT(*) FROM leads WHERE status = 'won'")->fetchColumn(),
+            'total_demos' => (int) $pdo->query('SELECT COUNT(*) FROM demos')->fetchColumn(),
+            'published_demos' => (int) $pdo->query('SELECT COUNT(*) FROM demos WHERE is_published = 1')->fetchColumn(),
+            'demo_views' => (int) $pdo->query('SELECT COALESCE(SUM(views_count), 0) FROM demos')->fetchColumn(),
+            'total_posts' => (int) $pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn(),
+        ];
+
+        $recentLeads = $pdo->query('SELECT * FROM leads ORDER BY id DESC LIMIT 8')->fetchAll();
+        $topDemos = $pdo->query('SELECT id, title, slug, category, views_count, is_published FROM demos ORDER BY views_count DESC, id DESC LIMIT 5')->fetchAll();
+
+        $this->render('admin/dashboard', [
+            'pageTitle' => 'Tổng quan quản trị',
+            'activeMenu' => 'dashboard',
+            'admin' => $admin,
+            'stats' => $stats,
+            'recentLeads' => $recentLeads,
+            'topDemos' => $topDemos,
+        ]);
+    }
+
+    // ==================== DEMOS CRUD ====================
+
+    public function demosIndex(): void
+    {
+        $admin = Auth::requireAdmin();
+        $demos = Database::pdo()->query('SELECT * FROM demos ORDER BY sort_order ASC, id DESC')->fetchAll();
+
+        $this->render('admin/demos', [
+            'pageTitle' => 'Quản lý Sản phẩm Demo',
+            'activeMenu' => 'demos',
+            'admin' => $admin,
+            'demos' => $demos,
+        ]);
+    }
+
+    public function demoCreateForm(): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->render('admin/demo_form', [
+            'pageTitle' => 'Thêm Sản phẩm Demo mới',
+            'activeMenu' => 'demos',
+            'admin' => $admin,
+            'demo' => null,
+        ]);
+    }
+
+    public function demoStore(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/demos');
+
+        $data = $this->extractDemoPayload(null);
+        if ($data['error'] !== null) {
+            Helpers::flash('error', $data['error']);
+            Helpers::redirect('/admin/demos/create');
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $stmt = Database::pdo()->prepare('
+            INSERT INTO demos (
+                title, slug, category, tagline, summary, description, features_json,
+                tech_stack, price_label, delivery_time, live_url, thumbnail_url, gallery_json,
+                is_featured, is_published, sort_order, views_count, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+        ');
+        $stmt->execute([
+            $data['title'],
+            $data['slug'],
+            $data['category'],
+            $data['tagline'],
+            $data['summary'],
+            $data['description'],
+            $data['features_json'],
+            $data['tech_stack'],
+            $data['price_label'],
+            $data['delivery_time'],
+            $data['live_url'],
+            $data['thumbnail_url'],
+            $data['gallery_json'],
+            $data['is_featured'],
+            $data['is_published'],
+            $data['sort_order'],
+            $now,
+            $now,
+        ]);
+
+        Helpers::flash('success', 'Đã đăng sản phẩm Demo mới thành công! Sitemap SEO đã tự cập nhật.');
+        Helpers::redirect('/admin/demos');
+    }
+
+    public function demoEditForm(int $id): void
+    {
+        $admin = Auth::requireAdmin();
+        $stmt = Database::pdo()->prepare('SELECT * FROM demos WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $demo = $stmt->fetch();
+
+        if (! $demo) {
+            Helpers::flash('error', 'Không tìm thấy sản phẩm Demo.');
+            Helpers::redirect('/admin/demos');
+        }
+
+        $this->render('admin/demo_form', [
+            'pageTitle' => 'Chỉnh sửa Sản phẩm Demo',
+            'activeMenu' => 'demos',
+            'admin' => $admin,
+            'demo' => $demo,
+        ]);
+    }
+
+    public function demoUpdate(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/demos');
+
+        $stmt = Database::pdo()->prepare('SELECT * FROM demos WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $existing = $stmt->fetch();
+        if (! $existing) {
+            Helpers::flash('error', 'Không tìm thấy sản phẩm Demo.');
+            Helpers::redirect('/admin/demos');
+        }
+
+        $data = $this->extractDemoPayload($existing);
+        if ($data['error'] !== null) {
+            Helpers::flash('error', $data['error']);
+            Helpers::redirect("/admin/demos/{$id}/edit");
+        }
+
+        Database::pdo()->prepare('
+            UPDATE demos SET
+                title = ?, slug = ?, category = ?, tagline = ?, summary = ?, description = ?,
+                features_json = ?, tech_stack = ?, price_label = ?, delivery_time = ?, live_url = ?,
+                thumbnail_url = ?, gallery_json = ?, is_featured = ?, is_published = ?, sort_order = ?, updated_at = ?
+            WHERE id = ?
+        ')->execute([
+            $data['title'],
+            $data['slug'],
+            $data['category'],
+            $data['tagline'],
+            $data['summary'],
+            $data['description'],
+            $data['features_json'],
+            $data['tech_stack'],
+            $data['price_label'],
+            $data['delivery_time'],
+            $data['live_url'],
+            $data['thumbnail_url'],
+            $data['gallery_json'],
+            $data['is_featured'],
+            $data['is_published'],
+            $data['sort_order'],
+            date('Y-m-d H:i:s'),
+            $id,
+        ]);
+
+        Helpers::flash('success', 'Đã lưu cập nhật sản phẩm Demo.');
+        Helpers::redirect('/admin/demos');
+    }
+
+    public function demoDelete(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/demos');
+
+        Database::pdo()->prepare('DELETE FROM demos WHERE id = ?')->execute([$id]);
+        Helpers::flash('success', 'Đã xóa sản phẩm Demo.');
+        Helpers::redirect('/admin/demos');
+    }
+
+    public function demoToggle(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/demos');
+
+        Database::pdo()->prepare('UPDATE demos SET is_published = CASE WHEN is_published = 1 THEN 0 ELSE 1 END, updated_at = ? WHERE id = ?')
+            ->execute([date('Y-m-d H:i:s'), $id]);
+
+        Helpers::flash('success', 'Đã đổi trạng thái hiển thị sản phẩm Demo.');
+        Helpers::redirect('/admin/demos');
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $existing
+     * @return array<string, mixed>
+     */
+    private function extractDemoPayload(?array $existing): array
+    {
+        $title = trim((string) ($_POST['title'] ?? ''));
+        $rawSlug = trim((string) ($_POST['slug'] ?? ''));
+        $category = trim((string) ($_POST['category'] ?? 'corporate'));
+        $tagline = trim((string) ($_POST['tagline'] ?? ''));
+        $summary = trim((string) ($_POST['summary'] ?? ''));
+        $description = trim((string) ($_POST['description'] ?? ''));
+        $featuresText = trim((string) ($_POST['features_text'] ?? ''));
+        $techStack = trim((string) ($_POST['tech_stack'] ?? ''));
+        $priceLabel = trim((string) ($_POST['price_label'] ?? ''));
+        $deliveryTime = trim((string) ($_POST['delivery_time'] ?? ''));
+        $liveUrl = Helpers::sanitizeUrl((string) ($_POST['live_url'] ?? ''));
+        $isFeatured = isset($_POST['is_featured']) ? 1 : 0;
+        $isPublished = isset($_POST['is_published']) ? 1 : 0;
+        $sortOrder = (int) ($_POST['sort_order'] ?? 0);
+
+        if ($title === '') {
+            return ['error' => 'Vui lòng nhập tên sản phẩm Demo.'];
+        }
+        if (! array_key_exists($category, Helpers::demoCategories())) {
+            $category = 'corporate';
+        }
+        if ($tagline === '') {
+            $tagline = mb_substr($summary !== '' ? $summary : $title, 0, 200);
+        }
+        if ($summary === '') {
+            $summary = $tagline;
+        }
+
+        $ignoreId = $existing !== null ? (int) $existing['id'] : null;
+        $slug = Helpers::uniqueSlug('demos', $rawSlug !== '' ? $rawSlug : $title, $ignoreId);
+
+        // Handle thumbnail upload or manual URL
+        $thumbUrl = trim((string) ($_POST['thumbnail_url'] ?? ($existing['thumbnail_url'] ?? '')));
+        if (! empty($_FILES['thumbnail_file']['name'])) {
+            $saved = Helpers::saveUploadedImage($_FILES['thumbnail_file'], 'demos');
+            if (! $saved['ok']) {
+                return ['error' => (string) ($saved['error'] ?? 'Lỗi tải ảnh đại diện.')];
+            }
+            $thumbUrl = (string) $saved['url'];
+        }
+        if ($thumbUrl === '') {
+            $thumbUrl = '/assets/demos/demo-corporate.png';
+        }
+
+        // Handle existing gallery retention + new multiple gallery uploads
+        $gallery = [];
+        $keepGallery = $_POST['keep_gallery'] ?? [];
+        if (is_array($keepGallery)) {
+            foreach ($keepGallery as $gUrl) {
+                if (is_string($gUrl) && trim($gUrl) !== '') {
+                    $gallery[] = trim($gUrl);
+                }
+            }
+        }
+
+        if (! empty($_FILES['gallery_files']['name']) && is_array($_FILES['gallery_files']['name'])) {
+            $count = count($_FILES['gallery_files']['name']);
+            for ($i = 0; $i < min($count, 8); $i++) {
+                if (empty($_FILES['gallery_files']['name'][$i])) {
+                    continue;
+                }
+                $single = [
+                    'name' => $_FILES['gallery_files']['name'][$i],
+                    'type' => $_FILES['gallery_files']['type'][$i] ?? '',
+                    'tmp_name' => $_FILES['gallery_files']['tmp_name'][$i] ?? '',
+                    'error' => $_FILES['gallery_files']['error'][$i] ?? UPLOAD_ERR_NO_FILE,
+                    'size' => $_FILES['gallery_files']['size'][$i] ?? 0,
+                ];
+                $saved = Helpers::saveUploadedImage($single, 'demos');
+                if ($saved['ok'] && isset($saved['url'])) {
+                    $gallery[] = (string) $saved['url'];
+                }
+            }
+        }
+
+        $features = [];
+        foreach (preg_split('/\R/', $featuresText) ?: [] as $line) {
+            $clean = trim(ltrim(trim($line), '-•*'));
+            if ($clean !== '') {
+                $features[] = $clean;
+            }
+        }
+
+        return [
+            'error' => null,
+            'title' => mb_substr($title, 0, 200),
+            'slug' => $slug,
+            'category' => $category,
+            'tagline' => mb_substr($tagline, 0, 255),
+            'summary' => $summary,
+            'description' => $description,
+            'features_json' => json_encode($features, JSON_UNESCAPED_UNICODE),
+            'tech_stack' => mb_substr($techStack, 0, 255),
+            'price_label' => mb_substr($priceLabel, 0, 100),
+            'delivery_time' => mb_substr($deliveryTime, 0, 80),
+            'live_url' => mb_substr($liveUrl, 0, 500),
+            'thumbnail_url' => mb_substr($thumbUrl, 0, 500),
+            'gallery_json' => json_encode(array_values(array_unique($gallery)), JSON_UNESCAPED_UNICODE),
+            'is_featured' => $isFeatured,
+            'is_published' => $isPublished,
+            'sort_order' => $sortOrder,
+        ];
+    }
+
+    // ==================== LEADS ====================
+
+    public function leadsIndex(): void
+    {
+        $admin = Auth::requireAdmin();
+        $statusFilter = trim((string) ($_GET['status'] ?? 'all'));
+        $pdo = Database::pdo();
+
+        if ($statusFilter !== 'all' && array_key_exists($statusFilter, Helpers::leadStatuses())) {
+            $stmt = $pdo->prepare('SELECT * FROM leads WHERE status = ? ORDER BY id DESC');
+            $stmt->execute([$statusFilter]);
+            $leads = $stmt->fetchAll();
+        } else {
+            $statusFilter = 'all';
+            $leads = $pdo->query('SELECT * FROM leads ORDER BY id DESC')->fetchAll();
+        }
+
+        $this->render('admin/leads', [
+            'pageTitle' => 'Khách hàng yêu cầu báo giá',
+            'activeMenu' => 'leads',
+            'admin' => $admin,
+            'leads' => $leads,
+            'statusFilter' => $statusFilter,
+        ]);
+    }
+
+    public function leadUpdateStatus(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/leads');
+
+        $status = trim((string) ($_POST['status'] ?? 'new'));
+        if (! array_key_exists($status, Helpers::leadStatuses())) {
+            $status = 'new';
+        }
+        $note = trim((string) ($_POST['admin_note'] ?? ''));
+
+        Database::pdo()->prepare('UPDATE leads SET status = ?, admin_note = ?, updated_at = ? WHERE id = ?')
+            ->execute([$status, $note !== '' ? $note : null, date('Y-m-d H:i:s'), $id]);
+
+        Helpers::flash('success', 'Đã cập nhật trạng thái khách hàng.');
+        Helpers::redirect('/admin/leads');
+    }
+
+    public function leadDelete(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/leads');
+
+        Database::pdo()->prepare('DELETE FROM leads WHERE id = ?')->execute([$id]);
+        Helpers::flash('success', 'Đã xóa yêu cầu báo giá.');
+        Helpers::redirect('/admin/leads');
+    }
+
+    // ==================== PACKAGES ====================
+
+    public function packagesIndex(): void
+    {
+        $admin = Auth::requireAdmin();
+        $packages = Database::pdo()->query('SELECT * FROM packages ORDER BY sort_order ASC, id ASC')->fetchAll();
+
+        $this->render('admin/packages', [
+            'pageTitle' => 'Quản lý Bảng giá dịch vụ',
+            'activeMenu' => 'packages',
+            'admin' => $admin,
+            'packages' => $packages,
+        ]);
+    }
+
+    public function packageSave(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/packages');
+
+        $id = (int) ($_POST['id'] ?? 0);
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $badge = trim((string) ($_POST['badge'] ?? ''));
+        $priceDisplay = trim((string) ($_POST['price_display'] ?? ''));
+        $billingNote = trim((string) ($_POST['billing_note'] ?? ''));
+        $description = trim((string) ($_POST['description'] ?? ''));
+        $featuresText = trim((string) ($_POST['features_text'] ?? ''));
+        $isPopular = isset($_POST['is_popular']) ? 1 : 0;
+        $isActive = isset($_POST['is_active']) ? 1 : 0;
+        $sortOrder = (int) ($_POST['sort_order'] ?? 0);
+
+        if ($name === '' || $priceDisplay === '') {
+            Helpers::flash('error', 'Vui lòng nhập Tên gói và Mức giá hiển thị.');
+            Helpers::redirect('/admin/packages');
+        }
+
+        $features = [];
+        foreach (preg_split('/\R/', $featuresText) ?: [] as $line) {
+            $clean = trim(ltrim(trim($line), '-•*'));
+            if ($clean !== '') {
+                $features[] = $clean;
+            }
+        }
+        $featuresJson = json_encode($features, JSON_UNESCAPED_UNICODE);
+        $now = date('Y-m-d H:i:s');
+
+        if ($id > 0) {
+            Database::pdo()->prepare('
+                UPDATE packages SET name = ?, badge = ?, price_display = ?, billing_note = ?, description = ?,
+                features_json = ?, is_popular = ?, is_active = ?, sort_order = ?, updated_at = ?
+                WHERE id = ?
+            ')->execute([$name, $badge, $priceDisplay, $billingNote, $description, $featuresJson, $isPopular, $isActive, $sortOrder, $now, $id]);
+            Helpers::flash('success', 'Đã cập nhật gói dịch vụ.');
+        } else {
+            Database::pdo()->prepare('
+                INSERT INTO packages (name, badge, price_display, billing_note, description, features_json, is_popular, is_active, sort_order, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ')->execute([$name, $badge, $priceDisplay, $billingNote, $description, $featuresJson, $isPopular, $isActive, $sortOrder, $now, $now]);
+            Helpers::flash('success', 'Đã thêm gói dịch vụ mới.');
+        }
+
+        Helpers::redirect('/admin/packages');
+    }
+
+    public function packageDelete(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/packages');
+
+        Database::pdo()->prepare('DELETE FROM packages WHERE id = ?')->execute([$id]);
+        Helpers::flash('success', 'Đã xóa gói dịch vụ.');
+        Helpers::redirect('/admin/packages');
+    }
+
+    // ==================== BLOG POSTS ====================
+
+    public function postsIndex(): void
+    {
+        $admin = Auth::requireAdmin();
+        $posts = Database::pdo()->query('SELECT * FROM posts ORDER BY id DESC')->fetchAll();
+
+        $this->render('admin/posts', [
+            'pageTitle' => 'Quản lý Bài viết SEO',
+            'activeMenu' => 'posts',
+            'admin' => $admin,
+            'posts' => $posts,
+        ]);
+    }
+
+    public function postCreateForm(): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->render('admin/post_form', [
+            'pageTitle' => 'Viết bài Blog SEO mới',
+            'activeMenu' => 'posts',
+            'admin' => $admin,
+            'post' => null,
+        ]);
+    }
+
+    public function postStore(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/posts');
+
+        $title = trim((string) ($_POST['title'] ?? ''));
+        $rawSlug = trim((string) ($_POST['slug'] ?? ''));
+        $category = trim((string) ($_POST['category'] ?? 'Kiến thức Web'));
+        $excerpt = trim((string) ($_POST['excerpt'] ?? ''));
+        $content = trim((string) ($_POST['content'] ?? ''));
+        $isPublished = isset($_POST['is_published']) ? 1 : 0;
+
+        if ($title === '' || $content === '') {
+            Helpers::flash('error', 'Vui lòng nhập tiêu đề và nội dung bài viết.');
+            Helpers::redirect('/admin/posts/create');
+        }
+
+        $coverUrl = trim((string) ($_POST['cover_url'] ?? ''));
+        if (! empty($_FILES['cover_file']['name'])) {
+            $saved = Helpers::saveUploadedImage($_FILES['cover_file'], 'posts');
+            if (! $saved['ok']) {
+                Helpers::flash('error', (string) ($saved['error'] ?? 'Lỗi tải ảnh bìa.'));
+                Helpers::redirect('/admin/posts/create');
+            }
+            $coverUrl = (string) $saved['url'];
+        }
+
+        $slug = Helpers::uniqueSlug('posts', $rawSlug !== '' ? $rawSlug : $title);
+        if ($excerpt === '') {
+            $excerpt = mb_substr(preg_replace('/\s+/', ' ', $content) ?? '', 0, 180);
+        }
+        $now = date('Y-m-d H:i:s');
+
+        Database::pdo()->prepare('
+            INSERT INTO posts (title, slug, category, excerpt, content, cover_url, is_published, views_count, published_at, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+        ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $isPublished ? $now : null, $now, $now]);
+
+        Helpers::flash('success', 'Đã đăng bài viết mới! Link đã tự động có trong sitemap.xml.');
+        Helpers::redirect('/admin/posts');
+    }
+
+    public function postEditForm(int $id): void
+    {
+        $admin = Auth::requireAdmin();
+        $stmt = Database::pdo()->prepare('SELECT * FROM posts WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $post = $stmt->fetch();
+
+        if (! $post) {
+            Helpers::flash('error', 'Không tìm thấy bài viết.');
+            Helpers::redirect('/admin/posts');
+        }
+
+        $this->render('admin/post_form', [
+            'pageTitle' => 'Chỉnh sửa bài viết',
+            'activeMenu' => 'posts',
+            'admin' => $admin,
+            'post' => $post,
+        ]);
+    }
+
+    public function postUpdate(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/posts');
+
+        $stmt = Database::pdo()->prepare('SELECT * FROM posts WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $existing = $stmt->fetch();
+        if (! $existing) {
+            Helpers::flash('error', 'Không tìm thấy bài viết.');
+            Helpers::redirect('/admin/posts');
+        }
+
+        $title = trim((string) ($_POST['title'] ?? ''));
+        $rawSlug = trim((string) ($_POST['slug'] ?? ''));
+        $category = trim((string) ($_POST['category'] ?? 'Kiến thức Web'));
+        $excerpt = trim((string) ($_POST['excerpt'] ?? ''));
+        $content = trim((string) ($_POST['content'] ?? ''));
+        $isPublished = isset($_POST['is_published']) ? 1 : 0;
+
+        if ($title === '' || $content === '') {
+            Helpers::flash('error', 'Vui lòng nhập tiêu đề và nội dung bài viết.');
+            Helpers::redirect("/admin/posts/{$id}/edit");
+        }
+
+        $coverUrl = trim((string) ($_POST['cover_url'] ?? ($existing['cover_url'] ?? '')));
+        if (! empty($_FILES['cover_file']['name'])) {
+            $saved = Helpers::saveUploadedImage($_FILES['cover_file'], 'posts');
+            if (! $saved['ok']) {
+                Helpers::flash('error', (string) ($saved['error'] ?? 'Lỗi tải ảnh bìa.'));
+                Helpers::redirect("/admin/posts/{$id}/edit");
+            }
+            $coverUrl = (string) $saved['url'];
+        }
+
+        $slug = Helpers::uniqueSlug('posts', $rawSlug !== '' ? $rawSlug : $title, $id);
+        $now = date('Y-m-d H:i:s');
+        $publishedAt = $existing['published_at'] ?: ($isPublished ? $now : null);
+
+        Database::pdo()->prepare('
+            UPDATE posts SET title = ?, slug = ?, category = ?, excerpt = ?, content = ?, cover_url = ?, is_published = ?, published_at = ?, updated_at = ?
+            WHERE id = ?
+        ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $publishedAt, $now, $id]);
+
+        Helpers::flash('success', 'Đã lưu bài viết.');
+        Helpers::redirect('/admin/posts');
+    }
+
+    public function postDelete(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/posts');
+
+        Database::pdo()->prepare('DELETE FROM posts WHERE id = ?')->execute([$id]);
+        Helpers::flash('success', 'Đã xóa bài viết.');
+        Helpers::redirect('/admin/posts');
+    }
+
+    // ==================== SETTINGS ====================
+
+    public function settingsForm(): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->render('admin/settings', [
+            'pageTitle' => 'Cài đặt Website & Tích hợp',
+            'activeMenu' => 'settings',
+            'admin' => $admin,
+        ]);
+    }
+
+    public function settingsSave(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/settings');
+
+        $allowedKeys = [
+            'site_name', 'site_tagline', 'site_description',
+            'hero_badge', 'hero_title', 'hero_subtitle',
+            'hotline', 'zalo', 'telegram', 'email', 'facebook', 'address', 'working_hours',
+            'telegram_bot_token', 'telegram_chat_id',
+            'ga4_measurement_id', 'gsc_verification_meta',
+        ];
+
+        $pairs = [];
+        foreach ($allowedKeys as $key) {
+            if (array_key_exists($key, $_POST)) {
+                $val = trim((string) $_POST[$key]);
+                if ($key === 'ga4_measurement_id' && $val !== '' && ! preg_match('/^G-[A-Z0-9]{6,16}$/', $val)) {
+                    Helpers::flash('error', 'Mã Google Analytics 4 không hợp lệ (định dạng chuẩn: G-XXXXXXXXXX).');
+                    Helpers::redirect('/admin/settings');
+                }
+                $pairs[$key] = $val;
+            }
+        }
+
+        Settings::setMany($pairs);
+        Helpers::flash('success', 'Đã lưu toàn bộ cài đặt website.');
+        Helpers::redirect('/admin/settings');
+    }
+
+    public function testTelegram(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/settings');
+
+        $ok = Helpers::sendTelegramNotification("✅ <b>Kết nối Telegram Bot SyncViet thành công!</b>\nMọi yêu cầu báo giá mới từ khách hàng sẽ được gửi ngay tại đây.");
+        if ($ok) {
+            Helpers::flash('success', 'Đã gửi tin nhắn kiểm tra thành công! Hãy mở Telegram để xem.');
+        } else {
+            Helpers::flash('error', 'Không gửi được Telegram. Vui lòng kiểm tra lại Bot Token & Chat ID đã lưu chưa.');
+        }
+        Helpers::redirect('/admin/settings');
+    }
+
+    public function changePassword(): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->requireCsrf('/admin/settings');
+
+        $current = (string) ($_POST['current_password'] ?? '');
+        $new = (string) ($_POST['new_password'] ?? '');
+        $confirm = (string) ($_POST['confirm_password'] ?? '');
+
+        $stmt = Database::pdo()->prepare('SELECT password_hash FROM admins WHERE id = ? LIMIT 1');
+        $stmt->execute([$admin['id']]);
+        $row = $stmt->fetch();
+
+        if (! $row || ! password_verify($current, (string) $row['password_hash'])) {
+            Helpers::flash('error', 'Mật khẩu hiện tại không đúng.');
+            Helpers::redirect('/admin/settings');
+        }
+        if (strlen($new) < 8 || $new !== $confirm) {
+            Helpers::flash('error', 'Mật khẩu mới phải ít nhất 8 ký tự và khớp với ô xác nhận.');
+            Helpers::redirect('/admin/settings');
+        }
+
+        Auth::updatePassword($admin['id'], $new);
+        Helpers::flash('success', 'Đổi mật khẩu quản trị thành công!');
+        Helpers::redirect('/admin/settings');
+    }
+
+    private function requireCsrf(string $redirectTo): void
+    {
+        if (! Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
+            Helpers::flash('error', 'Phiên thao tác đã hết hạn (CSRF). Vui lòng thử lại.');
+            Helpers::redirect($redirectTo);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function render(string $view, array $data = []): void
+    {
+        $settings = Settings::all();
+        $flash = Helpers::pullFlash();
+        $csrf = Helpers::csrfToken();
+        $newLeadsBadge = (int) Database::pdo()->query("SELECT COUNT(*) FROM leads WHERE status = 'new'")->fetchColumn();
+        extract($data, EXTR_SKIP);
+
+        ob_start();
+        require SYNCVIET_APP.'/Views/'.$view.'.php';
+        $content = (string) ob_get_clean();
+
+        require SYNCVIET_APP.'/Views/layout_admin.php';
+    }
+}
