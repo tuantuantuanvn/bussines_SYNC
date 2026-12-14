@@ -21,10 +21,11 @@ $ga4 = trim($settings['ga4_measurement_id'] ?? '');
 $gscMeta = trim($settings['gsc_verification_meta'] ?? '');
 $seoImg = isset($seoImage) && is_string($seoImage) && $seoImage !== ''
     ? (str_starts_with($seoImage, 'http') ? $seoImage : $baseUrl.$seoImage)
-    : $baseUrl.'/assets/demos/demo-ecommerce.png?v=3';
+    : $baseUrl.'/assets/demos/demo-ecommerce.png?v=5';
+$nav = $activeNav ?? '';
 ?>
 <!DOCTYPE html>
-<html lang="vi" class="scroll-smooth">
+<html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,13 +48,14 @@ $seoImg = isset($seoImage) && is_string($seoImage) && $seoImage !== ''
   <meta property="og:url" content="<?= $e($canonical ?? $baseUrl.'/') ?>">
   <meta property="og:image" content="<?= $e($seoImg) ?>">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#060913">
+  <meta name="theme-color" content="#F7F6F2">
 
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/app.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css?v=2">
+  <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
     <script async src="https://www.googletagmanager.com/gtag/js?id=<?= $e($ga4) ?>"></script>
@@ -78,74 +80,79 @@ $seoImg = isset($seoImage) && is_string($seoImage) && $seoImage !== ''
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>
   </script>
 </head>
-<body class="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white">
-  <!-- Flagship Obsidian Glass Header -->
-  <header id="siteHeader" class="sticky top-0 z-40 border-b border-white/10 bg-[#060913]/90 backdrop-blur-xl transition-shadow duration-300">
-    <div class="mx-auto flex h-17 max-w-7xl items-center justify-between px-5 sm:px-8">
-      <a href="/" class="group flex items-center gap-3">
-        <span class="relative flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 p-0.5 shadow-lg shadow-blue-600/25">
-          <span class="flex h-full w-full items-center justify-center rounded-[10px] bg-[#060913]">
-            <svg class="size-5" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-              <path d="M33 5H15A8 8 0 0 0 15 21H17.2L22.6 15.6H15A2.6 2.6 0 0 1 15 10.4H27.6Z" fill="#FFFFFF"/>
-              <path d="M7 35H25A8 8 0 0 0 25 19H22.8L17.4 24.4H25A2.6 2.6 0 0 1 25 29.6H12.4Z" fill="#38BDF8"/>
-            </svg>
-          </span>
+<body>
+  <!-- Studio Status & Direct Verification Bar -->
+  <div class="topbar">
+    <div class="wrap topbar-in">
+      <div class="topbar-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Đang nhận lịch thiết kế &amp; bàn giao trọn gói (3 – 14 ngày)</span>
+      </div>
+      <div class="topbar-meta">
+        <span>100% bàn giao mã nguồn chính chủ</span>
+        <span class="topbar-sep">|</span>
+        <span><?= $e($settings['working_hours'] ?? '08:00 – 22:00 (T2 – CN)') ?></span>
+        <?php if ($zalo !== ''): ?>
+          <span class="topbar-sep">|</span>
+          <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="mono">Zalo: <?= $e($zalo) ?> ↗</a>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+
+  <header id="siteHeader" class="hdr">
+    <div class="wrap hdr-in">
+      <a href="/" class="logo" aria-label="<?= $e($siteName) ?> — Trang chủ">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 40 40" fill="none">
+            <path d="M33 6H15A8 8 0 0 0 15 22H17.5L23 16.5H15A2.5 2.5 0 0 1 15 11.5H27.5Z" fill="currentColor"/>
+            <path d="M7 34H25A8 8 0 0 0 25 18H22.5L17 23.5H25A2.5 2.5 0 0 1 25 28.5H12.5Z" fill="#8AD4B2"/>
+          </svg>
         </span>
-        <div class="leading-none">
-          <span class="block text-[15px] font-extrabold tracking-tight text-white"><?= $e($siteName) ?></span>
-          <span class="hidden sm:block mt-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-sky-400/90">Web Engineering Studio</span>
-        </div>
+        <span class="logo-text">
+          <b><?= $e($siteName) ?></b>
+          <i>Web Engineering</i>
+        </span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-1.5" aria-label="Điều hướng chính">
-        <a href="/#nang-luc" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-slate-300 hover:bg-white/10 hover:text-white transition">Năng lực</a>
-        <a href="/demo" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium transition <?= ($activeNav ?? '') === 'demos' ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/40' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">Kho Demo</a>
-        <a href="/#uoc-tinh-chi-phi" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-slate-300 hover:bg-white/10 hover:text-white transition">Tính chi phí</a>
-        <a href="/#bang-gia" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-slate-300 hover:bg-white/10 hover:text-white transition">Bảng giá</a>
-        <a href="/bai-viet" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium transition <?= ($activeNav ?? '') === 'blog' ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/40' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">Kiến thức</a>
+      <nav class="nav" aria-label="Điều hướng chính">
+        <a href="/#nang-luc">Tiêu chuẩn kỹ thuật</a>
+        <a href="/demo" class="<?= $nav === 'demos' ? 'is-active' : '' ?>">Kho mẫu</a>
+        <a href="/#uoc-tinh-chi-phi">Dự toán</a>
+        <a href="/#bang-gia">Bảng giá</a>
+        <a href="/#quy-trinh">Quy trình</a>
+        <a href="/bai-viet" class="<?= $nav === 'blog' ? 'is-active' : '' ?>">Kiến thức</a>
       </nav>
 
-      <div class="flex items-center gap-2 sm:gap-3">
+      <div class="hdr-cta">
         <?php if ($hotline !== ''): ?>
-          <a href="tel:<?= $e($hotlineDigits) ?>" class="hidden lg:inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-sky-400/40 hover:text-white transition tabular-nums">
-            <span class="size-1.5 rounded-full bg-emerald-400"></span>
-            <?= $e($hotline) ?>
-          </a>
+          <a href="tel:<?= $e($hotlineDigits) ?>" class="hdr-tel"><?= $e($hotline) ?></a>
         <?php endif; ?>
-        <a href="/#bao-gia" class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-[13px] font-bold text-white shadow-lg shadow-blue-600/25 hover:brightness-110 transition whitespace-nowrap">
-          <span>Nhận báo giá</span>
-          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-        </a>
-        <button type="button" id="mobileMenuBtn" class="inline-flex md:hidden size-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white hover:bg-white/10 shrink-0" aria-label="Mở menu">
-          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <a href="/#bao-gia" class="btn btn-primary btn-sm">Nhận báo giá <span class="arrow">→</span></a>
+        <button type="button" id="mobileMenuBtn" class="burger" aria-label="Mở menu" aria-expanded="false" aria-controls="mobileMenu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
         </button>
       </div>
     </div>
+    <div class="progress" aria-hidden="true"><i id="svScrollBar"></i></div>
 
-    <!-- Scroll Progress Indicator -->
-    <div class="h-[2px] w-full bg-white/5 overflow-hidden">
-      <div id="svScrollBar" class="h-full w-full bg-gradient-to-r from-blue-500 via-sky-400 to-emerald-400"></div>
-    </div>
-
-    <!-- Mobile Navigation Drawer -->
-    <div id="mobileMenu" class="hidden md:hidden border-t border-white/10 bg-[#0B1120] px-5 py-4 space-y-1.5">
-      <a href="/#nang-luc" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-white/5">Năng lực &amp; Dịch vụ</a>
-      <a href="/demo" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-white/5">Kho sản phẩm Demo</a>
-      <a href="/#uoc-tinh-chi-phi" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-white/5">Công cụ tính chi phí</a>
-      <a href="/#bang-gia" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-white/5">Bảng giá trọn gói</a>
-      <a href="/bai-viet" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-white/5">Kiến thức Web &amp; SEO</a>
-      <?php if ($zalo !== ''): ?>
-        <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="mt-2 block rounded-xl bg-blue-600 px-3.5 py-2.5 text-center text-sm font-bold text-white">Chat Zalo tư vấn ngay →</a>
-      <?php endif; ?>
+    <div id="mobileMenu" class="mnav">
+      <div class="wrap">
+        <a href="/#nang-luc"><span>Tiêu chuẩn kỹ thuật</span><span>→</span></a>
+        <a href="/demo"><span>Kho mẫu website</span><span>→</span></a>
+        <a href="/#uoc-tinh-chi-phi"><span>Dự toán chi phí</span><span>→</span></a>
+        <a href="/#bang-gia"><span>Bảng giá trọn gói</span><span>→</span></a>
+        <a href="/#quy-trinh"><span>Quy trình &amp; cam kết</span><span>→</span></a>
+        <a href="/bai-viet"><span>Kiến thức web &amp; SEO</span><span>→</span></a>
+        <a href="/#bao-gia" class="btn btn-primary btn-block">Nhận báo giá miễn phí</a>
+      </div>
     </div>
   </header>
 
-  <!-- Toast Feedback Banner -->
   <?php if ($flash !== null): ?>
-    <div id="flashToast" class="fixed top-22 right-5 z-50 max-w-md rounded-2xl border px-4 py-3.5 shadow-2xl flex items-start gap-3 backdrop-blur-xl <?= $flash['type'] === 'success' ? 'border-emerald-500/30 bg-[#0B1120]/95 text-white' : 'border-red-500/40 bg-[#0B1120]/95 text-red-100' ?>">
-      <span class="mt-1 size-2.5 rounded-full shrink-0 <?= $flash['type'] === 'success' ? 'bg-emerald-400' : 'bg-red-400' ?>"></span>
-      <p class="text-sm font-medium leading-snug"><?= $e($flash['message']) ?></p>
-      <button type="button" onclick="this.parentElement.remove()" class="ms-2 text-slate-400 hover:text-white text-xs cursor-pointer" aria-label="Đóng">✕</button>
+    <div id="flashToast" class="toast <?= $flash['type'] === 'success' ? '' : 'is-error' ?>" role="status">
+      <p><?= $e($flash['message']) ?></p>
+      <button type="button" onclick="this.parentElement.remove()" aria-label="Đóng">✕</button>
     </div>
   <?php endif; ?>
 
@@ -153,158 +160,137 @@ $seoImg = isset($seoImage) && is_string($seoImage) && $seoImage !== ''
     <?= $content ?>
   </main>
 
-  <!-- Dark Flagship Studio Footer -->
-  <footer class="relative overflow-hidden border-t border-white/10 bg-[#060913] text-slate-300">
-    <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-48 w-[700px] rounded-full bg-blue-600/15 blur-3xl"></div>
+  <footer class="ftr">
+    <div class="wrap">
+      <h2 class="ftr-cta">Xây dựng một website chỉnh chu để khách hàng <em>tin tưởng</em> ngay lần đầu ghé thăm.</h2>
+      <div class="ftr-actions">
+        <a href="/#bao-gia" class="btn btn-light">Nhận tư vấn &amp; báo giá <span class="arrow">→</span></a>
+        <?php if ($zalo !== ''): ?>
+          <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Trao đổi trực tiếp qua Zalo</a>
+        <?php endif; ?>
+      </div>
 
-    <div class="relative mx-auto max-w-7xl px-5 py-16 sm:px-8">
-      <div class="grid grid-cols-1 gap-10 md:grid-cols-12">
-        <div class="md:col-span-5 space-y-5">
-          <a href="/" class="inline-flex items-center gap-3">
-            <span class="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 p-0.5">
-              <span class="flex h-full w-full items-center justify-center rounded-[10px] bg-[#060913]">
-                <svg class="size-5" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                  <path d="M33 5H15A8 8 0 0 0 15 21H17.2L22.6 15.6H15A2.6 2.6 0 0 1 15 10.4H27.6Z" fill="#FFFFFF"/>
-                  <path d="M7 35H25A8 8 0 0 0 25 19H22.8L17.4 24.4H25A2.6 2.6 0 0 1 25 29.6H12.4Z" fill="#38BDF8"/>
-                </svg>
-              </span>
+      <div class="ftr-grid">
+        <div>
+          <a href="/" class="logo">
+            <span class="logo-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 40 40" fill="none">
+                <path d="M33 6H15A8 8 0 0 0 15 22H17.5L23 16.5H15A2.5 2.5 0 0 1 15 11.5H27.5Z" fill="currentColor"/>
+                <path d="M7 34H25A8 8 0 0 0 25 18H22.5L17 23.5H25A2.5 2.5 0 0 1 25 28.5H12.5Z" fill="#165B40"/>
+              </svg>
             </span>
-            <div class="leading-none">
-              <span class="block text-base font-extrabold tracking-tight text-white"><?= $e($siteName) ?></span>
-              <span class="mt-0.5 block text-[10px] uppercase tracking-[0.16em] text-sky-400">Web Engineering Studio</span>
-            </div>
+            <span class="logo-text">
+              <b><?= $e($siteName) ?></b>
+              <i>Web Engineering</i>
+            </span>
           </a>
-          <p class="max-w-sm text-sm leading-relaxed text-slate-400">
-            <?= $e($settings['site_description'] ?? '') ?>
+          <p class="ftr-about"><?= $e($settings['site_description'] ?? '') ?></p>
+          <p class="ftr-about">
+            <?= $e($settings['address'] ?? 'TP. Hồ Chí Minh, Việt Nam') ?><br>
+            Giờ hỗ trợ: <?= $e($settings['working_hours'] ?? '08:00 – 22:00 (Thứ 2 – Chủ nhật)') ?>
           </p>
-          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-slate-400 max-w-sm">
-            <p class="font-semibold text-slate-200"><?= $e($settings['address'] ?? 'TP. Hồ Chí Minh & Hỗ trợ toàn quốc') ?></p>
-            <p class="mt-1">Hỗ trợ trực tiếp: <span class="text-sky-400 font-medium"><?= $e($settings['working_hours'] ?? '08:00 – 22:00 (Thứ 2 – Chủ nhật)') ?></span></p>
-          </div>
         </div>
 
-        <div class="md:col-span-3">
-          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-white mb-4">Khám phá</h3>
-          <ul class="space-y-3 text-sm text-slate-400">
-            <li><a href="/#nang-luc" class="hover:text-sky-400 transition">Năng lực &amp; Dịch vụ</a></li>
-            <li><a href="/demo" class="hover:text-sky-400 transition">Kho sản phẩm Demo</a></li>
-            <li><a href="/#uoc-tinh-chi-phi" class="hover:text-sky-400 transition">Ước tính chi phí nhanh</a></li>
-            <li><a href="/#bang-gia" class="hover:text-sky-400 transition">Bảng giá trọn gói</a></li>
-            <li><a href="/bai-viet" class="hover:text-sky-400 transition">Kiến thức Web &amp; SEO</a></li>
+        <div>
+          <h4>Danh mục</h4>
+          <ul>
+            <li><a href="/#nang-luc">Tiêu chuẩn kỹ thuật</a></li>
+            <li><a href="/demo">Kho mẫu website</a></li>
+            <li><a href="/#uoc-tinh-chi-phi">Bảng tính dự toán</a></li>
+            <li><a href="/#bang-gia">Bảng giá niêm yết</a></li>
+            <li><a href="/#quy-trinh">Quy trình &amp; cam kết</a></li>
+            <li><a href="/bai-viet">Bài viết chuyên môn</a></li>
           </ul>
         </div>
 
-        <div class="md:col-span-4">
-          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-white mb-4">Kết nối trực tiếp</h3>
-          <ul class="space-y-3 text-sm">
+        <div>
+          <h4>Kênh làm việc 1–1</h4>
+          <ul>
             <?php if ($hotline !== ''): ?>
-              <li class="flex items-center justify-between gap-4 border-b border-white/10 pb-2.5">
-                <span class="text-slate-400">Hotline</span>
-                <a href="tel:<?= $e($hotlineDigits) ?>" class="font-bold text-white hover:text-sky-400 tabular-nums"><?= $e($hotline) ?></a>
-              </li>
+              <li class="row"><span>Hotline</span><a href="tel:<?= $e($hotlineDigits) ?>"><b><?= $e($hotline) ?></b></a></li>
             <?php endif; ?>
             <?php if ($zalo !== ''): ?>
-              <li class="flex items-center justify-between gap-4 border-b border-white/10 pb-2.5">
-                <span class="text-slate-400">Zalo tư vấn</span>
-                <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-400 hover:text-sky-300 tabular-nums"><?= $e($zalo) ?> ↗</a>
-              </li>
+              <li class="row"><span>Zalo kỹ thuật</span><a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer"><b><?= $e($zalo) ?> ↗</b></a></li>
             <?php endif; ?>
             <?php if ($telegram !== ''): ?>
-              <li class="flex items-center justify-between gap-4 border-b border-white/10 pb-2.5">
-                <span class="text-slate-400">Telegram</span>
-                <a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-400 hover:text-sky-300">@<?= $e($telegram) ?> ↗</a>
-              </li>
+              <li class="row"><span>Telegram</span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer"><b>@<?= $e($telegram) ?> ↗</b></a></li>
             <?php endif; ?>
             <?php if ($email !== ''): ?>
-              <li class="flex items-center justify-between gap-4 pb-1">
-                <span class="text-slate-400">Email</span>
-                <a href="mailto:<?= $e($email) ?>" class="font-medium text-slate-200 hover:text-white"><?= $e($email) ?></a>
-              </li>
+              <li class="row"><span>Email</span><a href="mailto:<?= $e($email) ?>"><b><?= $e($email) ?></b></a></li>
             <?php endif; ?>
           </ul>
         </div>
       </div>
 
-      <div class="mt-14 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-500">
-        <p>&copy; <?= date('Y') ?> <?= $e($siteName) ?> Studio. Bảo lưu mọi quyền.</p>
-        <div class="flex items-center gap-6">
-          <a href="/sitemap.xml" class="hover:text-slate-300 transition">Sitemap XML</a>
-          <a href="/robots.txt" class="hover:text-slate-300 transition">Robots.txt</a>
-          <a href="/admin" class="hover:text-slate-300 transition">Cổng quản trị</a>
+      <div class="ftr-bot">
+        <p>&copy; <?= date('Y') ?> <?= $e($siteName) ?> Studio. Thiết kế &amp; phát triển hệ thống website theo tiêu chuẩn riêng.</p>
+        <div>
+          <a href="/sitemap.xml">Sitemap XML</a>
+          <a href="/robots.txt">Robots.txt</a>
+          <a href="/admin">Cổng quản trị</a>
         </div>
       </div>
     </div>
   </footer>
 
-  <!-- Single Refined Floating Zalo Contact Pill -->
   <?php if ($zalo !== ''): ?>
-    <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-full border border-sky-400/30 bg-[#0B1120]/95 px-4 py-2.5 text-xs font-bold text-white shadow-2xl shadow-blue-950/40 backdrop-blur-md hover:border-sky-400 hover:bg-blue-600 transition-all duration-200">
-      <span class="relative flex size-2.5">
-        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-        <span class="relative inline-flex size-2.5 rounded-full bg-emerald-400"></span>
-      </span>
-      <span>Chat Zalo 1–1</span>
-    </a>
+    <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="zalo-pill">Zalo tư vấn 1–1</a>
   <?php endif; ?>
 
   <script>
-    // Mobile menu toggle
-    const mobileBtn = document.getElementById('mobileMenuBtn');
-    const mobileMenu = document.getElementById('mobileMenu');
-    if (mobileBtn && mobileMenu) {
-      mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
-      mobileMenu.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
-      });
-    }
+    (function () {
+      var header = document.getElementById('siteHeader');
+      var bar = document.getElementById('svScrollBar');
+      var btn = document.getElementById('mobileMenuBtn');
+      var menu = document.getElementById('mobileMenu');
 
-    // Auto-dismiss flash toast
-    const flashToast = document.getElementById('flashToast');
-    if (flashToast) {
-      setTimeout(() => flashToast.remove(), 6500);
-    }
-
-    // Smooth rAF-throttled scroll progress bar
-    const scrollBar = document.getElementById('svScrollBar');
-    if (scrollBar) {
-      let scrollTicking = false;
-      const updateBar = () => {
-        scrollTicking = false;
-        const docH = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
-        scrollBar.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
-      };
-      window.addEventListener('scroll', () => {
-        if (!scrollTicking) {
-          scrollTicking = true;
-          requestAnimationFrame(updateBar);
-        }
-      }, { passive: true });
-      updateBar();
-    }
-
-    // Progressive scroll-reveal (mark in-viewport elements BEFORE enabling CSS hide for zero LCP delay)
-    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const revealEls = document.querySelectorAll('.sv-reveal');
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            io.unobserve(entry.target);
-          }
+      if (btn && menu) {
+        btn.addEventListener('click', function () {
+          var open = menu.classList.toggle('is-open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
-      }, { threshold: 0.05, rootMargin: '0px 0px 120px 0px' });
+        menu.querySelectorAll('a').forEach(function (a) {
+          a.addEventListener('click', function () {
+            menu.classList.remove('is-open');
+            btn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
 
-      revealEls.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 1.15 && rect.bottom > -100) {
-          el.classList.add('is-visible');
-        } else {
-          io.observe(el);
+      var toast = document.getElementById('flashToast');
+      if (toast) setTimeout(function () { toast.remove(); }, 6500);
+
+      var ticking = false;
+      function onScroll() {
+        ticking = false;
+        var y = window.scrollY || 0;
+        if (header) header.classList.toggle('is-stuck', y > 8);
+        if (bar) {
+          var h = document.documentElement.scrollHeight - window.innerHeight;
+          bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, y / h) : 0).toFixed(4) + ')';
         }
+      }
+      window.addEventListener('scroll', function () {
+        if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+      }, { passive: true });
+      onScroll();
+
+      var els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        els.forEach(function (el) { el.classList.add('is-visible'); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.06, rootMargin: '0px 0px -36px 0px' });
+      els.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('is-visible');
+        else io.observe(el);
       });
-      document.documentElement.classList.add('sv-js-ready');
-    }
+    })();
   </script>
 </body>
 </html>
