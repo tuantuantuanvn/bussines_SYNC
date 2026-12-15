@@ -70,10 +70,10 @@ $resolveDemoDomain = static function (string $slug, string $liveUrl) use ($domai
 };
 
 $fallbackStage = [
-    ['tab' => 'Bán hàng', 'domain' => 'aura-atelier.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Aura Commerce — Thời trang & Bán lẻ', 'meta' => '10.900.000 ₫ · Bàn giao 7 – 10 ngày', 'badge' => '99/100 Mobile', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
-    ['tab' => 'Hệ thống / SaaS', 'domain' => 'nexahub.cloud', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'NexaHub — Nền tảng Sản phẩm số & AI', 'meta' => 'Từ 18.000.000 ₫ · Bàn giao 14 – 21 ngày', 'badge' => 'Laravel / API', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
-    ['tab' => 'Landing Page', 'domain' => 'luminadental.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Lumina Dental — Nha khoa & Phòng khám', 'meta' => '3.500.000 ₫ · Bàn giao 2 – 3 ngày', 'badge' => 'Chuyển đổi Ads', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
-    ['tab' => 'Doanh nghiệp', 'domain' => 'vesta-arch.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Vesta Arch — Kiến trúc & Nội thất', 'meta' => '6.900.000 ₫ · Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn SEO Schema', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
+    ['tab' => 'Bán hàng', 'short_title' => 'Aura Commerce', 'cat_label' => 'Web Bán Hàng', 'price' => '10.900.000 ₫', 'domain' => 'aura-atelier.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Aura Commerce — Thời trang & Bán lẻ', 'meta' => '10.900.000 ₫ · Bàn giao 7 – 10 ngày', 'badge' => '99/100 Mobile', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
+    ['tab' => 'Hệ thống / SaaS', 'short_title' => 'NexaHub AI', 'cat_label' => 'Hệ Thống / SaaS', 'price' => 'Từ 18.000.000 ₫', 'domain' => 'nexahub.cloud', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'NexaHub — Nền tảng Sản phẩm số & AI', 'meta' => 'Từ 18.000.000 ₫ · Bàn giao 14 – 21 ngày', 'badge' => 'Laravel / API', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
+    ['tab' => 'Landing Page', 'short_title' => 'Lumina Dental', 'cat_label' => 'Landing Page', 'price' => '3.500.000 ₫', 'domain' => 'luminadental.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Lumina Dental — Nha khoa & Phòng khám', 'meta' => '3.500.000 ₫ · Bàn giao 2 – 3 ngày', 'badge' => 'Chuyển đổi Ads', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
+    ['tab' => 'Doanh nghiệp', 'short_title' => 'Vesta Arch', 'cat_label' => 'Web Doanh Nghiệp', 'price' => '6.900.000 ₫', 'domain' => 'vesta-arch.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Vesta Arch — Kiến trúc & Nội thất', 'meta' => '6.900.000 ₫ · Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn SEO Schema', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
 ];
 
 $stageItems = [];
@@ -94,8 +94,12 @@ if ($demos !== []) {
         }
         $usedTabs[$tabName] = true;
         $metaParts = array_filter([(string) ($d['price_label'] ?: ''), (string) ($d['delivery_time'] ? 'Bàn giao '.$d['delivery_time'] : '')]);
+        $shortTitle = trim((string) (preg_split('/\s*[—–|-]\s*/u', (string) $d['title'], 2)[0] ?? $d['title']));
         $stageItems[] = [
             'tab' => $tabName,
+            'short_title' => $shortTitle !== '' ? mb_strimwidth($shortTitle, 0, 28, '…') : (string) $d['title'],
+            'cat_label' => Helpers::demoCategoryLabel($cat),
+            'price' => (string) ($d['price_label'] ?: 'Liên hệ'),
             'domain' => $resolveDemoDomain($slug, $media['live_url']),
             'img' => $media['img'],
             'auto_live' => $media['auto_live'],
@@ -119,76 +123,61 @@ $steps = [
 ];
 ?>
 
-<!-- 1. HERO + STUDIO BROWSER CANVAS -->
-<section id="heroSection" class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <span class="eyebrow">SyncViet · Thiết kế &amp; Lập trình Website</span>
-
-      <h1 class="display">
+<!-- 1. COMPACT EDITORIAL HERO + MASTER-DETAIL STUDIO SHOWCASE -->
+<section id="heroSection" class="hero-studio">
+  <div class="wrap">
+    <div class="hero-top">
+      <h1 class="hero-h1">
         <?php if ($customHero): ?>
-          <?= $e($heroParts[0] ?? $heroTitle) ?><?php if (! empty($heroParts[1])): ?> <em><?= $e($heroParts[1]) ?></em><?php endif; ?>
+          <?= $e($heroTitle) ?>
         <?php else: ?>
-          Thiết kế website chuyên nghiệp, <em>chuẩn SEO</em> &amp; tối ưu ra đơn.
+          Thiết kế website chuẩn SEO &amp; hệ thống bán hàng trọn gói.
         <?php endif; ?>
       </h1>
 
-      <p class="lead"><?= $e($heroSub) ?></p>
-
-      <div class="hero-actions">
-        <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
-        <a href="#bang-gia" class="btn btn-ghost">Bảng giá trọn gói</a>
-      </div>
-
-      <div class="hero-tags">
-        <span>100% mã nguồn chính chủ</span>
-        <span>Thanh toán 2 đợt 50/50</span>
-        <span>Bảo hành 12 tháng</span>
+      <div class="hero-aside">
+        <p class="hero-sub"><?= $e($heroSub) ?></p>
+        <div class="hero-actions">
+          <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
+          <a href="#bang-gia" class="btn btn-ghost">Bảng giá trọn gói</a>
+        </div>
       </div>
     </div>
 
-    <div>
-      <div class="stage-top">
-        <div class="stage-tabs" role="tablist" aria-label="Xem trước mẫu giao diện">
+    <div class="reel">
+      <div class="reel-list">
+        <div class="reel-head">
+          <span>Dự án chạy thử</span>
+          <span class="tnum"><?= sprintf('%02d', count($stageItems)) ?> mẫu</span>
+        </div>
+
+        <div class="reel-items" role="tablist" aria-label="Danh sách dự án mẫu">
           <?php foreach ($stageItems as $idx => $item): ?>
-            <button type="button" role="tab" data-stage-idx="<?= $idx ?>" class="stage-tab hero-stage-tab <?= $idx === 0 ? 'is-active' : '' ?>">
-              <i><?= sprintf('%02d', $idx + 1) ?></i><?= $e($item['tab']) ?>
+            <button type="button" role="tab" data-stage-idx="<?= $idx ?>" class="reel-item hero-stage-tab <?= $idx === 0 ? 'is-active' : '' ?>">
+              <span class="reel-num tnum"><?= sprintf('%02d', $idx + 1) ?></span>
+              <span class="reel-info">
+                <b><?= $e($item['short_title'] ?? $item['title']) ?></b>
+                <small><?= $e($item['cat_label'] ?? $item['tab']) ?> · <?= $e($item['price'] ?? 'Liên hệ') ?></small>
+              </span>
+              <span class="reel-go" aria-hidden="true">→</span>
             </button>
           <?php endforeach; ?>
         </div>
+
+        <div class="reel-foot">
+          <a id="heroStageLiveBtn" href="/preview/<?= $e($stageItems[0]['slug']) ?>" target="_blank" rel="noopener noreferrer" class="reel-btn is-primary <?= empty($stageItems[0]['live_url']) ? 'is-hidden' : '' ?>">Chạy thử live ↗</a>
+          <a id="heroStageLink" href="/demo/<?= $e($stageItems[0]['slug']) ?>" class="reel-btn">Chi tiết mẫu →</a>
+        </div>
       </div>
 
-      <div class="browser-canvas">
-        <div class="browser-bar">
-          <div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="browser-url">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-            <span id="heroStageDomain"><?= $e($stageItems[0]['domain']) ?></span>
-          </div>
-          <span id="heroStageBadge" class="browser-badge"><?= $e($stageItems[0]['badge']) ?></span>
+      <div class="reel-stage" onclick="handleHeroStageAction()" title="Bấm để xem rộng">
+        <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
+        <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
+          <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
         </div>
-
-        <div class="browser-viewport">
-          <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
-          <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
-            <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
-          </div>
-          <button type="button" id="heroZoomBtn" class="browser-zoom" onclick="handleHeroStageAction()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
-            <span id="heroZoomLabel"><?= ! empty($stageItems[0]['auto_live']) ? 'Mở bản chạy thử ↗' : 'Phóng to giao diện' ?></span>
-          </button>
-        </div>
-
-        <div class="browser-foot">
-          <div>
-            <b id="heroStageTitle"><?= $e($stageItems[0]['title']) ?></b>
-            <span id="heroStageMeta"><?= $e($stageItems[0]['meta']) ?></span>
-          </div>
-          <div style="display:flex;align-items:center;gap:14px;flex-shrink:0">
-            <a id="heroStageLiveBtn" href="/preview/<?= $e($stageItems[0]['slug']) ?>" target="_blank" rel="noopener noreferrer" class="link <?= empty($stageItems[0]['live_url']) ? 'is-hidden' : '' ?>">Chạy thử ↗</a>
-            <a id="heroStageLink" href="/demo/<?= $e($stageItems[0]['slug']) ?>" class="link">Chi tiết mẫu <span class="arrow">→</span></a>
-          </div>
-        </div>
+        <button type="button" id="heroZoomBtn" class="browser-zoom" onclick="event.stopPropagation(); handleHeroStageAction()">
+          <span id="heroZoomLabel"><?= ! empty($stageItems[0]['auto_live']) ? 'Mở toàn màn hình ↗' : 'Phóng to ảnh' ?></span>
+        </button>
       </div>
     </div>
   </div>
@@ -770,13 +759,13 @@ $steps = [
         stageImg.classList.add('is-hidden');
         stageLive.classList.remove('is-hidden');
         if (window.svMountLiveShot) window.svMountLiveShot(stageLive, item.live_url);
-        if (stageZoomLabel) stageZoomLabel.textContent = 'Mở bản chạy thử ↗';
+        if (stageZoomLabel) stageZoomLabel.textContent = 'Mở toàn màn hình ↗';
       } else {
         if (stageLive) stageLive.classList.add('is-hidden');
         stageImg.classList.remove('is-hidden');
         stageImg.src = item.img;
         stageImg.alt = item.title;
-        if (stageZoomLabel) stageZoomLabel.textContent = 'Phóng to giao diện';
+        if (stageZoomLabel) stageZoomLabel.textContent = 'Phóng to ảnh';
       }
       if (stageDomain) stageDomain.textContent = item.domain;
       if (stageBadge) stageBadge.textContent = item.badge;
