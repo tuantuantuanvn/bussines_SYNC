@@ -91,7 +91,7 @@ $nav = $activeNav ?? '';
         <span>Đang nhận lịch thiết kế &amp; bàn giao trọn gói (3 – 14 ngày)</span>
       </div>
       <div class="topbar-meta">
-        <span>100% bàn giao mã nguồn chính chủ</span>
+        <span>Vận hành, lưu trữ &amp; bảo trì trọn gói</span>
         <span class="topbar-sep">|</span>
         <span><?= $e($settings['working_hours'] ?? '08:00 – 22:00 (T2 – CN)') ?></span>
         <?php if ($zaloObf !== ''): ?>

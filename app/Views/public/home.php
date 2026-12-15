@@ -37,7 +37,7 @@ $heroParts = preg_split('/\s*[—–]\s*/u', $heroTitle, 2) ?: [$heroTitle];
 
 $heroSub = trim((string) ($settings['hero_subtitle'] ?? ''));
 if ($heroSub === '' || str_starts_with($heroSub, 'Giao diện hiện đại, tốc độ tải dưới 1,5 giây')) {
-    $heroSub = 'Thiết kế riêng theo nhận diện, bàn giao 100% mã nguồn chính chủ. Trải nghiệm bản chạy thử thực tế trước khi nghiệm thu.';
+    $heroSub = 'Thiết kế riêng theo nhận diện thương hiệu, vận hành lưu trữ ổn định và bảo trì kỹ thuật trọn gói. Trải nghiệm bản chạy thử thực tế trước khi nghiệm thu.';
 }
 
 $domainBySlug = [
@@ -119,8 +119,8 @@ if ($stageItems === []) {
 $steps = [
     ['out' => 'Báo giá rõ ràng', 'title' => 'Chốt mẫu & yêu cầu', 'desc' => 'Chọn mẫu hoặc gửi ý tưởng, thống nhất rõ tính năng và phương án thực hiện.'],
     ['out' => 'Đường dẫn chạy thử', 'title' => 'Thiết kế & lập trình', 'desc' => 'Hoàn thiện giao diện máy tính, điện thoại và gửi bản chạy thật để bạn kiểm tra.'],
-    ['out' => 'Bảo mật & tìm kiếm', 'title' => 'Cấu hình tên miền', 'desc' => 'Đấu nối tên miền chính chủ, chứng chỉ bảo mật, tốc độ tải và cấu trúc tìm kiếm.'],
-    ['out' => '100% mã nguồn', 'title' => 'Bàn giao & bảo hành', 'desc' => 'Hướng dẫn quản trị 1–1, giao toàn bộ tài khoản gốc và bảo hành 12 tháng.'],
+    ['out' => 'Bảo mật & tìm kiếm', 'title' => 'Cấu hình hạ tầng', 'desc' => 'Đấu nối tên miền, bố trí máy chủ lưu trữ tốc độ cao, chứng chỉ bảo mật và cấu trúc tìm kiếm.'],
+    ['out' => 'Quản trị & bảo trì', 'title' => 'Bàn giao & đồng hành', 'desc' => 'Bàn giao tài khoản quản trị tiếng Việt, hướng dẫn 1–1, trực tiếp lưu trữ vận hành và bảo trì 12 tháng.'],
 ];
 ?>
 
@@ -145,7 +145,7 @@ $steps = [
         <a href="#bao-gia" class="btn btn-ghost">Nhận báo giá</a>
       </div>
 
-      <p class="hero-clean-meta">100% mã nguồn chính chủ &nbsp;&middot;&nbsp; Thanh toán 2 đợt 50/50 &nbsp;&middot;&nbsp; Bảo hành 12 tháng</p>
+      <p class="hero-clean-meta">Vận hành &amp; bảo trì trọn gói &nbsp;&middot;&nbsp; Thanh toán 2 đợt 50/50 &nbsp;&middot;&nbsp; Bảo hành 12 tháng</p>
     </div>
 
     <div class="hero-showcase">
@@ -288,7 +288,7 @@ $steps = [
     <div class="sec-head reveal">
       <div>
         <span class="eyebrow">02 — Các gói giải pháp</span>
-        <h2 class="h2">Triển khai trọn gói, <em>không phí duy trì</em> hàng tháng.</h2>
+        <h2 class="h2">Triển khai trọn gói, <em>vận hành ổn định</em> dài lâu.</h2>
       </div>
       <p class="lead">Báo giá riêng theo đúng quy mô và tính năng thực tế của từng doanh nghiệp.</p>
     </div>
@@ -493,8 +493,8 @@ $steps = [
             <p>Có sẵn trang quản trị tiếng Việt trực quan để bạn tự đăng sản phẩm, đổi ảnh, sửa nội dung dễ dàng kèm hướng dẫn 1–1.</p>
           </details>
           <details>
-            <summary>Có tốn phí thuê bao hàng tháng cho SyncViet không?</summary>
-            <p>Không. Chi phí triển khai là trọn gói 1 lần, bàn giao 100% mã nguồn chính chủ.</p>
+            <summary>Trang web sau khi làm xong được lưu trữ và bảo trì như thế nào?</summary>
+            <p>SyncViet trực tiếp quản lý hạ tầng lưu trữ, sao lưu dữ liệu định kỳ, bảo trì kỹ thuật và hỗ trợ nâng cấp khi cần để trang web luôn vận hành ổn định, hạn chế sự cố ngoài ý muốn.</p>
           </details>
         </div>
       </div>

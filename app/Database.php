@@ -338,7 +338,7 @@ final class Database
                         'Hệ thống phân quyền tài khoản, thanh toán tự động',
                         'Đa ngôn ngữ, tối ưu chịu tải cao cho hàng nghìn user',
                         'Bảo mật chặt chẽ (CSRF, XSS, Rate Limit, Backup tự động)',
-                        'Bàn giao toàn bộ mã nguồn sạch & tài liệu vận hành',
+                        'SyncViet trực tiếp lưu trữ, sao lưu định kỳ & hỗ trợ vận hành',
                         'Đồng hành bảo trì & nâng cấp dài hạn',
                     ],
                     'is_popular' => 0,

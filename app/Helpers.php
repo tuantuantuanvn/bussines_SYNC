@@ -1978,6 +1978,7 @@ PHP;
             return '';
         }
         $replacements = [
+            '/Bàn giao toàn bộ mã nguồn sạch\s*&\s*tài liệu vận hành/iu' => 'SyncViet trực tiếp lưu trữ, sao lưu định kỳ & hỗ trợ vận hành',
             '/\bAura Commerce\b/iu' => 'Mẫu Thời Trang',
             '/\bNexaHub\b/iu' => 'Chợ Sản Phẩm Số',
             '/\bLumina Dental\b/iu' => 'Nha Khoa & Thẩm Mỹ',
