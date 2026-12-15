@@ -841,7 +841,7 @@ ul, ol { padding: 0; list-style: none; }
   color: var(--accent);
   font-weight: 700;
 }
-.demo-sum, .post-sum, .pkg-desc {
+.demo-sum, .post-sum {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
