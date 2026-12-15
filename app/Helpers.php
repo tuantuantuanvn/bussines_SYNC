@@ -624,37 +624,53 @@ final class Helpers
         }
     }
 
+    /** @var array<string, array{path_prefix: string, node_options: string, cli_flags: string}> */
+    private static array $nodeRuntimeCache = [];
+
     /**
-     * Locate Node.js + npm binary directory across Hostinger CloudLinux (/opt/alt/alt-nodejs*), NVM, Linux, and Windows.
+     * Locate all available Node.js + npm toolchains across Hostinger CloudLinux (/opt/alt/alt-nodejs*), NVM, Linux, and Windows.
+     * Prioritizes LTS releases (Node 22 -> 20 -> 24 -> 18) for maximum stability under CloudLinux LVE memory/thread limits.
      *
-     * @return array{node: string, npm: string, bin_dir: string}|null
+     * @return list<array{node: string, npm: string, bin_dir: string, label: string}>
      */
-    private static function detectNodeToolchain(): ?array
+    private static function detectNodeToolchains(): array
     {
         $isWin = DIRECTORY_SEPARATOR === '\\';
         $candidates = [];
+
+        $rankVersionDir = static function (array $dirs): array {
+            $priority = [22 => 10, 20 => 20, 24 => 30, 18 => 40, 16 => 50];
+            usort($dirs, static function (string $a, string $b) use ($priority): int {
+                $va = preg_match('/(?:alt-nodejs|\/v)(\d+)/i', $a, $ma) ? (int) $ma[1] : 0;
+                $vb = preg_match('/(?:alt-nodejs|\/v)(\d+)/i', $b, $mb) ? (int) $mb[1] : 0;
+                $pa = $priority[$va] ?? (100 - min($va, 99));
+                $pb = $priority[$vb] ?? (100 - min($vb, 99));
+
+                return $pa !== $pb ? ($pa <=> $pb) : strnatcasecmp($b, $a);
+            });
+
+            return $dirs;
+        };
 
         if ($isWin) {
             $pf = getenv('ProgramFiles') ?: 'C:\\Program Files';
             $candidates[] = $pf.'\\nodejs';
             $appdata = getenv('APPDATA');
             if (is_string($appdata) && $appdata !== '') {
-                foreach (glob($appdata.'\\nvm\\v*') ?: [] as $d) {
+                foreach ($rankVersionDir(glob($appdata.'\\nvm\\v*') ?: []) as $d) {
                     $candidates[] = $d;
                 }
             }
         } else {
-            // Hostinger CloudLinux Node.js Selector packages (prefer newest Node 22 / 20 / 18)
-            $altDirs = glob('/opt/alt/alt-nodejs*/root/usr/bin') ?: [];
-            natsort($altDirs);
-            foreach (array_reverse($altDirs) as $d) {
+            // Hostinger CloudLinux Node.js Selector packages (prefer LTS Node 22 -> 20 -> 24 -> 18)
+            $altDirs = $rankVersionDir(glob('/opt/alt/alt-nodejs*/root/usr/bin') ?: []);
+            foreach ($altDirs as $d) {
                 $candidates[] = $d;
             }
             $home = getenv('HOME') ?: (function_exists('posix_getpwuid') && function_exists('posix_geteuid') ? ((posix_getpwuid(posix_geteuid())['dir'] ?? '')) : '');
             if ($home !== '') {
-                $nvmDirs = glob($home.'/.nvm/versions/node/v*/bin') ?: [];
-                natsort($nvmDirs);
-                foreach (array_reverse($nvmDirs) as $d) {
+                $nvmDirs = $rankVersionDir(glob($home.'/.nvm/versions/node/v*/bin') ?: []);
+                foreach ($nvmDirs as $d) {
                     $candidates[] = $d;
                 }
             }
@@ -670,15 +686,23 @@ final class Helpers
             }
         }
 
+        $found = [];
+        $seen = [];
         foreach ($candidates as $dir) {
             $nodeBin = $dir.DIRECTORY_SEPARATOR.($isWin ? 'node.exe' : 'node');
             $npmBin = $dir.DIRECTORY_SEPARATOR.($isWin ? 'npm.cmd' : 'npm');
             if (is_file($nodeBin) && is_file($npmBin)) {
-                return ['node' => $nodeBin, 'npm' => $npmBin, 'bin_dir' => $dir];
+                $realKey = strtolower((string) (@realpath($nodeBin) ?: $nodeBin));
+                if (isset($seen[$realKey])) {
+                    continue;
+                }
+                $seen[$realKey] = true;
+                $label = preg_match('/alt-nodejs(\d+)/i', $dir, $m) ? 'alt-nodejs'.$m[1] : basename(dirname($dir)).'/'.basename($dir);
+                $found[] = ['node' => $nodeBin, 'npm' => $npmBin, 'bin_dir' => $dir, 'label' => $label];
             }
         }
 
-        return null;
+        return $found;
     }
 
     private static function canRunShellProcess(): bool
@@ -692,49 +716,13 @@ final class Helpers
     }
 
     /**
-     * Run a shell command with CloudLinux-safe thread/memory limits and return [exitCode, output].
+     * Quick raw command runner used only to probe Node CLI capabilities safely.
      *
+     * @param  array<string, string>|null  $env
      * @return array{0: int, 1: string}
      */
-    private static function runBuildCommand(string $cmd, string $cwd, string $nodeBinDir): array
+    private static function execRawProcess(string $cmd, string $cwd, ?array $env = null): array
     {
-        $cacheRoot = SYNCVIET_ROOT.'/storage/npm_cache';
-        if (! is_dir($cacheRoot)) {
-            @mkdir($cacheRoot, 0755, true);
-        }
-
-        $env = [];
-        foreach ($_ENV as $k => $v) {
-            if (is_string($k) && is_scalar($v)) {
-                $env[$k] = (string) $v;
-            }
-        }
-        foreach (['SystemRoot', 'COMSPEC', 'PATHEXT', 'WINDIR', 'TEMP', 'TMP', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'PATH'] as $winKey) {
-            $val = getenv($winKey);
-            if (is_string($val) && $val !== '') {
-                $env[$winKey] = $val;
-            }
-        }
-
-        $origPath = $env['PATH'] ?? (getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin');
-        $env['PATH'] = $nodeBinDir.PATH_SEPARATOR.$origPath;
-        $env['HOME'] = $cacheRoot;
-        $env['npm_config_cache'] = $cacheRoot.'/_npm';
-        $env['npm_config_update_notifier'] = 'false';
-        $env['npm_config_fund'] = 'false';
-        $env['npm_config_audit'] = 'false';
-        $env['npm_config_jobs'] = '2';
-        $env['npm_config_maxsockets'] = '4';
-        // CloudLinux LVE safe concurrency limits (prevents EAGAIN / WebAssembly OOM in Astro/Vite/esbuild/sharp)
-        $env['UV_THREADPOOL_SIZE'] = '2';
-        $env['GOMAXPROCS'] = '2';
-        $env['RAYON_NUM_THREADS'] = '2';
-        $env['SHARP_CONCURRENCY'] = '1';
-        $env['NODE_OPTIONS'] = '--max-old-space-size=768';
-        $env['CI'] = '1';
-        $env['ASTRO_TELEMETRY_DISABLED'] = '1';
-        $env['NEXT_TELEMETRY_DISABLED'] = '1';
-
         $descriptors = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
@@ -755,6 +743,259 @@ final class Helpers
     }
 
     /**
+     * Prepare CloudLinux-safe preload script, NODE_OPTIONS, and V8 Wasm memory/thread wrapper shim for a Node toolchain.
+     *
+     * @param  array{node: string, npm: string, bin_dir: string, label: string}  $tool
+     * @return array{path_prefix: string, node_options: string, cli_flags: string}
+     */
+    private static function prepareCloudLinuxNodeRuntime(array $tool): array
+    {
+        $cacheKey = $tool['node'];
+        if (isset(self::$nodeRuntimeCache[$cacheKey])) {
+            return self::$nodeRuntimeCache[$cacheKey];
+        }
+
+        $cacheRoot = SYNCVIET_ROOT.'/storage/npm_cache';
+        if (! is_dir($cacheRoot)) {
+            @mkdir($cacheRoot, 0755, true);
+        }
+
+        // Preload script forces os.cpus() -> 1 CPU and os.availableParallelism() -> 1 (including ESM named imports!)
+        // Prevents Vite/Astro/Rollup/Terser/Tailwind/Next from spawning 64-128 workers on many-core CloudLinux servers.
+        $preloadFile = $cacheRoot.'/cloudlinux-preload.cjs';
+        $preloadCode = <<<'JS'
+'use strict';
+try {
+  const os = require('os');
+  const Module = require('module');
+  const origCpus = os.cpus.bind(os);
+  os.cpus = function () {
+    const list = origCpus();
+    if (Array.isArray(list) && list.length > 0) return [list[0]];
+    return [{ model: 'CPU', speed: 2400, times: { user: 0, nice: 0, sys: 0, idle: 0, irq: 0 } }];
+  };
+  if (typeof os.availableParallelism === 'function') {
+    os.availableParallelism = function () { return 1; };
+  }
+  if (typeof Module.syncBuiltinESMExports === 'function') {
+    Module.syncBuiltinESMExports();
+  }
+} catch (_) {}
+JS;
+        if (! is_file($preloadFile) || (string) @file_get_contents($preloadFile) !== $preloadCode) {
+            @file_put_contents($preloadFile, $preloadCode);
+        }
+
+        // Probe supported NODE_OPTIONS flags on this specific Node binary
+        [, $helpOut] = self::execRawProcess(escapeshellarg($tool['node']).' --help', $cacheRoot);
+        $opts = [];
+        if (is_file($preloadFile)) {
+            // Forward slashes required so Node's NODE_OPTIONS parser doesn't strip Windows backslashes
+            $opts[] = '--require="'.self::normPath($preloadFile).'"';
+        }
+        $opts[] = '--max-old-space-size=512';
+        if (str_contains($helpOut, '--v8-pool-size')) {
+            $opts[] = '--v8-pool-size=1';
+        }
+        // Crucial on CloudLinux RLIMIT_AS: disables V8's 10 GB virtual memory guard cage per WebAssembly instance!
+        if (str_contains($helpOut, '--disable-wasm-trap-handler')) {
+            $opts[] = '--disable-wasm-trap-handler';
+        }
+        if (str_contains($helpOut, '--disable-sigusr1')) {
+            $opts[] = '--disable-sigusr1';
+        }
+        $nodeOptions = implode(' ', $opts);
+
+        // Probe CLI-only V8 flags to shrink Wasm JIT code reservation (from 1024 MB -> 64 MB) and Wasm compilation threads (128 -> 1)
+        $cliFlags = '';
+        $candidateFlagSets = [
+            '--wasm-num-compilation-tasks=1 --wasm-max-code-space-size-mb=64 --wasm-max-committed-code-mb=128 --wasm-enforce-bounds-checks',
+            '--wasm-num-compilation-tasks=1 --wasm-enforce-bounds-checks',
+        ];
+        foreach ($candidateFlagSets as $flagSet) {
+            [$testCode] = self::execRawProcess(escapeshellarg($tool['node']).' '.$flagSet.' -e "1"', $cacheRoot);
+            if ($testCode === 0) {
+                $cliFlags = $flagSet;
+                break;
+            }
+        }
+
+        $pathPrefix = $tool['bin_dir'];
+        if (DIRECTORY_SEPARATOR !== '\\' && $cliFlags !== '') {
+            $shimDir = $cacheRoot.'/bin_'.substr(md5($tool['node'].'|'.$cliFlags), 0, 8);
+            if (! is_dir($shimDir)) {
+                @mkdir($shimDir, 0755, true);
+            }
+            $shimNode = $shimDir.'/node';
+            $shimScript = "#!/bin/sh\nexec ".escapeshellarg($tool['node']).' '.$cliFlags." \"\$@\"\n";
+            if (! is_file($shimNode) || (string) @file_get_contents($shimNode) !== $shimScript) {
+                @file_put_contents($shimNode, $shimScript);
+                @chmod($shimNode, 0755);
+            }
+            [$shimTestCode] = self::execRawProcess(escapeshellarg($shimNode).' -e "1"', $cacheRoot);
+            if ($shimTestCode === 0) {
+                $pathPrefix = $shimDir.PATH_SEPARATOR.$tool['bin_dir'];
+            }
+        }
+
+        return self::$nodeRuntimeCache[$cacheKey] = [
+            'path_prefix' => $pathPrefix,
+            'node_options' => $nodeOptions,
+            'cli_flags' => $cliFlags,
+        ];
+    }
+
+    /**
+     * Run a shell command with CloudLinux-safe virtual memory & thread limits and return [exitCode, output].
+     *
+     * @param  array{node: string, npm: string, bin_dir: string, label: string}  $tool
+     * @return array{0: int, 1: string}
+     */
+    private static function runBuildCommand(string $cmd, string $cwd, array $tool): array
+    {
+        $cacheRoot = SYNCVIET_ROOT.'/storage/npm_cache';
+        if (! is_dir($cacheRoot)) {
+            @mkdir($cacheRoot, 0755, true);
+        }
+
+        $runtime = self::prepareCloudLinuxNodeRuntime($tool);
+
+        $env = [];
+        foreach ($_ENV as $k => $v) {
+            if (is_string($k) && is_scalar($v)) {
+                $env[$k] = (string) $v;
+            }
+        }
+        foreach (['SystemRoot', 'COMSPEC', 'PATHEXT', 'WINDIR', 'TEMP', 'TMP', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'PATH'] as $winKey) {
+            $val = getenv($winKey);
+            if (is_string($val) && $val !== '') {
+                $env[$winKey] = $val;
+            }
+        }
+
+        $origPath = $env['PATH'] ?? (getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin');
+        $env['PATH'] = $runtime['path_prefix'].PATH_SEPARATOR.$origPath;
+        $env['HOME'] = $cacheRoot;
+        $env['npm_config_cache'] = $cacheRoot.'/_npm';
+        $env['npm_config_update_notifier'] = 'false';
+        $env['npm_config_fund'] = 'false';
+        $env['npm_config_audit'] = 'false';
+        $env['npm_config_jobs'] = '1';
+        $env['npm_config_maxsockets'] = '3';
+        // CloudLinux LVE safe virtual-memory & concurrency limits:
+        // MALLOC_ARENA_MAX=2 prevents glibc from reserving 8*CPU_CORES*64MB (>4 GB) virtual address space on 64/128-core hosts!
+        $env['MALLOC_ARENA_MAX'] = '2';
+        $env['UV_THREADPOOL_SIZE'] = '1';
+        $env['GOMAXPROCS'] = '1';
+        $env['GOMEMLIMIT'] = '256MiB';
+        $env['RAYON_NUM_THREADS'] = '1';
+        $env['TOKIO_WORKER_THREADS'] = '1';
+        $env['SHARP_CONCURRENCY'] = '1';
+        $env['VIPS_CONCURRENCY'] = '1';
+        $env['OMP_NUM_THREADS'] = '1';
+        $env['NODE_OPTIONS'] = $runtime['node_options'];
+        $env['CI'] = '1';
+        $env['ASTRO_TELEMETRY_DISABLED'] = '1';
+        $env['NEXT_TELEMETRY_DISABLED'] = '1';
+        $env['NUXT_TELEMETRY_DISABLED'] = '1';
+        $env['DISABLE_OPENCOLLECTIVE'] = '1';
+        $env['ADBLOCK'] = '1';
+
+        return self::execRawProcess($cmd, $cwd, $env);
+    }
+
+    private static function resolveNodeBinScript(string $workDir, string $pkgName, string $binName): ?string
+    {
+        $pkgFile = $workDir.'/node_modules/'.$pkgName.'/package.json';
+        if (! is_file($pkgFile)) {
+            return null;
+        }
+        $meta = json_decode((string) file_get_contents($pkgFile), true);
+        if (! is_array($meta) || empty($meta['bin'])) {
+            return null;
+        }
+        $rel = is_string($meta['bin'])
+            ? $meta['bin']
+            : (is_array($meta['bin']) && isset($meta['bin'][$binName]) && is_string($meta['bin'][$binName]) ? $meta['bin'][$binName] : null);
+        if ($rel === null || $rel === '') {
+            return null;
+        }
+        $full = $workDir.'/node_modules/'.$pkgName.'/'.ltrim($rel, './');
+
+        return is_file($full) ? $full : null;
+    }
+
+    private static function formatBuildErrorSnippet(string $out, int $maxLen = 850): string
+    {
+        $clean = preg_replace('/\x1B\[[0-9;]*[a-zA-Z]/', '', $out) ?? $out;
+        $clean = trim(preg_replace("/(\r?\n){3,}/", "\n\n", $clean) ?? $clean);
+        if ($clean === '') {
+            return '(không có log đầu ra)';
+        }
+        if (mb_strlen($clean) <= $maxLen) {
+            return $clean;
+        }
+
+        return mb_substr($clean, 0, 440).' ... '.mb_substr($clean, -380);
+    }
+
+    private static function patchAstroNoopImageService(string $workDir): bool
+    {
+        foreach (['astro.config.mjs', 'astro.config.js', 'astro.config.ts', 'astro.config.cjs'] as $cfgFile) {
+            $cfgPath = $workDir.'/'.$cfgFile;
+            if (! is_file($cfgPath)) {
+                continue;
+            }
+            $code = (string) file_get_contents($cfgPath);
+            if (preg_match('/\bimage\s*:/', $code)) {
+                return false;
+            }
+            $inject = "image: { service: { entrypoint: 'astro/assets/services/noop' } }, ";
+            $patched = preg_replace('/(defineConfig\s*\(\s*\{)/', '$1 '.$inject, $code, 1, $count1) ?? $code;
+            if ($count1 === 0) {
+                $patched = preg_replace('/(export\s+default\s*\{)/', '$1 '.$inject, $code, 1, $count2) ?? $code;
+                if ($count2 === 0) {
+                    return false;
+                }
+            }
+            file_put_contents($cfgPath, $patched);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array{node: string, npm: string, bin_dir: string, label: string}  $tool
+     */
+    private static function makeFrontendBuildCommand(string $workDir, string $buildScript, array $tool): string
+    {
+        $runtime = self::prepareCloudLinuxNodeRuntime($tool);
+        $nodePrefix = escapeshellarg($tool['node']).($runtime['cli_flags'] !== '' ? ' '.$runtime['cli_flags'] : '');
+
+        // Direct node invocation saves an entire parent `npm` V8 process (~4 GB pointer cage + 5 threads) and skips slow typecheckers
+        if (preg_match('/^\s*(?:(?:npx\s+)?astro\s+check\s*&&\s*)?(?:npx\s+)?astro\s+build\b(.*)$/i', $buildScript, $m)) {
+            $astroJs = self::resolveNodeBinScript($workDir, 'astro', 'astro');
+            if ($astroJs !== null) {
+                $extra = trim($m[1]);
+
+                return $nodePrefix.' '.escapeshellarg($astroJs).' build'.($extra !== '' ? ' '.$extra : '');
+            }
+        }
+        if (preg_match('/^\s*(?:(?:npx\s+)?(?:vue-)?tsc(?:\s+-[a-z0-9-]+)*\s*&&\s*)?(?:npx\s+)?vite\s+build\b(.*)$/i', $buildScript, $m)) {
+            $viteJs = self::resolveNodeBinScript($workDir, 'vite', 'vite');
+            if ($viteJs !== null) {
+                $extra = trim($m[1]);
+
+                return $nodePrefix.' '.escapeshellarg($viteJs).' build'.($extra !== '' ? ' '.$extra : '');
+            }
+        }
+
+        return escapeshellarg($tool['npm']).' run build';
+    }
+
+    /**
      * Build an unbuilt Node frontend project (Astro, Vite, React, Vue, Svelte, Next static) into static HTML/CSS/JS.
      *
      * @return array{ok: bool, dist_dir?: string, error?: string}
@@ -767,8 +1008,8 @@ final class Helpers
         if (! self::canRunShellProcess()) {
             return ['ok' => false, 'error' => 'Hosting hiện đang tắt hàm proc_open trong PHP. Hãy bật proc_open trong PHP Configuration (hPanel) hoặc chạy npm run build trên máy rồi nén thư mục dist/.'];
         }
-        $tool = self::detectNodeToolchain();
-        if ($tool === null) {
+        $toolchains = self::detectNodeToolchains();
+        if ($toolchains === []) {
             return ['ok' => false, 'error' => 'Máy chủ không có sẵn Node.js để tự biên dịch dự án này. Hãy chạy npm install && npm run build trên máy tính rồi nén thư mục dist/ (hoặc build/out).'];
         }
 
@@ -810,32 +1051,54 @@ final class Helpers
             }
         }
 
-        $npmQuoted = escapeshellarg($tool['npm']);
-        [$code1, $out1] = self::runBuildCommand(
-            $npmQuoted.' install --include=dev --legacy-peer-deps --no-audit --no-fund --prefer-offline',
-            $workDir,
-            $tool['bin_dir']
-        );
+        // Step 1: npm install (with fallback to alternate Node toolchain if primary fails)
+        $activeTool = $toolchains[0];
+        $code1 = 1;
+        $out1 = '';
+        foreach (array_slice($toolchains, 0, 2) as $candidateTool) {
+            $activeTool = $candidateTool;
+            [$code1, $out1] = self::runBuildCommand(
+                escapeshellarg($candidateTool['npm']).' install --include=dev --legacy-peer-deps --no-audit --no-fund --prefer-offline',
+                $workDir,
+                $candidateTool
+            );
+            if ($code1 === 0) {
+                break;
+            }
+        }
         if ($code1 !== 0) {
-            $tail = mb_substr($out1, -500);
-
-            return ['ok' => false, 'error' => 'Không thể cài đặt gói npm trên server: '.$tail];
+            return ['ok' => false, 'error' => 'Không thể cài đặt gói npm trên server ('.$activeTool['label'].'): '.self::formatBuildErrorSnippet($out1)];
         }
 
-        // For Astro projects whose "build" script runs "astro check && astro build", bypass slow typecheck and run astro build directly if astro exists
+        // Step 2: Build static bundle (with Astro passthrough image fallback & alternate Node toolchain fallback)
         $buildScript = (string) $pkgJson['scripts']['build'];
-        $astroBin = $workDir.'/node_modules/.bin/'.(DIRECTORY_SEPARATOR === '\\' ? 'astro.cmd' : 'astro');
-        if (str_contains($buildScript, 'astro') && is_file($astroBin)) {
-            $buildCmd = escapeshellarg($astroBin).' build';
-        } else {
-            $buildCmd = $npmQuoted.' run build';
+        $buildCmd = self::makeFrontendBuildCommand($workDir, $buildScript, $activeTool);
+        [$code2, $out2] = self::runBuildCommand($buildCmd, $workDir, $activeTool);
+
+        if ($code2 !== 0 && self::patchAstroNoopImageService($workDir)) {
+            [$code2, $out2] = self::runBuildCommand($buildCmd, $workDir, $activeTool);
         }
 
-        [$code2, $out2] = self::runBuildCommand($buildCmd, $workDir, $tool['bin_dir']);
-        if ($code2 !== 0) {
-            $tail = mb_substr($out2, -500);
+        if ($code2 !== 0 && count($toolchains) > 1) {
+            foreach ($toolchains as $altTool) {
+                if ($altTool['node'] === $activeTool['node']) {
+                    continue;
+                }
+                $altCmd = self::makeFrontendBuildCommand($workDir, $buildScript, $altTool);
+                [$altCode, $altOut] = self::runBuildCommand($altCmd, $workDir, $altTool);
+                if ($altCode === 0) {
+                    $code2 = 0;
+                    $out2 = $altOut;
+                    $activeTool = $altTool;
+                    break;
+                }
+                $out2 = $altOut !== '' ? $altOut : $out2;
+                $activeTool = $altTool;
+            }
+        }
 
-            return ['ok' => false, 'error' => 'Lỗi khi biên dịch dự án (npm run build): '.$tail];
+        if ($code2 !== 0) {
+            return ['ok' => false, 'error' => 'Lỗi khi biên dịch dự án ('.$activeTool['label'].'): '.self::formatBuildErrorSnippet($out2)];
         }
 
         foreach (['dist/client', 'dist/spa', 'dist/browser', 'dist', 'out', 'build', '.output/public'] as $cand) {
