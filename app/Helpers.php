@@ -1949,6 +1949,24 @@ PHP;
         return $out;
     }
 
+    public static function maskPhone(string $phone): string
+    {
+        $digits = preg_replace('/[^\d]/', '', $phone) ?? '';
+        $len = strlen($digits);
+        if ($len < 7) {
+            return 'Liên hệ trực tiếp';
+        }
+
+        return substr($digits, 0, 4).' *** '.substr($digits, -3);
+    }
+
+    public static function obfuscateContact(string $digits): string
+    {
+        $clean = preg_replace('/[^\d+]/', '', $digits) ?? '';
+
+        return $clean !== '' ? base64_encode(strrev($clean)) : '';
+    }
+
     public static function formatDateTime(?string $dt): string
     {
         if (! is_string($dt) || trim($dt) === '') {

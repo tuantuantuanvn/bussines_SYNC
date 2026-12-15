@@ -22,6 +22,7 @@ $features = Helpers::decodeStringList((string) ($demo['features_json'] ?? ''));
 $liveUrl = $media['live_url'];
 $techs = array_filter(array_map('trim', explode(',', (string) ($demo['tech_stack'] ?? ''))));
 $zalo = preg_replace('/[^\d]/', '', $settings['zalo'] ?? '') ?? '';
+$zaloObf = Helpers::obfuscateContact($zalo);
 
 $domainBySlug = [
     'aura-commerce-web-ban-hang-thoi-trang' => 'aura-atelier.vn',
@@ -132,8 +133,8 @@ $previewDomain = $domainBySlug[$slug]
           <?php if ($liveUrl !== ''): ?>
             <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Mở bản chạy thử (PC &amp; Mobile) <span class="arrow">↗</span></a>
           <?php endif; ?>
-          <?php if ($zalo !== ''): ?>
-            <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-block">Trao đổi mẫu này qua Zalo</a>
+          <?php if ($zaloObf !== ''): ?>
+            <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-ghost btn-block">Trao đổi mẫu này qua Zalo ↗</button>
           <?php endif; ?>
         </div>
       </div>

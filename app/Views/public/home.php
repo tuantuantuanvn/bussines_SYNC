@@ -12,9 +12,12 @@ use SyncViet\Helpers;
 
 $e = static fn (?string $s): string => Helpers::e($s);
 $zalo = preg_replace('/[^\d]/', '', $settings['zalo'] ?? '') ?? '';
+$zaloObf = Helpers::obfuscateContact($zalo);
 $telegram = ltrim(trim($settings['telegram'] ?? ''), '@');
 $hotline = trim($settings['hotline'] ?? '');
 $hotlineDigits = preg_replace('/[^\d+]/', '', $hotline) ?? '';
+$hotlineMask = $hotlineDigits !== '' ? Helpers::maskPhone($hotline) : '';
+$hotlineObf = Helpers::obfuscateContact($hotlineDigits);
 $email = trim($settings['email'] ?? '');
 $categories = Helpers::demoCategories();
 
@@ -205,8 +208,8 @@ $steps = [
     </div>
     <div class="fix-cta">
       <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi web cần sửa <span class="arrow">→</span></button>
-      <?php if ($zalo !== ''): ?>
-        <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Nhắn Zalo ↗</a>
+      <?php if ($zaloObf !== ''): ?>
+        <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Nhắn Zalo ↗</button>
       <?php endif; ?>
     </div>
   </div>
@@ -476,11 +479,11 @@ $steps = [
         <p class="lead">Kỹ sư SyncViet phản hồi trực tiếp trong 15 phút với phương án và báo giá cụ thể.</p>
 
         <ul class="ctl">
-          <?php if ($hotline !== ''): ?>
-            <li><span>Hotline trực tiếp</span><a href="tel:<?= $e($hotlineDigits) ?>"><?= $e($hotline) ?></a></li>
+          <?php if ($hotlineObf !== ''): ?>
+            <li><span>Hotline trực tiếp</span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" style="font-weight:600;color:var(--accent)"><?= $e($hotlineMask) ?> (Bấm xem số)</button></li>
           <?php endif; ?>
-          <?php if ($zalo !== ''): ?>
-            <li><span>Zalo kỹ thuật 1–1</span><a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer"><?= $e($zalo) ?> ↗</a></li>
+          <?php if ($zaloObf !== ''): ?>
+            <li><span>Zalo kỹ thuật 1–1</span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" style="font-weight:600;color:var(--accent)">Nhắn Zalo trực tiếp ↗</button></li>
           <?php endif; ?>
           <?php if ($telegram !== ''): ?>
             <li><span>Telegram</span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer">@<?= $e($telegram) ?> ↗</a></li>

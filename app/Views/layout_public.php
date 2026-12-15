@@ -14,7 +14,10 @@ $e = static fn (?string $s): string => Helpers::e($s);
 $siteName = $settings['site_name'] ?? 'SyncViet';
 $hotline = trim($settings['hotline'] ?? '');
 $hotlineDigits = preg_replace('/[^\d+]/', '', $hotline) ?? '';
+$hotlineMask = $hotlineDigits !== '' ? Helpers::maskPhone($hotline) : '';
+$hotlineObf = Helpers::obfuscateContact($hotlineDigits);
 $zalo = preg_replace('/[^\d]/', '', $settings['zalo'] ?? '') ?? '';
+$zaloObf = Helpers::obfuscateContact($zalo);
 $telegram = ltrim(trim($settings['telegram'] ?? ''), '@');
 $email = trim($settings['email'] ?? '');
 $ga4 = trim($settings['ga4_measurement_id'] ?? '');
@@ -74,7 +77,6 @@ $nav = $activeNav ?? '';
         'name' => $siteName,
         'url' => $baseUrl,
         'description' => $settings['site_description'] ?? '',
-        'telephone' => $hotline,
         'email' => $email,
         'areaServed' => 'VN',
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>
@@ -92,9 +94,9 @@ $nav = $activeNav ?? '';
         <span>100% bàn giao mã nguồn chính chủ</span>
         <span class="topbar-sep">|</span>
         <span><?= $e($settings['working_hours'] ?? '08:00 – 22:00 (T2 – CN)') ?></span>
-        <?php if ($zalo !== ''): ?>
+        <?php if ($zaloObf !== ''): ?>
           <span class="topbar-sep">|</span>
-          <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="mono">Zalo: <?= $e($zalo) ?> ↗</a>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="mono" style="color:inherit">Zalo tư vấn 1–1 ↗</button>
         <?php endif; ?>
       </div>
     </div>
@@ -125,8 +127,8 @@ $nav = $activeNav ?? '';
       </nav>
 
       <div class="hdr-cta">
-        <?php if ($hotline !== ''): ?>
-          <a href="tel:<?= $e($hotlineDigits) ?>" class="hdr-tel"><?= $e($hotline) ?></a>
+        <?php if ($hotlineObf !== ''): ?>
+          <button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" class="hdr-tel" title="Bấm để xem số Hotline"><?= $e($hotlineMask) ?></button>
         <?php endif; ?>
         <a href="/#bao-gia" class="btn btn-primary btn-sm">Nhận báo giá <span class="arrow">→</span></a>
         <button type="button" id="mobileMenuBtn" class="burger" aria-label="Mở menu" aria-expanded="false" aria-controls="mobileMenu">
@@ -165,8 +167,8 @@ $nav = $activeNav ?? '';
       <h2 class="ftr-cta">Xây dựng một website chỉn chu để khách hàng <em>tin tưởng</em> ngay lần đầu ghé thăm.</h2>
       <div class="ftr-actions">
         <a href="/#bao-gia" class="btn btn-light">Nhận tư vấn &amp; báo giá <span class="arrow">→</span></a>
-        <?php if ($zalo !== ''): ?>
-          <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Trao đổi trực tiếp qua Zalo</a>
+        <?php if ($zaloObf !== ''): ?>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Trao đổi trực tiếp qua Zalo ↗</button>
         <?php endif; ?>
       </div>
 
@@ -207,11 +209,11 @@ $nav = $activeNav ?? '';
         <div>
           <h4>Kênh làm việc 1–1</h4>
           <ul>
-            <?php if ($hotline !== ''): ?>
-              <li class="row"><span>Hotline</span><a href="tel:<?= $e($hotlineDigits) ?>"><b><?= $e($hotline) ?></b></a></li>
+            <?php if ($hotlineObf !== ''): ?>
+              <li class="row"><span>Hotline</span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" title="Bấm để xem số"><b><?= $e($hotlineMask) ?></b></button></li>
             <?php endif; ?>
-            <?php if ($zalo !== ''): ?>
-              <li class="row"><span>Zalo kỹ thuật</span><a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer"><b><?= $e($zalo) ?> ↗</b></a></li>
+            <?php if ($zaloObf !== ''): ?>
+              <li class="row"><span>Zalo kỹ thuật</span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>"><b>Nhắn Zalo 1–1 ↗</b></button></li>
             <?php endif; ?>
             <?php if ($telegram !== ''): ?>
               <li class="row"><span>Telegram</span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer"><b>@<?= $e($telegram) ?> ↗</b></a></li>
@@ -234,8 +236,8 @@ $nav = $activeNav ?? '';
     </div>
   </footer>
 
-  <?php if ($zalo !== ''): ?>
-    <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="zalo-pill">Zalo tư vấn 1–1</a>
+  <?php if ($zaloObf !== ''): ?>
+    <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="zalo-pill">Zalo tư vấn 1–1</button>
   <?php endif; ?>
 
   <script>
@@ -336,7 +338,37 @@ $nav = $activeNav ?? '';
               activeShots = Math.max(0, activeShots - 1);
               setTimeout(pumpShots, 60);
             };
-          })();
+            // Anti-scraper click-to-reveal Hotline & JS-only Zalo opener (zero plaintext phone numbers in HTML)
+      function decodeContact(b64) {
+        try { return atob(b64).split('').reverse().join(''); } catch (_) { return ''; }
+      }
+      function formatPhone(d) {
+        return d.length === 10 ? d.slice(0, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7) : d;
+      }
+      document.addEventListener('click', function (ev) {
+        var zBtn = ev.target.closest('[data-sv-zalo]');
+        if (zBtn) {
+          var zd = decodeContact(zBtn.getAttribute('data-sv-zalo') || '');
+          if (zd) window.open('https://zalo.me/' + zd, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        var tBtn = ev.target.closest('[data-sv-tel]');
+        if (tBtn) {
+          var td = decodeContact(tBtn.getAttribute('data-sv-tel') || '');
+          if (!td) return;
+          if (tBtn.dataset.revealed === '1') {
+            window.location.href = 'tel:' + td;
+          } else {
+            tBtn.dataset.revealed = '1';
+            var formatted = formatPhone(td);
+            var bold = tBtn.querySelector('b');
+            if (bold) bold.textContent = formatted;
+            else tBtn.textContent = formatted;
+            tBtn.title = 'Bấm lần nữa để gọi ' + formatted;
+          }
+        }
+      });
+    })();
           if (ifr) {
             ifr.addEventListener('load', done, { once: true });
             ifr.addEventListener('error', done, { once: true });
@@ -381,6 +413,36 @@ $nav = $activeNav ?? '';
           else shotIo.observe(el);
         });
       }
+      // Anti-scraper click-to-reveal Hotline & JS-only Zalo opener (zero plaintext phone numbers in HTML)
+      function decodeContact(b64) {
+        try { return atob(b64).split('').reverse().join(''); } catch (_) { return ''; }
+      }
+      function formatPhone(d) {
+        return d.length === 10 ? d.slice(0, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7) : d;
+      }
+      document.addEventListener('click', function (ev) {
+        var zBtn = ev.target.closest('[data-sv-zalo]');
+        if (zBtn) {
+          var zd = decodeContact(zBtn.getAttribute('data-sv-zalo') || '');
+          if (zd) window.open('https://zalo.me/' + zd, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        var tBtn = ev.target.closest('[data-sv-tel]');
+        if (tBtn) {
+          var td = decodeContact(tBtn.getAttribute('data-sv-tel') || '');
+          if (!td) return;
+          if (tBtn.dataset.revealed === '1') {
+            window.location.href = 'tel:' + td;
+          } else {
+            tBtn.dataset.revealed = '1';
+            var formatted = formatPhone(td);
+            var bold = tBtn.querySelector('b');
+            if (bold) bold.textContent = formatted;
+            else tBtn.textContent = formatted;
+            tBtn.title = 'Bấm lần nữa để gọi ' + formatted;
+          }
+        }
+      });
     })();
   </script>
 </body>
