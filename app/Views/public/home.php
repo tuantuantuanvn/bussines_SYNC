@@ -133,7 +133,7 @@ $steps = [
       <p class="lead"><?= $e($heroSub) ?></p>
 
       <div class="hero-actions">
-        <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu thực tế (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
+        <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
         <a href="#bang-gia" class="btn btn-ghost">Bảng giá trọn gói</a>
       </div>
 
@@ -204,9 +204,9 @@ $steps = [
       </div>
     </div>
     <div class="fix-cta">
-      <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi web cần sửa / nâng cấp <span class="arrow">→</span></button>
+      <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi web cần sửa <span class="arrow">→</span></button>
       <?php if ($zalo !== ''): ?>
-        <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Gửi link qua Zalo ↗</a>
+        <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Nhắn Zalo ↗</a>
       <?php endif; ?>
     </div>
   </div>
