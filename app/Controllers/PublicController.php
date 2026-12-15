@@ -14,6 +14,7 @@ final class PublicController
     {
         $pdo = Database::pdo();
         $demos = $pdo->query('SELECT * FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT 12')->fetchAll();
+        Helpers::syncInstalledLiveDemos($demos);
         $packages = $pdo->query('SELECT * FROM packages WHERE is_active = 1 ORDER BY sort_order ASC, id ASC')->fetchAll();
         $posts = $pdo->query('SELECT * FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 3')->fetchAll();
 
@@ -71,6 +72,7 @@ final class PublicController
         $stmt = $pdo->prepare("SELECT * FROM demos WHERE {$whereSql} ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT {$perPage} OFFSET {$offset}");
         $stmt->execute($params);
         $demos = $stmt->fetchAll();
+        Helpers::syncInstalledLiveDemos($demos);
 
         $this->render('public/demos', [
             'seoTitle' => 'Kho Sản Phẩm Demo Website — '.Settings::get('site_name', 'SyncViet'),
@@ -98,6 +100,7 @@ final class PublicController
 
             return;
         }
+        Helpers::syncInstalledLiveDemo($demo);
 
         // Increment view counter cleanly
         $pdo->prepare('UPDATE demos SET views_count = views_count + 1 WHERE id = ?')->execute([(int) $demo['id']]);
@@ -124,6 +127,10 @@ final class PublicController
         $stmt = $pdo->prepare('SELECT * FROM demos WHERE slug = ? AND is_published = 1 LIMIT 1');
         $stmt->execute([$slug]);
         $demo = $stmt->fetch();
+
+        if ($demo) {
+            Helpers::syncInstalledLiveDemo($demo);
+        }
 
         if (! $demo || trim((string) ($demo['live_url'] ?? '')) === '') {
             $this->notFound();

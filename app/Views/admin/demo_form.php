@@ -11,7 +11,7 @@ $featuresText = $isEdit ? implode("\n", Helpers::decodeStringList((string) ($dem
 $gallery = $isEdit ? Helpers::decodeStringList((string) ($demo['gallery_json'] ?? '')) : [];
 $categories = Helpers::demoCategories();
 ?>
-<form method="POST" action="<?= $e($action) ?>" enctype="multipart/form-data" class="space-y-6">
+<form id="demoAdminForm" method="POST" action="<?= $e($action) ?>" enctype="multipart/form-data" class="space-y-6">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
 
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -148,7 +148,7 @@ $categories = Helpers::demoCategories();
 
         <div class="pt-2 flex gap-2">
           <a href="/admin/demos" class="flex-1 rounded-xl border border-slate-300 py-2.5 text-center text-xs font-bold text-slate-700 hover:bg-slate-50">Hủy</a>
-          <button type="submit" class="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer">
+          <button id="demoSubmitBtn" type="submit" class="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer">
             <?= $isEdit ? 'Lưu thay đổi' : 'Đăng Demo ngay' ?>
           </button>
         </div>
@@ -156,3 +156,50 @@ $categories = Helpers::demoCategories();
     </div>
   </div>
 </form>
+
+<!-- Live Build Progress Modal when uploading a .zip package -->
+<div id="zipBuildOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+  <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl text-center space-y-3">
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+      <svg class="h-6 w-6 animate-spin" viewBox="0 0 24 24" fill="none">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+      </svg>
+    </div>
+    <h3 class="text-base font-extrabold text-slate-900">Đang tải lên &amp; biên dịch dự án (.zip)...</h3>
+    <p class="text-xs leading-relaxed text-slate-600">
+      Hệ thống đang giải nén, cài đặt gói phụ thuộc &amp; biên dịch giao diện tĩnh trên máy chủ (Astro / React / Vite / PHP) rồi tự động dọn sạch <code>node_modules</code>.
+      Quá trình này thường mất <strong>15 – 50 giây</strong>, vui lòng giữ nguyên tab này.
+    </p>
+    <div class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-slate-700">
+      <span>Thời gian xử lý:</span>
+      <span id="zipBuildTimer" class="font-mono text-indigo-600">0s</span>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var form = document.getElementById('demoAdminForm');
+  var zipInput = form ? form.querySelector('input[name="demo_zip"]') : null;
+  var overlay = document.getElementById('zipBuildOverlay');
+  var timerEl = document.getElementById('zipBuildTimer');
+  var btn = document.getElementById('demoSubmitBtn');
+  if (!form) return;
+  form.addEventListener('submit', function () {
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      btn.textContent = 'Đang xử lý...';
+    }
+    if (zipInput && zipInput.files && zipInput.files.length > 0 && overlay) {
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      var sec = 0;
+      setInterval(function () {
+        sec++;
+        if (timerEl) timerEl.textContent = sec + 's';
+      }, 1000);
+    }
+  });
+})();
+</script>

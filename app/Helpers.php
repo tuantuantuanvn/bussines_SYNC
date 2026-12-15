@@ -32,6 +32,9 @@ final class Helpers
 
     public static function flash(string $type, string $message): void
     {
+        if (session_status() !== PHP_SESSION_ACTIVE && ! headers_sent()) {
+            @session_start();
+        }
         $_SESSION['_flash'] = [
             'type' => $type,
             'message' => $message,
@@ -389,6 +392,48 @@ final class Helpers
     public static function liveAppDir(string $slug): string
     {
         return SYNCVIET_ROOT.'/live_apps/'.$slug;
+    }
+
+    /**
+     * Self-heal DB `live_url` if a compiled/unpacked demo already exists on disk at `/live/<slug>/`
+     * (e.g. if an earlier build succeeded on disk before an idle MySQL connection timed out).
+     *
+     * @param  array<string, mixed>  $demo
+     */
+    public static function syncInstalledLiveDemo(array &$demo): void
+    {
+        if (trim((string) ($demo['live_url'] ?? '')) !== '') {
+            return;
+        }
+        $slug = (string) ($demo['slug'] ?? '');
+        if ($slug === '' || ! preg_match('/^[a-z0-9-]+$/', $slug)) {
+            return;
+        }
+        $dir = self::liveDemoDir($slug);
+        if (is_file($dir.'/index.html') || is_file($dir.'/index.htm') || is_file($dir.'/index.php')) {
+            $demo['live_url'] = '/live/'.$slug.'/';
+            if (! empty($demo['id'])) {
+                try {
+                    Database::ensureConnected()
+                        ->prepare("UPDATE demos SET live_url = ? WHERE id = ? AND (live_url IS NULL OR live_url = '')")
+                        ->execute([$demo['live_url'], (int) $demo['id']]);
+                } catch (\Throwable) {
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $demos
+     */
+    public static function syncInstalledLiveDemos(array &$demos): void
+    {
+        foreach ($demos as &$d) {
+            if (is_array($d)) {
+                self::syncInstalledLiveDemo($d);
+            }
+        }
+        unset($d);
     }
 
     private static function normPath(string $p): string
@@ -880,8 +925,10 @@ JS;
         $env['npm_config_update_notifier'] = 'false';
         $env['npm_config_fund'] = 'false';
         $env['npm_config_audit'] = 'false';
-        $env['npm_config_jobs'] = '1';
-        $env['npm_config_maxsockets'] = '3';
+        $env['npm_config_jobs'] = '2';
+        $env['npm_config_maxsockets'] = '12';
+        $env['npm_config_progress'] = 'false';
+        $env['npm_config_loglevel'] = 'error';
         // CloudLinux LVE safe virtual-memory & concurrency limits:
         // MALLOC_ARENA_MAX=2 prevents glibc from reserving 8*CPU_CORES*64MB (>4 GB) virtual address space on 64/128-core hosts!
         $env['MALLOC_ARENA_MAX'] = '2';
@@ -1021,6 +1068,13 @@ JS;
         @ignore_user_abort(true);
         @set_time_limit(300);
 
+        // Release PHP session file lock & idle MySQL connection while npm install + build run (30-90s),
+        // preventing Hostinger MySQL `wait_timeout` (Error 2006: MySQL server has gone away -> HTTP 500) and tab blocking!
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            @session_write_close();
+        }
+        Database::reset();
+
         // Normalize ThemeWagon / GitHub Pages hardcoded "homepage" or "base: '/repo-name'" to '/' before building
         if (! empty($pkgJson['homepage'])) {
             unset($pkgJson['homepage']);
@@ -1058,7 +1112,7 @@ JS;
         foreach (array_slice($toolchains, 0, 2) as $candidateTool) {
             $activeTool = $candidateTool;
             [$code1, $out1] = self::runBuildCommand(
-                escapeshellarg($candidateTool['npm']).' install --include=dev --legacy-peer-deps --no-audit --no-fund --prefer-offline',
+                escapeshellarg($candidateTool['npm']).' install --include=dev --legacy-peer-deps --no-audit --no-fund --no-progress --loglevel=error --prefer-offline',
                 $workDir,
                 $candidateTool
             );

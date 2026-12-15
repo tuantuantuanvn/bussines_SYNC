@@ -90,6 +90,7 @@ final class AdminController
     {
         $admin = Auth::requireAdmin();
         $demos = Database::pdo()->query('SELECT * FROM demos ORDER BY sort_order ASC, id DESC')->fetchAll();
+        Helpers::syncInstalledLiveDemos($demos);
 
         $this->render('admin/demos', [
             'pageTitle' => 'Quản lý Sản phẩm Demo',
@@ -122,7 +123,7 @@ final class AdminController
         }
 
         $now = date('Y-m-d H:i:s');
-        $stmt = Database::pdo()->prepare('
+        $stmt = Database::ensureConnected()->prepare('
             INSERT INTO demos (
                 title, slug, category, tagline, summary, description, features_json,
                 tech_stack, price_label, delivery_time, live_url, thumbnail_url, gallery_json,
@@ -165,6 +166,7 @@ final class AdminController
             Helpers::flash('error', 'Không tìm thấy sản phẩm Demo.');
             Helpers::redirect('/admin/demos');
         }
+        Helpers::syncInstalledLiveDemo($demo);
 
         $this->render('admin/demo_form', [
             'pageTitle' => 'Chỉnh sửa Sản phẩm Demo',
@@ -193,7 +195,7 @@ final class AdminController
             Helpers::redirect("/admin/demos/{$id}/edit");
         }
 
-        Database::pdo()->prepare('
+        Database::ensureConnected()->prepare('
             UPDATE demos SET
                 title = ?, slug = ?, category = ?, tagline = ?, summary = ?, description = ?,
                 features_json = ?, tech_stack = ?, price_label = ?, delivery_time = ?, live_url = ?,
@@ -311,8 +313,14 @@ final class AdminController
         }
         if (! empty($_POST['remove_live_package']) && $existing !== null) {
             Helpers::removeDemoPackage((string) ($existing['slug'] ?? ''));
+            Helpers::removeDemoPackage($slug);
             if (str_starts_with($liveUrl, '/live/')) {
                 $liveUrl = '';
+            }
+        } elseif ($liveUrl === '') {
+            $liveDir = Helpers::liveDemoDir($slug);
+            if (is_file($liveDir.'/index.html') || is_file($liveDir.'/index.htm') || is_file($liveDir.'/index.php')) {
+                $liveUrl = '/live/'.$slug.'/';
             }
         }
 

@@ -13,11 +13,17 @@ final class Database
 
     private static string $driver = 'mysql';
 
+    /** @var array<string, mixed> */
+    private static array $dbConfig = [];
+
     /**
      * @param  array<string, mixed>  $dbConfig
      */
     public static function connect(array $dbConfig): PDO
     {
+        if ($dbConfig !== []) {
+            self::$dbConfig = $dbConfig;
+        }
         if (self::$pdo !== null) {
             return self::$pdo;
         }
@@ -62,10 +68,33 @@ final class Database
     public static function pdo(): PDO
     {
         if (self::$pdo === null) {
+            if (self::$dbConfig !== []) {
+                return self::connect(self::$dbConfig);
+            }
             throw new RuntimeException('Database connection has not been initialized.');
         }
 
         return self::$pdo;
+    }
+
+    /**
+     * Guarantee a live database connection after long-running external processes (e.g. npm install / astro build),
+     * transparently reconnecting if shared-hosting MySQL closed the idle connection (`wait_timeout` / Error 2006).
+     */
+    public static function ensureConnected(): PDO
+    {
+        $pdo = self::pdo();
+        if (self::$driver === 'mysql') {
+            try {
+                $pdo->query('SELECT 1');
+            } catch (\Throwable) {
+                self::$pdo = null;
+
+                return self::connect(self::$dbConfig);
+            }
+        }
+
+        return $pdo;
     }
 
     public static function driver(): string
