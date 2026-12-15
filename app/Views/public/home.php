@@ -126,7 +126,7 @@ $steps = [
         <?php if ($customHero): ?>
           <?= $e($heroParts[0] ?? $heroTitle) ?><?php if (! empty($heroParts[1])): ?> <em><?= $e($heroParts[1]) ?></em><?php endif; ?>
         <?php else: ?>
-          Website chỉn chu giúp doanh nghiệp tạo <em>niềm tin thật</em> ngay từ lần mở đầu tiên.
+          Thiết kế website chuyên nghiệp, <em>chuẩn SEO</em> &amp; tối ưu ra đơn.
         <?php endif; ?>
       </h1>
 
