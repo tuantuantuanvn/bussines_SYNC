@@ -14,14 +14,12 @@ $assetImg = static function (string $url): string {
     return $url;
 };
 
-$rawThumb = trim((string) ($demo['thumbnail_url'] ?? '')) !== ''
-    ? (string) $demo['thumbnail_url']
-    : '/assets/demos/demo-corporate.png';
-$thumb = $assetImg($rawThumb);
+$media = Helpers::demoMedia($demo);
+$thumb = $media['img'];
 $gallery = array_map($assetImg, Helpers::decodeStringList((string) ($demo['gallery_json'] ?? '')));
-$allImages = array_values(array_unique(array_merge([$thumb], $gallery)));
+$allImages = $media['auto_live'] ? $gallery : array_values(array_unique(array_merge([$thumb], $gallery)));
 $features = Helpers::decodeStringList((string) ($demo['features_json'] ?? ''));
-$liveUrl = Helpers::sanitizeUrl((string) ($demo['live_url'] ?? ''));
+$liveUrl = $media['live_url'];
 $techs = array_filter(array_map('trim', explode(',', (string) ($demo['tech_stack'] ?? ''))));
 $zalo = preg_replace('/[^\d]/', '', $settings['zalo'] ?? '') ?? '';
 
@@ -47,7 +45,7 @@ $previewDomain = $domainBySlug[$slug] ?? 'preview.syncviet.com';
 <div class="wrap">
   <div class="detail">
     <div>
-      <button type="button" class="gallery-main" onclick="openLightbox(document.getElementById('mainDemoImg').src)" aria-label="Phóng to ảnh">
+      <button type="button" class="gallery-main" onclick="handleMainShowcaseClick()" aria-label="Xem giao diện lớn">
         <div class="browser-bar">
           <div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div>
           <div class="browser-url">
@@ -57,12 +55,30 @@ $previewDomain = $domainBySlug[$slug] ?? 'preview.syncviet.com';
           <span class="browser-badge">100% Responsive</span>
         </div>
         <div class="gallery-main-viewport">
-          <img id="mainDemoImg" src="<?= $e($allImages[0]) ?>" alt="<?= $e((string) $demo['title']) ?>">
+          <?php if ($media['auto_live']): ?>
+            <div id="mainDemoLive" class="sv-live-shot" data-live-src="<?= $e($liveUrl) ?>" data-eager="1" aria-hidden="true">
+              <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
+            </div>
+            <img id="mainDemoImg" src="<?= $e($allImages[0] ?? $thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" class="is-hidden">
+          <?php else: ?>
+            <img id="mainDemoImg" src="<?= $e($allImages[0] ?? $thumb) ?>" alt="<?= $e((string) $demo['title']) ?>">
+          <?php endif; ?>
         </div>
-        <span class="gallery-zoom-tag">Phóng to ảnh</span>
+        <span id="mainZoomTag" class="gallery-zoom-tag"><?= $media['auto_live'] ? 'Mở bản chạy thử tương tác ↗' : 'Phóng to ảnh' ?></span>
       </button>
 
-      <?php if (count($allImages) > 1): ?>
+      <?php if ($media['auto_live'] && $allImages !== []): ?>
+        <div class="thumbs">
+          <button type="button" onclick="switchToLiveDemo(this)" class="thumb demo-thumb-btn is-active" style="display:flex;align-items:center;justify-content:center;background:#161916;color:#8AD4B2;font:600 11.5px var(--mono)">
+            Live .zip
+          </button>
+          <?php foreach ($allImages as $idx => $imgUrl): ?>
+            <button type="button" onclick="switchDemoImg('<?= $e($imgUrl) ?>', this)" class="thumb demo-thumb-btn" aria-label="Ảnh xem trước <?= $idx + 1 ?>">
+              <img src="<?= $e($imgUrl) ?>" alt="">
+            </button>
+          <?php endforeach; ?>
+        </div>
+      <?php elseif (count($allImages) > 1): ?>
         <div class="thumbs">
           <?php foreach ($allImages as $idx => $imgUrl): ?>
             <button type="button" onclick="switchDemoImg('<?= $e($imgUrl) ?>', this)" class="thumb demo-thumb-btn <?= $idx === 0 ? 'is-active' : '' ?>" aria-label="Ảnh xem trước <?= $idx + 1 ?>">
@@ -148,14 +164,21 @@ $previewDomain = $domainBySlug[$slug] ?? 'preview.syncviet.com';
       <h2 class="h2">Mẫu giao diện <em>cùng nhóm</em></h2>
       <div class="demo-grid">
         <?php foreach ($related as $item): ?>
-          <?php $relSlug = (string) $item['slug']; ?>
+          <?php
+            $relSlug = (string) $item['slug'];
+            $relMedia = Helpers::demoMedia($item);
+          ?>
           <article class="demo">
             <div class="demo-chrome">
               <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span><?= $e($domainBySlug[$relSlug] ?? 'preview.syncviet.com') ?></span>
             </div>
             <a href="/demo/<?= $e($relSlug) ?>" class="demo-thumb">
-              <img src="<?= $e($assetImg((string) ($item['thumbnail_url'] ?: '/assets/demos/demo-corporate.png'))) ?>" alt="<?= $e((string) $item['title']) ?>" loading="lazy">
+              <?php if ($relMedia['auto_live']): ?>
+                <?= Helpers::renderLiveShot($relMedia['live_url']) ?>
+              <?php else: ?>
+                <img src="<?= $e($relMedia['img']) ?>" alt="<?= $e((string) $item['title']) ?>" loading="lazy">
+              <?php endif; ?>
             </a>
             <div class="demo-body">
               <div class="demo-meta">
@@ -179,8 +202,32 @@ $previewDomain = $domainBySlug[$slug] ?? 'preview.syncviet.com';
 </div>
 
 <script>
+  let showingLiveMain = <?= $media['auto_live'] ? 'true' : 'false' ?>;
+  function handleMainShowcaseClick() {
+    if (showingLiveMain) {
+      window.open('/preview/<?= $e($slug) ?>', '_blank', 'noopener');
+    } else {
+      openLightbox(document.getElementById('mainDemoImg').src);
+    }
+  }
+  function switchToLiveDemo(btn) {
+    showingLiveMain = true;
+    document.getElementById('mainDemoImg')?.classList.add('is-hidden');
+    document.getElementById('mainDemoLive')?.classList.remove('is-hidden');
+    const tag = document.getElementById('mainZoomTag');
+    if (tag) tag.textContent = 'Mở bản chạy thử tương tác ↗';
+    document.querySelectorAll('.demo-thumb-btn').forEach((el) => el.classList.toggle('is-active', el === btn));
+  }
   function switchDemoImg(url, btn) {
-    document.getElementById('mainDemoImg').src = url;
+    showingLiveMain = false;
+    document.getElementById('mainDemoLive')?.classList.add('is-hidden');
+    const img = document.getElementById('mainDemoImg');
+    if (img) {
+      img.src = url;
+      img.classList.remove('is-hidden');
+    }
+    const tag = document.getElementById('mainZoomTag');
+    if (tag) tag.textContent = 'Phóng to ảnh';
     document.querySelectorAll('.demo-thumb-btn').forEach((el) => el.classList.toggle('is-active', el === btn));
   }
   function openLightbox(url) {

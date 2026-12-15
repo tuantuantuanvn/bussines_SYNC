@@ -1727,6 +1727,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   box-shadow: 0 22px 48px -28px rgba(17, 18, 16, 0.25);
 }
 .gallery-main-viewport {
+  position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background: var(--obsidian);
@@ -2035,4 +2036,42 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   .pv-vp, .pv-title { display: none; }
   .zalo-pill { right: 14px; bottom: 14px; }
   .toast { left: 14px; right: 14px; max-width: none; }
+}
+
+/* ---------- Auto Live 1440x900 Scaled Viewport Thumbnail ---------- */
+.is-hidden { display: none !important; }
+.sv-live-shot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: linear-gradient(110deg, #161916 10%, #222722 24%, #161916 38%);
+  background-size: 200% 100%;
+  animation: svShotPulse 1.8s ease-in-out infinite;
+}
+.sv-live-shot.is-ready {
+  animation: none;
+  background: #fff;
+}
+.sv-live-shot iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1440px;
+  height: 900px;
+  border: 0;
+  transform-origin: 0 0;
+  transform: scale(var(--sv-shot-scale, 0.28));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: #fff;
+}
+.sv-live-shot.is-ready iframe {
+  opacity: 1;
+}
+@keyframes svShotPulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
 }

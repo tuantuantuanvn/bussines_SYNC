@@ -15,18 +15,26 @@ $e = static fn (?string $s): string => Helpers::e($s);
 
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
   <?php foreach ($demos as $demo): ?>
+    <?php $media = Helpers::demoMedia($demo); ?>
     <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
       <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden">
-        <img src="<?= $e((string) ($demo['thumbnail_url'] ?: '/assets/demos/demo-corporate.png')) ?>" alt="<?= $e((string) $demo['title']) ?>" class="h-full w-full object-cover">
-        <div class="absolute top-2.5 left-2.5 flex gap-1.5">
+        <?php if ($media['auto_live']): ?>
+          <?= Helpers::renderLiveShot($media['live_url']) ?>
+        <?php else: ?>
+          <img src="<?= $e($media['img']) ?>" alt="<?= $e((string) $demo['title']) ?>" class="h-full w-full object-cover">
+        <?php endif; ?>
+        <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 z-10">
           <span class="rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[11px] font-semibold text-white">
             <?= $e(Helpers::demoCategoryLabel((string) $demo['category'])) ?>
           </span>
+          <?php if ($media['auto_live']): ?>
+            <span class="rounded-full bg-emerald-600/90 px-2.5 py-0.5 text-[11px] font-bold text-white">Ảnh Auto (.zip)</span>
+          <?php endif; ?>
           <?php if (! empty($demo['is_featured'])): ?>
             <span class="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-slate-950">Nổi bật</span>
           <?php endif; ?>
         </div>
-        <span class="absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold <?= ! empty($demo['is_published']) ? 'bg-emerald-500 text-white' : 'bg-slate-600 text-white' ?>">
+        <span class="absolute top-2.5 right-2.5 z-10 rounded-full px-2.5 py-0.5 text-[11px] font-bold <?= ! empty($demo['is_published']) ? 'bg-emerald-500 text-white' : 'bg-slate-600 text-white' ?>">
           <?= ! empty($demo['is_published']) ? 'Đang hiện' : 'Đang ẩn' ?>
         </span>
       </div>

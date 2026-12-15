@@ -32,6 +32,11 @@ $navItems = [
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/app.css?v=1">
+  <style>
+    .sv-live-shot{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;background:#0f172a}
+    .sv-live-shot iframe{position:absolute;top:0;left:0;width:1440px;height:900px;border:0;transform-origin:0 0;transform:scale(var(--sv-shot-scale,.25));pointer-events:none;opacity:0;transition:opacity .25s ease;background:#fff}
+    .sv-live-shot.is-ready iframe{opacity:1}
+  </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased">
   <div class="flex min-h-screen">
@@ -109,5 +114,35 @@ $navItems = [
       </main>
     </div>
   </div>
+  <script>
+    (function () {
+      var shots = document.querySelectorAll('.sv-live-shot');
+      if (!shots.length) return;
+      function scale(el) {
+        var w = el.clientWidth;
+        if (w > 0) el.style.setProperty('--sv-shot-scale', (w / 1440).toFixed(5));
+      }
+      var ro = 'ResizeObserver' in window ? new ResizeObserver(function (es) { es.forEach(function (e) { scale(e.target); }); }) : null;
+      shots.forEach(function (el) {
+        scale(el);
+        if (ro) ro.observe(el);
+        var src = el.getAttribute('data-live-src');
+        var ifr = el.querySelector('iframe');
+        if (!src || !ifr) return;
+        ifr.addEventListener('load', function () {
+          try {
+            var doc = ifr.contentDocument;
+            if (doc && doc.head) {
+              var st = doc.createElement('style');
+              st.textContent = 'html,body{overflow:hidden!important;scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}';
+              doc.head.appendChild(st);
+            }
+          } catch (_) {}
+          el.classList.add('is-ready');
+        });
+        ifr.src = src;
+      });
+    })();
+  </script>
 </body>
 </html>

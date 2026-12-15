@@ -109,11 +109,14 @@ final class PublicController
         $relatedStmt = $pdo->prepare('SELECT * FROM demos WHERE is_published = 1 AND id != ? ORDER BY (category = ?) DESC, sort_order ASC, id DESC LIMIT 3');
         $relatedStmt->execute([(int) $demo['id'], (string) $demo['category']]);
         $related = $relatedStmt->fetchAll();
+        Helpers::syncInstalledLiveDemos($related);
+
+        $media = Helpers::demoMedia($demo);
 
         $this->render('public/demo_show', [
             'seoTitle' => (string) $demo['title'].' — Demo '.Settings::get('site_name', 'SyncViet'),
             'seoDesc' => (string) $demo['summary'],
-            'seoImage' => (string) ($demo['thumbnail_url'] ?? ''),
+            'seoImage' => $media['og_img'],
             'canonical' => Helpers::baseUrl().'/demo/'.(string) $demo['slug'],
             'activeNav' => 'demos',
             'demo' => $demo,

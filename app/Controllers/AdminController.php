@@ -324,8 +324,11 @@ final class AdminController
             }
         }
 
-        // Handle thumbnail upload or manual URL
-        $thumbUrl = trim((string) ($_POST['thumbnail_url'] ?? ($existing['thumbnail_url'] ?? '')));
+        // Handle thumbnail upload or manual URL (empty = Auto preview from uploaded .zip!)
+        $thumbUrl = trim((string) ($_POST['thumbnail_url'] ?? ''));
+        if (! empty($_POST['use_auto_thumbnail'])) {
+            $thumbUrl = '';
+        }
         if (! empty($_FILES['thumbnail_file']['name'])) {
             $saved = Helpers::saveUploadedImage($_FILES['thumbnail_file'], 'demos');
             if (! $saved['ok']) {
@@ -333,8 +336,8 @@ final class AdminController
             }
             $thumbUrl = (string) $saved['url'];
         }
-        if ($thumbUrl === '') {
-            $thumbUrl = '/assets/demos/demo-corporate.png';
+        if (str_starts_with($liveUrl, '/live/') && Helpers::isDefaultSeededThumb($thumbUrl)) {
+            $thumbUrl = '';
         }
 
         // Handle existing gallery retention + new multiple gallery uploads

@@ -383,6 +383,109 @@ final class Helpers
     private const DEMO_MAX_UNPACKED = 500 * 1024 * 1024;  // 500 MB extracted
     private const DEMO_MAX_FILES = 35000;
     private const DEMO_SKIP_SEGMENTS = ['node_modules', '.git', '__MACOSX', '.idea', '.vscode', '.next', '.nuxt', '__pycache__', '.venv', 'venv'];
+    private const DEFAULT_SEEDED_THUMBS = [
+        '/assets/demos/demo-ecommerce.png',
+        '/assets/demos/demo-landing.png',
+        '/assets/demos/demo-realestate.png',
+        '/assets/demos/demo-corporate.png',
+        '/assets/demos/demo-saas.png',
+        '/assets/demos/demo-booking.png',
+    ];
+
+    public static function isDefaultSeededThumb(?string $url): bool
+    {
+        $clean = trim((string) ($url ?? ''));
+        if ($clean === '') {
+            return true;
+        }
+        $base = explode('?', $clean, 2)[0];
+
+        return in_array($base, self::DEFAULT_SEEDED_THUMBS, true)
+            || str_starts_with($base, '/uploads/demos/auto-');
+    }
+
+    /**
+     * Resolve thumbnail display strategy for a demo:
+     * - If Admin manually uploaded or entered a custom image -> `auto_live = false`, display Admin's image
+     * - Else if demo has an uploaded `/live/<slug>/` package -> `auto_live = true`, render live 1440x900 preview
+     * - Else -> fall back to category/seeded illustration
+     *
+     * @param  array<string, mixed>  $demo
+     * @return array{auto_live: bool, live_url: string, img: string, og_img: string, has_custom_thumb: bool}
+     */
+    public static function demoMedia(array $demo): array
+    {
+        $rawThumb = trim((string) ($demo['thumbnail_url'] ?? ''));
+        $liveUrl = self::sanitizeUrl((string) ($demo['live_url'] ?? ''));
+        $slug = (string) ($demo['slug'] ?? '');
+        $cat = (string) ($demo['category'] ?? 'corporate');
+
+        $catFallbacks = [
+            'ecommerce' => '/assets/demos/demo-ecommerce.png?v=5',
+            'landing' => '/assets/demos/demo-landing.png?v=5',
+            'corporate' => '/assets/demos/demo-corporate.png?v=5',
+            'saas' => '/assets/demos/demo-saas.png?v=5',
+        ];
+        $fallbackImg = $catFallbacks[$cat] ?? '/assets/demos/demo-corporate.png?v=5';
+
+        $formatAsset = static function (string $u): string {
+            if (str_starts_with($u, '/assets/demos/')) {
+                return explode('?', $u, 2)[0].'?v=5';
+            }
+
+            return $u;
+        };
+
+        $hasLocalLive = str_starts_with($liveUrl, '/live/');
+        $hasCustomThumb = $rawThumb !== '' && (! $hasLocalLive || ! self::isDefaultSeededThumb($rawThumb));
+
+        if ($hasCustomThumb) {
+            $img = $formatAsset($rawThumb);
+
+            return [
+                'auto_live' => false,
+                'live_url' => $liveUrl,
+                'img' => $img,
+                'og_img' => $img,
+                'has_custom_thumb' => true,
+            ];
+        }
+
+        if ($hasLocalLive) {
+            $autoPath = $slug !== '' ? SYNCVIET_PUBLIC.'/uploads/demos/auto-'.$slug.'.webp' : '';
+            $ogImg = ($autoPath !== '' && is_file($autoPath))
+                ? '/uploads/demos/auto-'.$slug.'.webp?t='.(int) @filemtime($autoPath)
+                : $fallbackImg;
+
+            return [
+                'auto_live' => true,
+                'live_url' => $liveUrl,
+                'img' => $ogImg,
+                'og_img' => $ogImg,
+                'has_custom_thumb' => false,
+            ];
+        }
+
+        $img = $rawThumb !== '' ? $formatAsset($rawThumb) : $fallbackImg;
+
+        return [
+            'auto_live' => false,
+            'live_url' => $liveUrl,
+            'img' => $img,
+            'og_img' => $img,
+            'has_custom_thumb' => $rawThumb !== '' && ! self::isDefaultSeededThumb($rawThumb),
+        ];
+    }
+
+    public static function renderLiveShot(string $liveUrl, bool $eager = false): string
+    {
+        $srcAttr = self::e($liveUrl);
+        $eagerAttr = $eager ? ' data-eager="1"' : '';
+
+        return '<div class="sv-live-shot" data-live-src="'.$srcAttr.'"'.$eagerAttr.' aria-hidden="true">'
+            .'<iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>'
+            .'</div>';
+    }
 
     public static function liveDemoDir(string $slug): string
     {
@@ -489,6 +592,7 @@ final class Helpers
         if ($slug !== '' && preg_match('/^[a-z0-9-]+$/', $slug)) {
             self::rrmdir(self::liveDemoDir($slug));
             self::rrmdir(self::liveAppDir($slug));
+            @unlink(SYNCVIET_PUBLIC.'/uploads/demos/auto-'.$slug.'.webp');
         }
     }
 
@@ -1650,6 +1754,8 @@ PHP;
             return ['ok' => false, 'error' => 'Không thể kích hoạt thư mục /live/'.$slug.'.'];
         }
 
+        self::extractAutoCoverFromDir($finalPub, $slug);
+
         return [
             'ok' => true,
             'url' => $baseHref,
@@ -1658,6 +1764,119 @@ PHP;
             'mode' => $mode,
             'label' => $modeLabel,
         ];
+    }
+
+    /**
+     * Best-effort extract an OG/preview/hero image from the unpacked live directory into `/uploads/demos/auto-<slug>.webp`
+     * for social sharing (`og:image`) when Admin leaves thumbnail in Auto mode.
+     */
+    private static function extractAutoCoverFromDir(string $pubDir, string $slug): void
+    {
+        if (! is_dir($pubDir) || ! function_exists('imagewebp')) {
+            return;
+        }
+        $candidatePath = '';
+
+        // 1) Check index.html og:image / twitter:image pointing to a local file
+        foreach (['index.html', 'index.htm'] as $idxName) {
+            $idxFile = $pubDir.'/'.$idxName;
+            if (! is_file($idxFile)) {
+                continue;
+            }
+            $html = (string) @file_get_contents($idxFile, false, null, 0, 65536);
+            if (preg_match('/<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)
+                || preg_match('/<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\']/i', $html, $m)) {
+                $ref = trim($m[1]);
+                $prefix = '/live/'.$slug.'/';
+                if (str_starts_with($ref, $prefix)) {
+                    $ref = substr($ref, strlen($prefix));
+                }
+                $ref = ltrim(explode('?', $ref, 2)[0], './');
+                if ($ref !== '' && ! preg_match('#^https?://#i', $ref) && is_file($pubDir.'/'.$ref)) {
+                    $candidatePath = $pubDir.'/'.$ref;
+                    break;
+                }
+            }
+        }
+
+        // 2) Scan for screenshot / preview / cover / hero image inside unpacked directory
+        if ($candidatePath === '') {
+            $bestScore = -1;
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($pubDir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                if (! $f->isFile()) {
+                    continue;
+                }
+                $sz = $f->getSize();
+                if ($sz < 8192 || $sz > 5 * 1024 * 1024) {
+                    continue;
+                }
+                $ext = strtolower($f->getExtension());
+                if (! in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+                    continue;
+                }
+                $base = strtolower($f->getBasename('.'.$ext));
+                if (preg_match('/(favicon|icon|logo|avatar|apple-touch|android-chrome)/', $base)) {
+                    continue;
+                }
+                $score = 10;
+                if (preg_match('/(screenshot|preview|thumb|og[-_]?image|cover)/', $base)) {
+                    $score = 100;
+                } elseif (preg_match('/(hero|banner|showcase|mockup|home|landing|about)/', $base)) {
+                    $score = 60;
+                }
+                if ($score > $bestScore) {
+                    $info = @getimagesize($f->getPathname());
+                    if ($info !== false && ($info[0] ?? 0) >= 360 && ($info[1] ?? 0) >= 200) {
+                        $bestScore = $score;
+                        $candidatePath = $f->getPathname();
+                        if ($score === 100) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($candidatePath === '') {
+            return;
+        }
+        $info = @getimagesize($candidatePath);
+        if ($info === false) {
+            return;
+        }
+        $mime = (string) ($info['mime'] ?? '');
+        $src = match ($mime) {
+            'image/jpeg' => @imagecreatefromjpeg($candidatePath),
+            'image/png' => @imagecreatefrompng($candidatePath),
+            'image/webp' => @imagecreatefromwebp($candidatePath),
+            default => false,
+        };
+        if ($src === false) {
+            return;
+        }
+        $w = (int) $info[0];
+        $h = (int) $info[1];
+        $target = $src;
+        if ($w > 1280) {
+            $nw = 1280;
+            $nh = max(1, (int) round(($h * $nw) / $w));
+            $resized = @imagecreatetruecolor($nw, $nh);
+            if ($resized !== false) {
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+                imagecopyresampled($resized, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                imagedestroy($src);
+                $target = $resized;
+            }
+        }
+        $uploadDir = SYNCVIET_PUBLIC.'/uploads/demos';
+        if (! is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0755, true);
+        }
+        @imagepalettetotruecolor($target);
+        @imagewebp($target, $uploadDir.'/auto-'.$slug.'.webp', 84);
+        imagedestroy($target);
     }
 
     /**

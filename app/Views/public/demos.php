@@ -72,9 +72,9 @@ $domainByCategory = [
       <div class="demo-grid">
         <?php foreach ($demos as $demo): ?>
           <?php
-            $rawThumb = trim((string) ($demo['thumbnail_url'] ?? '')) !== '' ? (string) $demo['thumbnail_url'] : '/assets/demos/demo-corporate.png';
-            $thumb = $assetImg($rawThumb);
-            $liveUrl = Helpers::sanitizeUrl((string) ($demo['live_url'] ?? ''));
+            $media = Helpers::demoMedia($demo);
+            $thumb = $media['img'];
+            $liveUrl = $media['live_url'];
             $catCode = (string) ($demo['category'] ?? 'corporate');
             $slug = (string) $demo['slug'];
             $cardDomain = $domainBySlug[$slug] ?? ($domainByCategory[$catCode] ?? 'preview.syncviet.com');
@@ -86,7 +86,11 @@ $domainByCategory = [
             </div>
 
             <a href="/demo/<?= $e($slug) ?>" class="demo-thumb">
-              <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy">
+              <?php if ($media['auto_live']): ?>
+                <?= Helpers::renderLiveShot($liveUrl) ?>
+              <?php else: ?>
+                <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy">
+              <?php endif; ?>
             </a>
 
             <div class="demo-body">

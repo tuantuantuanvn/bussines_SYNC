@@ -84,18 +84,47 @@ $categories = Helpers::demoCategories();
       <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
         <h3 class="text-sm font-extrabold text-slate-900">Ảnh đại diện &amp; Link xem thử</h3>
 
-        <?php if (! empty($demo['thumbnail_url'])): ?>
-          <img src="<?= $e((string) $demo['thumbnail_url']) ?>" alt="Preview" class="w-full aspect-[16/10] rounded-xl object-cover border border-slate-200">
+        <?php
+          $media = $isEdit ? Helpers::demoMedia($demo) : ['auto_live' => false, 'live_url' => '', 'img' => '', 'has_custom_thumb' => false];
+          $manualThumbValue = '';
+          if ($isEdit) {
+              $rawSavedThumb = trim((string) ($demo['thumbnail_url'] ?? ''));
+              if ($media['has_custom_thumb'] || (! str_starts_with($media['live_url'], '/live/') && $rawSavedThumb !== '')) {
+                  $manualThumbValue = $rawSavedThumb;
+              }
+          }
+        ?>
+
+        <?php if ($isEdit): ?>
+          <div class="relative w-full aspect-[16/10] rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+            <?php if ($media['auto_live']): ?>
+              <?= Helpers::renderLiveShot($media['live_url'], true) ?>
+              <span class="absolute bottom-2 left-2 z-10 rounded-lg bg-emerald-600/95 px-2.5 py-1 text-[11px] font-bold text-white shadow">
+                Đang hiển thị tự động theo file .zip
+              </span>
+            <?php else: ?>
+              <img src="<?= $e($media['img']) ?>" alt="Preview" class="w-full h-full object-cover">
+            <?php endif; ?>
+          </div>
         <?php endif; ?>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Tải ảnh đại diện từ máy (khuyên dùng 16:10)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Tải ảnh đại diện riêng từ máy (tùy chọn — khuyên dùng 16:10)</label>
           <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+          <p class="mt-1 text-[11px] text-slate-500">
+            <strong>Mặc định để trống:</strong> hệ thống tự động hiển thị giao diện thực tế từ file <code>.zip</code> bạn tải lên. Nếu bạn tải ảnh riêng tại đây, hệ thống sẽ ưu tiên lấy ảnh của bạn.
+          </p>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Hoặc dán link ảnh sẵn có</label>
-          <input type="text" name="thumbnail_url" value="<?= $e((string) ($demo['thumbnail_url'] ?? '')) ?>" placeholder="/assets/demos/demo-ecommerce.png" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-600 focus:outline-none">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Hoặc dán link ảnh thủ công (để trống = Auto theo .zip)</label>
+          <input type="text" name="thumbnail_url" value="<?= $e($manualThumbValue) ?>" placeholder="Để trống để tự động lấy giao diện từ gói .zip..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-600 focus:outline-none">
+          <?php if ($isEdit && $media['has_custom_thumb'] && str_starts_with($media['live_url'], '/live/')): ?>
+            <label class="mt-2 flex items-center gap-2 text-[11px] font-semibold text-indigo-700 cursor-pointer">
+              <input type="checkbox" name="use_auto_thumbnail" value="1">
+              <span>Bỏ ảnh thủ công, chuyển về hiển thị tự động từ gói .zip</span>
+            </label>
+          <?php endif; ?>
         </div>
 
         <div>

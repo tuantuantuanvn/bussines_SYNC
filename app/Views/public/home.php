@@ -53,10 +53,10 @@ $domainByCategory = [
 ];
 
 $fallbackStage = [
-    ['tab' => 'Bán hàng', 'domain' => 'aura-atelier.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'title' => 'Aura Commerce — Thời trang & Bán lẻ', 'meta' => '10.900.000 ₫ · Bàn giao 7 – 10 ngày', 'badge' => '99/100 Mobile', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
-    ['tab' => 'Hệ thống / SaaS', 'domain' => 'nexahub.cloud', 'img' => '/assets/demos/demo-saas.png?v=5', 'title' => 'NexaHub — Nền tảng Sản phẩm số & AI', 'meta' => 'Từ 18.000.000 ₫ · Bàn giao 14 – 21 ngày', 'badge' => 'Laravel / API', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
-    ['tab' => 'Landing Page', 'domain' => 'luminadental.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'title' => 'Lumina Dental — Nha khoa & Phòng khám', 'meta' => '3.500.000 ₫ · Bàn giao 2 – 3 ngày', 'badge' => 'Chuyển đổi Ads', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
-    ['tab' => 'Doanh nghiệp', 'domain' => 'vesta-arch.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'title' => 'Vesta Arch — Kiến trúc & Nội thất', 'meta' => '6.900.000 ₫ · Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn SEO Schema', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
+    ['tab' => 'Bán hàng', 'domain' => 'aura-atelier.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Aura Commerce — Thời trang & Bán lẻ', 'meta' => '10.900.000 ₫ · Bàn giao 7 – 10 ngày', 'badge' => '99/100 Mobile', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
+    ['tab' => 'Hệ thống / SaaS', 'domain' => 'nexahub.cloud', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'NexaHub — Nền tảng Sản phẩm số & AI', 'meta' => 'Từ 18.000.000 ₫ · Bàn giao 14 – 21 ngày', 'badge' => 'Laravel / API', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
+    ['tab' => 'Landing Page', 'domain' => 'luminadental.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Lumina Dental — Nha khoa & Phòng khám', 'meta' => '3.500.000 ₫ · Bàn giao 2 – 3 ngày', 'badge' => 'Chuyển đổi Ads', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
+    ['tab' => 'Doanh nghiệp', 'domain' => 'vesta-arch.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Vesta Arch — Kiến trúc & Nội thất', 'meta' => '6.900.000 ₫ · Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn SEO Schema', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
 ];
 
 $stageItems = [];
@@ -66,14 +66,14 @@ if ($demos !== []) {
     foreach (array_slice($demos, 0, 4) as $idx => $d) {
         $cat = (string) ($d['category'] ?? 'corporate');
         $slug = (string) $d['slug'];
-        $imgUrl = trim((string) ($d['thumbnail_url'] ?? '')) !== ''
-            ? $assetImg((string) $d['thumbnail_url'])
-            : ($fallbackStage[$idx]['img'] ?? '/assets/demos/demo-ecommerce.png?v=5');
+        $media = Helpers::demoMedia($d);
         $metaParts = array_filter([(string) ($d['price_label'] ?: ''), (string) ($d['delivery_time'] ? 'Bàn giao '.$d['delivery_time'] : '')]);
         $stageItems[] = [
             'tab' => $tabLabels[$cat] ?? Helpers::demoCategoryLabel($cat),
             'domain' => $domainBySlug[$slug] ?? ($domainByCategory[$cat] ?? 'syncviet.com'),
-            'img' => $imgUrl,
+            'img' => $media['img'],
+            'auto_live' => $media['auto_live'],
+            'live_url' => $media['live_url'],
             'title' => (string) $d['title'],
             'meta' => $metaParts !== [] ? implode(' · ', $metaParts) : 'Báo giá theo hạng mục',
             'badge' => $badges[$cat] ?? 'Responsive',
@@ -174,10 +174,13 @@ $pledges = [
         </div>
 
         <div class="browser-viewport">
-          <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager">
-          <button type="button" id="heroZoomBtn" class="browser-zoom" onclick="openHomeLightbox(document.getElementById('heroStageImg').src, document.getElementById('heroStageTitle').textContent)">
+          <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
+          <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
+            <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
+          </div>
+          <button type="button" id="heroZoomBtn" class="browser-zoom" onclick="handleHeroStageAction()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
-            <span>Phóng to giao diện</span>
+            <span id="heroZoomLabel"><?= ! empty($stageItems[0]['auto_live']) ? 'Mở bản chạy thử ↗' : 'Phóng to giao diện' ?></span>
           </button>
         </div>
 
@@ -381,9 +384,9 @@ $pledges = [
     <div class="demo-grid" id="demoCardsGrid">
       <?php foreach ($demos as $demo): ?>
         <?php
-          $rawThumb = trim((string) ($demo['thumbnail_url'] ?? '')) !== '' ? (string) $demo['thumbnail_url'] : '/assets/demos/demo-corporate.png';
-          $thumb = $assetImg($rawThumb);
-          $liveUrl = Helpers::sanitizeUrl((string) ($demo['live_url'] ?? ''));
+          $media = Helpers::demoMedia($demo);
+          $thumb = $media['img'];
+          $liveUrl = $media['live_url'];
           $catCode = (string) ($demo['category'] ?? 'corporate');
           $slug = (string) $demo['slug'];
           $cardDomain = $domainBySlug[$slug] ?? ($domainByCategory[$catCode] ?? 'preview.syncviet.com');
@@ -395,7 +398,11 @@ $pledges = [
           </div>
 
           <a href="/demo/<?= $e($slug) ?>" class="demo-thumb">
-            <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy">
+            <?php if ($media['auto_live']): ?>
+              <?= Helpers::renderLiveShot($liveUrl) ?>
+            <?php else: ?>
+              <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy">
+            <?php endif; ?>
           </a>
 
           <div class="demo-body">
@@ -413,7 +420,11 @@ $pledges = [
               <div class="demo-foot-in">
                 <b class="demo-price tnum"><?= $e((string) ($demo['price_label'] ?: 'Liên hệ')) ?></b>
                 <div class="demo-actions">
-                  <button type="button" onclick="openHomeLightbox('<?= $e($thumb) ?>', '<?= $e(addslashes((string) $demo['title'])) ?>')">Phóng to</button>
+                  <?php if ($media['auto_live']): ?>
+                    <a href="/demo/<?= $e($slug) ?>">Chi tiết</a>
+                  <?php else: ?>
+                    <button type="button" onclick="openHomeLightbox('<?= $e($thumb) ?>', '<?= $e(addslashes((string) $demo['title'])) ?>')">Phóng to</button>
+                  <?php endif; ?>
                   <?php if ($liveUrl !== ''): ?>
                     <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer" class="primary-act">Chạy thử ↗</a>
                   <?php else: ?>
@@ -799,7 +810,10 @@ $pledges = [
 <script>
   // 1. Hero studio browser canvas switcher
   const stageData = <?= json_encode($stageItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+  let currentStageIdx = 0;
   const stageImg = document.getElementById('heroStageImg');
+  const stageLive = document.getElementById('heroStageLive');
+  const stageZoomLabel = document.getElementById('heroZoomLabel');
   const stageDomain = document.getElementById('heroStageDomain');
   const stageBadge = document.getElementById('heroStageBadge');
   const stageTitle = document.getElementById('heroStageTitle');
@@ -807,14 +821,35 @@ $pledges = [
   const stageLink = document.getElementById('heroStageLink');
   const stageTabs = document.querySelectorAll('.hero-stage-tab');
 
+  function handleHeroStageAction() {
+    const item = stageData[currentStageIdx];
+    if (!item) return;
+    if (item.auto_live && item.slug) {
+      window.open('/preview/' + item.slug, '_blank', 'noopener');
+    } else if (stageImg) {
+      openHomeLightbox(stageImg.src, item.title);
+    }
+  }
+
   function activateStage(index) {
     const item = stageData[index];
     if (!item || !stageImg) return;
+    currentStageIdx = index;
     stageTabs.forEach((btn, i) => btn.classList.toggle('is-active', i === index));
     stageImg.classList.add('is-switching');
     setTimeout(() => {
-      stageImg.src = item.img;
-      stageImg.alt = item.title;
+      if (item.auto_live && stageLive) {
+        stageImg.classList.add('is-hidden');
+        stageLive.classList.remove('is-hidden');
+        if (window.svMountLiveShot) window.svMountLiveShot(stageLive, item.live_url);
+        if (stageZoomLabel) stageZoomLabel.textContent = 'Mở bản chạy thử ↗';
+      } else {
+        if (stageLive) stageLive.classList.add('is-hidden');
+        stageImg.classList.remove('is-hidden');
+        stageImg.src = item.img;
+        stageImg.alt = item.title;
+        if (stageZoomLabel) stageZoomLabel.textContent = 'Phóng to giao diện';
+      }
       if (stageDomain) stageDomain.textContent = item.domain;
       if (stageBadge) stageBadge.textContent = item.badge;
       if (stageTitle) stageTitle.textContent = item.title;
