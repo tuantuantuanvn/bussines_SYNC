@@ -3,6 +3,11 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Prevent LiteSpeed from aborting long-running Admin Demo .zip build uploads
+    <IfModule Litespeed>
+        RewriteRule ^admin/demos/(store|\d+/update)$ - [E=nontimeout:1,E=noabort:1]
+    </IfModule>
+
     # Protect hidden files (.env, .htaccess, .git, etc.)
     RewriteRule "(^|/)\." - [F,L]
 

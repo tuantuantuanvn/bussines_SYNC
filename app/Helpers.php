@@ -396,6 +396,34 @@ final class Helpers
         return str_replace('\\', '/', $p);
     }
 
+    private static function rcopyDir(string $src, string $dst): int
+    {
+        if (! is_dir($src)) {
+            return 0;
+        }
+        @mkdir($dst, 0755, true);
+        $count = 0;
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($it as $item) {
+            $rel = ltrim(str_replace('\\', '/', substr($item->getPathname(), strlen($src))), '/');
+            $target = $dst.'/'.$rel;
+            if ($item->isDir()) {
+                @mkdir($target, 0755, true);
+            } elseif ($item->isFile()) {
+                @mkdir(dirname($target), 0755, true);
+                if (@copy($item->getPathname(), $target)) {
+                    @chmod($target, 0644);
+                    $count++;
+                }
+            }
+        }
+
+        return $count;
+    }
+
     private static function rrmdir(string $dir): void
     {
         if (! is_dir($dir)) {
@@ -428,6 +456,19 @@ final class Helpers
         $to = self::liveDemoDir($newSlug);
         if (is_dir($from) && ! is_dir($to)) {
             @rename($from, $to);
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($to, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                if (! $f->isFile() || $f->getSize() > 4 * 1024 * 1024) {
+                    continue;
+                }
+                $ext = strtolower($f->getExtension());
+                if (in_array($ext, ['html', 'htm', 'css', 'js', 'mjs', 'php'], true) || $f->getFilename() === '.htaccess') {
+                    $c = (string) file_get_contents($f->getPathname());
+                    if (str_contains($c, '/live/'.$oldSlug.'/')) {
+                        file_put_contents($f->getPathname(), str_replace('/live/'.$oldSlug.'/', '/live/'.$newSlug.'/', $c));
+                    }
+                }
+            }
         }
         $appFrom = self::liveAppDir($oldSlug);
         $appTo = self::liveAppDir($newSlug);
@@ -448,31 +489,369 @@ final class Helpers
         }
     }
 
-    private static function rewriteSubfolderAssetPaths(string $htmlFile, string $pubDir, string $baseHref): void
+    private static function rewriteExtractedSubfolderPaths(string $pubDir, string $baseHref): void
     {
-        if (! is_file($htmlFile)) {
+        if (! is_dir($pubDir)) {
             return;
         }
-        $html = (string) file_get_contents($htmlFile);
-        if ($html === '') {
-            return;
+
+        $shouldPrefixPath = static function (string $rawRel) use ($pubDir, $baseHref): bool {
+            if ($rawRel === '') {
+                return true; // root "/" link -> "/live/<slug>/"
+            }
+            if (str_starts_with('/'.$rawRel, $baseHref)) {
+                return false;
+            }
+            $clean = explode('?', explode('#', $rawRel, 2)[0], 2)[0];
+            $clean = trim($clean, '/');
+            if ($clean === '') {
+                return true;
+            }
+            $firstSeg = explode('/', $clean, 2)[0];
+
+            return $firstSeg !== '' && (
+                file_exists($pubDir.'/'.$firstSeg)
+                || file_exists($pubDir.'/'.$firstSeg.'.html')
+                || file_exists($pubDir.'/'.$clean)
+                || file_exists($pubDir.'/'.$clean.'.html')
+            );
+        };
+
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($pubDir, \FilesystemIterator::SKIP_DOTS)
+        );
+
+        $assetDirs = [];
+        foreach (['_astro', 'assets', '_next', 'static', 'build', 'chunks'] as $ad) {
+            if (is_dir($pubDir.'/'.$ad)) {
+                $assetDirs[] = preg_quote($ad, '#');
+            }
         }
-        $patched = preg_replace_callback(
-            '#(\b(?:src|href|poster|action)\s*=\s*["\'])/(?!/)([A-Za-z0-9_.-]+(?:/[^"\']*)?)(["\'])#i',
-            static function (array $m) use ($pubDir, $baseHref): string {
-                $relPath = explode('?', explode('#', $m[2], 2)[0], 2)[0];
-                $firstSeg = explode('/', $relPath, 2)[0];
-                if ($firstSeg !== '' && (file_exists($pubDir.'/'.$firstSeg) || file_exists($pubDir.'/'.$relPath))) {
-                    return $m[1].$baseHref.$m[2].$m[3];
+        $assetDirRegex = $assetDirs !== [] ? implode('|', $assetDirs) : '';
+
+        foreach ($it as $f) {
+            if (! $f->isFile() || $f->getSize() > 4 * 1024 * 1024) {
+                continue;
+            }
+            $ext = strtolower($f->getExtension());
+            $path = $f->getPathname();
+
+            if ($ext === 'html' || $ext === 'htm') {
+                $html = (string) file_get_contents($path);
+                if ($html === '') {
+                    continue;
                 }
 
-                return $m[0];
-            },
-            $html
-        );
-        if (is_string($patched) && $patched !== $html) {
-            file_put_contents($htmlFile, $patched);
+                // 1) Rewrite src, href, poster, action="/..."
+                $patched = preg_replace_callback(
+                    '#(\b(?:src|href|poster|action)\s*=\s*["\'])/(?!/)([^"\']*)(["\'])#i',
+                    static function (array $m) use ($baseHref, $shouldPrefixPath): string {
+                        if ($shouldPrefixPath($m[2])) {
+                            return $m[1].$baseHref.$m[2].$m[3];
+                        }
+
+                        return $m[0];
+                    },
+                    $html
+                ) ?? $html;
+
+                // 2) Rewrite srcset="/_astro/a.webp 1x, /_astro/b.webp 2x"
+                $patched = preg_replace_callback(
+                    '#(\b(?:srcset|imagesrcset)\s*=\s*["\'])([^"\']+)(["\'])#i',
+                    static function (array $m) use ($baseHref, $shouldPrefixPath): string {
+                        $parts = explode(',', $m[2]);
+                        $changed = false;
+                        foreach ($parts as &$part) {
+                            $trimmed = trim($part);
+                            if ($trimmed === '' || $trimmed[0] !== '/' || str_starts_with($trimmed, '//')) {
+                                continue;
+                            }
+                            $tokens = preg_split('/\s+/', $trimmed, 2) ?: [$trimmed];
+                            $urlPart = ltrim($tokens[0], '/');
+                            if ($shouldPrefixPath($urlPart)) {
+                                $part = $baseHref.$urlPart.(isset($tokens[1]) ? ' '.$tokens[1] : '');
+                                $changed = true;
+                            }
+                        }
+                        unset($part);
+
+                        return $changed ? $m[1].implode(', ', $parts).$m[3] : $m[0];
+                    },
+                    $patched
+                ) ?? $patched;
+
+                // 3) Rewrite inline style url(/...)
+                $patched = preg_replace_callback(
+                    '#url\(\s*(["\']?)/(?!/)([^)"\']+)\1\s*\)#i',
+                    static function (array $m) use ($baseHref, $shouldPrefixPath): string {
+                        return $shouldPrefixPath($m[2]) ? 'url('.$m[1].$baseHref.$m[2].$m[1].')' : $m[0];
+                    },
+                    $patched
+                ) ?? $patched;
+
+                if ($patched !== $html) {
+                    file_put_contents($path, $patched);
+                }
+            } elseif ($ext === 'css') {
+                $css = (string) file_get_contents($path);
+                if ($css === '') {
+                    continue;
+                }
+                $patched = preg_replace_callback(
+                    '#url\(\s*(["\']?)/(?!/)([^)"\']+)\1\s*\)#i',
+                    static function (array $m) use ($baseHref, $shouldPrefixPath): string {
+                        return $shouldPrefixPath($m[2]) ? 'url('.$m[1].$baseHref.$m[2].$m[1].')' : $m[0];
+                    },
+                    $css
+                ) ?? $css;
+                if ($patched !== $css) {
+                    file_put_contents($path, $patched);
+                }
+            } elseif (($ext === 'js' || $ext === 'mjs') && $assetDirRegex !== '') {
+                $js = (string) file_get_contents($path);
+                if ($js === '') {
+                    continue;
+                }
+                $patched = preg_replace(
+                    '#(["\'`])/('.$assetDirRegex.')/#',
+                    '$1'.$baseHref.'$2/',
+                    $js
+                ) ?? $js;
+                if ($patched !== $js) {
+                    file_put_contents($path, $patched);
+                }
+            }
         }
+    }
+
+    /**
+     * Locate Node.js + npm binary directory across Hostinger CloudLinux (/opt/alt/alt-nodejs*), NVM, Linux, and Windows.
+     *
+     * @return array{node: string, npm: string, bin_dir: string}|null
+     */
+    private static function detectNodeToolchain(): ?array
+    {
+        $isWin = DIRECTORY_SEPARATOR === '\\';
+        $candidates = [];
+
+        if ($isWin) {
+            $pf = getenv('ProgramFiles') ?: 'C:\\Program Files';
+            $candidates[] = $pf.'\\nodejs';
+            $appdata = getenv('APPDATA');
+            if (is_string($appdata) && $appdata !== '') {
+                foreach (glob($appdata.'\\nvm\\v*') ?: [] as $d) {
+                    $candidates[] = $d;
+                }
+            }
+        } else {
+            // Hostinger CloudLinux Node.js Selector packages (prefer newest Node 22 / 20 / 18)
+            $altDirs = glob('/opt/alt/alt-nodejs*/root/usr/bin') ?: [];
+            natsort($altDirs);
+            foreach (array_reverse($altDirs) as $d) {
+                $candidates[] = $d;
+            }
+            $home = getenv('HOME') ?: (function_exists('posix_getpwuid') && function_exists('posix_geteuid') ? ((posix_getpwuid(posix_geteuid())['dir'] ?? '')) : '');
+            if ($home !== '') {
+                $nvmDirs = glob($home.'/.nvm/versions/node/v*/bin') ?: [];
+                natsort($nvmDirs);
+                foreach (array_reverse($nvmDirs) as $d) {
+                    $candidates[] = $d;
+                }
+            }
+            $candidates[] = '/usr/local/bin';
+            $candidates[] = '/usr/bin';
+        }
+
+        $pathEnv = getenv('PATH') ?: '';
+        foreach (explode(PATH_SEPARATOR, $pathEnv) as $p) {
+            $p = trim($p);
+            if ($p !== '') {
+                $candidates[] = $p;
+            }
+        }
+
+        foreach ($candidates as $dir) {
+            $nodeBin = $dir.DIRECTORY_SEPARATOR.($isWin ? 'node.exe' : 'node');
+            $npmBin = $dir.DIRECTORY_SEPARATOR.($isWin ? 'npm.cmd' : 'npm');
+            if (is_file($nodeBin) && is_file($npmBin)) {
+                return ['node' => $nodeBin, 'npm' => $npmBin, 'bin_dir' => $dir];
+            }
+        }
+
+        return null;
+    }
+
+    private static function canRunShellProcess(): bool
+    {
+        if (! function_exists('proc_open')) {
+            return false;
+        }
+        $disabled = array_map('trim', explode(',', strtolower((string) ini_get('disable_functions'))));
+
+        return ! in_array('proc_open', $disabled, true);
+    }
+
+    /**
+     * Run a shell command with CloudLinux-safe thread/memory limits and return [exitCode, output].
+     *
+     * @return array{0: int, 1: string}
+     */
+    private static function runBuildCommand(string $cmd, string $cwd, string $nodeBinDir): array
+    {
+        $cacheRoot = SYNCVIET_ROOT.'/storage/npm_cache';
+        if (! is_dir($cacheRoot)) {
+            @mkdir($cacheRoot, 0755, true);
+        }
+
+        $env = [];
+        foreach ($_ENV as $k => $v) {
+            if (is_string($k) && is_scalar($v)) {
+                $env[$k] = (string) $v;
+            }
+        }
+        foreach (['SystemRoot', 'COMSPEC', 'PATHEXT', 'WINDIR', 'TEMP', 'TMP', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'PATH'] as $winKey) {
+            $val = getenv($winKey);
+            if (is_string($val) && $val !== '') {
+                $env[$winKey] = $val;
+            }
+        }
+
+        $origPath = $env['PATH'] ?? (getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin');
+        $env['PATH'] = $nodeBinDir.PATH_SEPARATOR.$origPath;
+        $env['HOME'] = $cacheRoot;
+        $env['npm_config_cache'] = $cacheRoot.'/_npm';
+        $env['npm_config_update_notifier'] = 'false';
+        $env['npm_config_fund'] = 'false';
+        $env['npm_config_audit'] = 'false';
+        $env['npm_config_jobs'] = '2';
+        $env['npm_config_maxsockets'] = '4';
+        // CloudLinux LVE safe concurrency limits (prevents EAGAIN / WebAssembly OOM in Astro/Vite/esbuild/sharp)
+        $env['UV_THREADPOOL_SIZE'] = '2';
+        $env['GOMAXPROCS'] = '2';
+        $env['RAYON_NUM_THREADS'] = '2';
+        $env['SHARP_CONCURRENCY'] = '1';
+        $env['NODE_OPTIONS'] = '--max-old-space-size=768';
+        $env['CI'] = '1';
+        $env['ASTRO_TELEMETRY_DISABLED'] = '1';
+        $env['NEXT_TELEMETRY_DISABLED'] = '1';
+
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
+        $proc = @proc_open($cmd, $descriptors, $pipes, $cwd, $env);
+        if (! is_resource($proc)) {
+            return [1, 'proc_open failed'];
+        }
+        fclose($pipes[0]);
+        $stdout = (string) stream_get_contents($pipes[1]);
+        $stderr = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $code = proc_close($proc);
+
+        return [$code, trim($stdout."\n".$stderr)];
+    }
+
+    /**
+     * Build an unbuilt Node frontend project (Astro, Vite, React, Vue, Svelte, Next static) into static HTML/CSS/JS.
+     *
+     * @return array{ok: bool, dist_dir?: string, error?: string}
+     */
+    private static function autoBuildNodeFrontend(string $workDir): array
+    {
+        if (! is_file($workDir.'/package.json')) {
+            return ['ok' => false, 'error' => 'Missing package.json'];
+        }
+        if (! self::canRunShellProcess()) {
+            return ['ok' => false, 'error' => 'Hosting hiện đang tắt hàm proc_open trong PHP. Hãy bật proc_open trong PHP Configuration (hPanel) hoặc chạy npm run build trên máy rồi nén thư mục dist/.'];
+        }
+        $tool = self::detectNodeToolchain();
+        if ($tool === null) {
+            return ['ok' => false, 'error' => 'Máy chủ không có sẵn Node.js để tự biên dịch dự án này. Hãy chạy npm install && npm run build trên máy tính rồi nén thư mục dist/ (hoặc build/out).'];
+        }
+
+        $pkgJson = json_decode((string) file_get_contents($workDir.'/package.json'), true);
+        if (! is_array($pkgJson) || empty($pkgJson['scripts']['build'])) {
+            return ['ok' => false, 'error' => 'package.json không có lệnh "build".'];
+        }
+
+        @ignore_user_abort(true);
+        @set_time_limit(300);
+
+        // Normalize ThemeWagon / GitHub Pages hardcoded "homepage" or "base: '/repo-name'" to '/' before building
+        if (! empty($pkgJson['homepage'])) {
+            unset($pkgJson['homepage']);
+            file_put_contents($workDir.'/package.json', json_encode($pkgJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        }
+        foreach (['astro.config.mjs', 'astro.config.js', 'astro.config.ts', 'astro.config.cjs', 'vite.config.mjs', 'vite.config.js', 'vite.config.ts', 'vite.config.cjs'] as $cfgFile) {
+            $cfgPath = $workDir.'/'.$cfgFile;
+            if (is_file($cfgPath)) {
+                $cfgCode = (string) file_get_contents($cfgPath);
+                $patchedCfg = preg_replace('/(\bbase\s*:\s*)(["\'])[^"\']*\2/', "$1'/'", $cfgCode) ?? $cfgCode;
+                if ($patchedCfg !== $cfgCode) {
+                    file_put_contents($cfgPath, $patchedCfg);
+                }
+            }
+        }
+
+        // If Next.js project without output: 'export', patch next.config.* for static export when possible
+        foreach (['next.config.mjs', 'next.config.js', 'next.config.ts'] as $nc) {
+            $ncPath = $workDir.'/'.$nc;
+            if (is_file($ncPath)) {
+                $ncCode = (string) file_get_contents($ncPath);
+                if (! str_contains($ncCode, 'output:') && ! str_contains($ncCode, "'output'") && ! str_contains($ncCode, '"output"')) {
+                    $ncCode = preg_replace('/(nextConfig\s*(?::[^=]+)?=\s*\{)/', "$1\n  output: 'export', images: { unoptimized: true },", $ncCode, 1) ?? $ncCode;
+                    $ncCode = preg_replace('/(export\s+default\s*\{)/', "$1\n  output: 'export', images: { unoptimized: true },", $ncCode, 1) ?? $ncCode;
+                    $ncCode = preg_replace('/(module\.exports\s*=\s*\{)/', "$1\n  output: 'export', images: { unoptimized: true },", $ncCode, 1) ?? $ncCode;
+                    file_put_contents($ncPath, $ncCode);
+                }
+            }
+        }
+
+        $npmQuoted = escapeshellarg($tool['npm']);
+        [$code1, $out1] = self::runBuildCommand(
+            $npmQuoted.' install --include=dev --legacy-peer-deps --no-audit --no-fund --prefer-offline',
+            $workDir,
+            $tool['bin_dir']
+        );
+        if ($code1 !== 0) {
+            $tail = mb_substr($out1, -500);
+
+            return ['ok' => false, 'error' => 'Không thể cài đặt gói npm trên server: '.$tail];
+        }
+
+        // For Astro projects whose "build" script runs "astro check && astro build", bypass slow typecheck and run astro build directly if astro exists
+        $buildScript = (string) $pkgJson['scripts']['build'];
+        $astroBin = $workDir.'/node_modules/.bin/'.(DIRECTORY_SEPARATOR === '\\' ? 'astro.cmd' : 'astro');
+        if (str_contains($buildScript, 'astro') && is_file($astroBin)) {
+            $buildCmd = escapeshellarg($astroBin).' build';
+        } else {
+            $buildCmd = $npmQuoted.' run build';
+        }
+
+        [$code2, $out2] = self::runBuildCommand($buildCmd, $workDir, $tool['bin_dir']);
+        if ($code2 !== 0) {
+            $tail = mb_substr($out2, -500);
+
+            return ['ok' => false, 'error' => 'Lỗi khi biên dịch dự án (npm run build): '.$tail];
+        }
+
+        foreach (['dist/client', 'dist/spa', 'dist/browser', 'dist', 'out', 'build', '.output/public'] as $cand) {
+            $full = $workDir.'/'.$cand;
+            if (is_dir($full) && (is_file($full.'/index.html') || is_file($full.'/index.htm'))) {
+                return ['ok' => true, 'dist_dir' => $full];
+            }
+            // Angular dist/<project-name>/browser/index.html or dist/<project-name>/index.html
+            if ($cand === 'dist' && is_dir($full)) {
+                foreach (glob($full.'/*/browser/index.html') ?: glob($full.'/*/index.html') ?: [] as $idxFile) {
+                    return ['ok' => true, 'dist_dir' => dirname($idxFile)];
+                }
+            }
+        }
+
+        return ['ok' => false, 'error' => 'Đã chạy npm run build nhưng không tìm thấy thư mục đầu ra tĩnh (dist/build/out) chứa index.html.'];
     }
 
     private static function buildExplorerEntryPhp(string $appDir, string $slug): string
@@ -689,6 +1068,35 @@ PHP;
             }
         }
 
+        // Tier B2: Unbuilt Node.js Frontend (Astro, Vite, React, Vue, Next.js, Svelte, Nuxt, Angular...) -> auto npm install && npm run build
+        if ($mode === 'explorer') {
+            $nodeCandidates = [];
+            foreach ($entries as $en) {
+                if (strtolower(basename($en['name'])) === 'package.json') {
+                    $rawPkg = $zip->getFromName($en['name']);
+                    $pkgData = is_string($rawPkg) ? json_decode($rawPkg, true) : null;
+                    if (! is_array($pkgData) || empty($pkgData['scripts']['build'])) {
+                        continue;
+                    }
+                    $allDeps = array_merge(
+                        is_array($pkgData['dependencies'] ?? null) ? $pkgData['dependencies'] : [],
+                        is_array($pkgData['devDependencies'] ?? null) ? $pkgData['devDependencies'] : []
+                    );
+                    $depNames = implode(' ', array_keys($allDeps)).' '.(string) $pkgData['scripts']['build'];
+                    if (preg_match('/\b(astro|vite|next|react-scripts|react|vue|nuxt|svelte|@angular\/core|webpack|parcel|gatsby|tailwindcss)\b/i', $depNames)) {
+                        $dir = str_contains($en['name'], '/') ? substr($en['name'], 0, strrpos($en['name'], '/') + 1) : '';
+                        $nodeCandidates[substr_count($dir, '/')] = $dir;
+                    }
+                }
+            }
+            if ($nodeCandidates !== []) {
+                ksort($nodeCandidates);
+                $rootPrefix = reset($nodeCandidates);
+                $mode = 'node_build';
+                $modeLabel = 'Auto-Built Node Frontend (Astro/Vite/React)';
+            }
+        }
+
         // Tier C: Python Flask / Django templates (templates/*.html alongside .py + static/)
         if ($mode === 'explorer' && self::hasExtInList($entries, 'py')) {
             foreach ($entries as $en) {
@@ -774,7 +1182,7 @@ PHP;
         $tmpPub = $liveRoot.'/.tmp-'.$slug.'-'.$rand;
         $tmpApp = $appRoot.'/.tmp-'.$slug.'-'.$rand;
         @mkdir($tmpPub, 0755, true);
-        if (in_array($mode, ['framework_php', 'explorer'], true)) {
+        if (in_array($mode, ['framework_php', 'node_build', 'explorer'], true)) {
             @mkdir($tmpApp, 0755, true);
         }
 
@@ -802,7 +1210,7 @@ PHP;
                 } else {
                     $dest = $tmpApp.'/'.$rel;
                 }
-            } elseif ($mode === 'explorer') {
+            } elseif ($mode === 'explorer' || $mode === 'node_build') {
                 $dest = $tmpApp.'/'.$rel;
             } else {
                 $dest = $tmpPub.'/'.$rel;
@@ -850,10 +1258,23 @@ PHP;
         $finalPub = self::liveDemoDir($slug);
         $finalApp = self::liveAppDir($slug);
 
-        if ($mode === 'spa_build') {
-            foreach (['index.html', 'index.htm', '200.html', '404.html'] as $hf) {
-                self::rewriteSubfolderAssetPaths($tmpPub.'/'.$hf, $tmpPub, $baseHref);
+        if ($mode === 'node_build') {
+            $buildRes = self::autoBuildNodeFrontend($tmpApp);
+            if (! $buildRes['ok'] || empty($buildRes['dist_dir'])) {
+                $cleanup();
+
+                return ['ok' => false, 'error' => (string) ($buildRes['error'] ?? 'Không thể tự biên dịch dự án Node.js.')];
             }
+            $written = self::rcopyDir($buildRes['dist_dir'], $tmpPub);
+            // Delete build workspace & node_modules immediately to save hosting disk/inodes!
+            self::rrmdir($tmpApp);
+            self::rewriteExtractedSubfolderPaths($tmpPub, $baseHref);
+            if (! is_file($tmpPub.'/.htaccess')) {
+                $ht = "<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase {$baseHref}\nRewriteCond %{REQUEST_FILENAME} -f [OR]\nRewriteCond %{REQUEST_FILENAME} -d\nRewriteRule ^ - [L]\nRewriteRule ^ index.html [L]\n</IfModule>\n";
+                file_put_contents($tmpPub.'/.htaccess', $ht);
+            }
+        } elseif ($mode === 'spa_build') {
+            self::rewriteExtractedSubfolderPaths($tmpPub, $baseHref);
             if (! is_file($tmpPub.'/.htaccess')) {
                 $ht = "<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase {$baseHref}\nRewriteCond %{REQUEST_FILENAME} -f [OR]\nRewriteCond %{REQUEST_FILENAME} -d\nRewriteRule ^ - [L]\nRewriteRule ^ index.html [L]\n</IfModule>\n";
                 file_put_contents($tmpPub.'/.htaccess', $ht);
@@ -875,11 +1296,9 @@ PHP;
             $ht = "<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase {$baseHref}\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteRule ^ index.php [L]\n</IfModule>\n";
             file_put_contents($tmpPub.'/.htaccess', $ht);
         } elseif ($mode === 'web_root') {
-            foreach (['index.html', 'index.htm'] as $hf) {
-                self::rewriteSubfolderAssetPaths($tmpPub.'/'.$hf, $tmpPub, $baseHref);
-            }
+            self::rewriteExtractedSubfolderPaths($tmpPub, $baseHref);
         } elseif ($mode === 'web_custom_entry') {
-            self::rewriteSubfolderAssetPaths($tmpPub.'/'.$customEntryFile, $tmpPub, $baseHref);
+            self::rewriteExtractedSubfolderPaths($tmpPub, $baseHref);
             $safeTarget = addslashes($customEntryFile);
             file_put_contents($tmpPub.'/index.php', "<?php header('Location: ./{$safeTarget}'); exit;\n");
         } elseif ($mode === 'flask_template') {
@@ -889,7 +1308,7 @@ PHP;
             $tpl = preg_replace('#\{%\s*static\s+[\'"]([^\'"]+)[\'"]\s*%\}#', $baseHref.'static/$1', $tpl) ?? $tpl;
             $tpl = preg_replace('#\{%.*?%\}#s', '', $tpl) ?? $tpl;
             file_put_contents($tmpPub.'/index.html', $tpl);
-            self::rewriteSubfolderAssetPaths($tmpPub.'/index.html', $tmpPub, $baseHref);
+            self::rewriteExtractedSubfolderPaths($tmpPub, $baseHref);
             file_put_contents($tmpPub.'/.htaccess', "<FilesMatch \"\\.(py|pyc|pyo|sqlite3?|db|env)$\">\nRequire all denied\n</FilesMatch>\n");
         } elseif ($mode === 'explorer') {
             file_put_contents($tmpPub.'/index.php', self::buildExplorerEntryPhp($finalApp, $slug));

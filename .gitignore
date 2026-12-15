@@ -12,6 +12,7 @@
 /storage/database/*.sqlite
 /storage/database/*.sqlite-*
 !/storage/database/.gitkeep
+/storage/npm_cache/
 
 # Dependencies & OS files
 /vendor/
