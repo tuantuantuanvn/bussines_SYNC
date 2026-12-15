@@ -604,40 +604,90 @@ ul, ol { padding: 0; list-style: none; }
   color: var(--muted);
 }
 
-/* ---------- Standards Ledger Bar ---------- */
-.ledger-band {
-  border-block: 1px solid var(--line);
-  background: var(--surface);
+/* ---------- Existing Web / Template Fix & Upgrade Band ---------- */
+.fix-band {
+  background: var(--obsidian);
+  color: var(--on-ink);
+  border-bottom: 1px solid var(--obsidian-line);
 }
-.ledger-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.fix-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding-block: clamp(22px, 3vw, 30px);
 }
-.ledger-item {
-  padding: 24px 24px 24px 0;
+.fix-copy {
+  max-width: 720px;
 }
-.ledger-item + .ledger-item {
-  padding-left: 24px;
-  border-left: 1px solid var(--line);
-}
-.ledger-num {
-  font: 600 11.5px/1 var(--mono);
-  letter-spacing: 0.06em;
+.fix-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(138, 212, 178, 0.14);
+  border: 1px solid rgba(138, 212, 178, 0.28);
+  color: var(--mint);
+  font: 600 11.5px/1.2 var(--mono);
+  letter-spacing: 0.03em;
   text-transform: uppercase;
+}
+.fix-tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+.fix-copy h2 {
+  margin-top: 10px;
+  font: 700 clamp(18px, 2vw, 23px)/1.3 var(--sans);
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.fix-pills {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fix-pills span {
+  padding: 4px 11px;
+  border-radius: 6px;
+  background: var(--obsidian-2);
+  border: 1px solid var(--obsidian-line);
+  font-size: 12.5px;
+  color: var(--on-ink-muted);
+}
+.fix-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.hero-tags {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.hero-tags span::before {
+  content: '✓ ';
   color: var(--accent);
-}
-.ledger-item b {
-  display: block;
-  margin-top: 8px;
-  font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.015em;
 }
-.ledger-item p {
-  margin-top: 4px;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--muted);
+.demo-sum, .post-sum, .pkg-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ---------- Capabilities 2x2 Architectural Specimens ---------- */
@@ -2000,6 +2050,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
 @media (max-width: 1024px) {
   .nav, .hdr-cta .btn { display: none; }
   .burger { display: inline-flex; }
+  .fix-in { flex-direction: column; align-items: flex-start; gap: 18px; }
   .hero-grid, .split, .calc, .contact, .detail, .sec-head, .specimens { grid-template-columns: minmax(0, 1fr); }
   .sec-head { gap: 14px; }
   .sec-head .lead { justify-self: start; }

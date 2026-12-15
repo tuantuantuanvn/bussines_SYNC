@@ -34,7 +34,7 @@ $heroParts = preg_split('/\s*[—–]\s*/u', $heroTitle, 2) ?: [$heroTitle];
 
 $heroSub = trim((string) ($settings['hero_subtitle'] ?? ''));
 if ($heroSub === '' || str_starts_with($heroSub, 'Giao diện hiện đại, tốc độ tải dưới 1,5 giây')) {
-    $heroSub = 'SyncViet trực tiếp thiết kế giao diện riêng, lập trình mã nguồn sạch và bàn giao 100% quyền sở hữu tên miền, hosting chính chủ. Xem bản chạy thử thực tế trước khi nghiệm thu.';
+    $heroSub = 'Thiết kế riêng theo nhận diện, bàn giao 100% mã nguồn chính chủ. Trải nghiệm bản chạy thử thực tế trước khi nghiệm thu.';
 }
 
 $domainBySlug = [
@@ -108,33 +108,11 @@ if ($stageItems === []) {
     $stageItems = $fallbackStage;
 }
 
-$services = [
-    ['name' => 'Landing Page Chạy Quảng Cáo', 'desc' => 'Thiết kế tập trung vào 1 dịch vụ/sản phẩm chủ lực cho Google, Facebook, TikTok Ads. Tích hợp form báo khách tức thì.', 'time' => '2 – 3 ngày', 'price' => 'Từ 2.900.000 ₫'],
-    ['name' => 'Website Thương Hiệu Doanh Nghiệp', 'desc' => 'Hồ sơ năng lực, danh mục dự án/dịch vụ và chuyên mục bài viết chuẩn SEO Google cho công ty B2B, phòng khám, kiến trúc.', 'time' => '5 – 7 ngày', 'price' => 'Từ 6.900.000 ₫'],
-    ['name' => 'Website Bán Hàng & Thương Mại', 'desc' => 'Quản lý sản phẩm, biến thể, mã giảm giá, bộ lọc nhanh trên di động, giỏ hàng VietQR tự động và báo đơn qua Telegram.', 'time' => '7 – 10 ngày', 'price' => 'Từ 10.900.000 ₫'],
-    ['name' => 'Hệ Thống Web / SaaS Theo Nghiệp Vụ', 'desc' => 'Phát triển nền tảng chuyên biệt: đặt lịch hẹn theo ca, chợ sản phẩm số, cổng khách hàng thành viên, phân quyền nhân sự.', 'time' => '2 – 4 tuần', 'price' => 'Theo phạm vi'],
-];
-
 $steps = [
-    ['out' => 'Báo giá cố định', 'title' => 'Khảo sát & chốt khung', 'desc' => 'Trao đổi trực tiếp mục tiêu kinh doanh, chọn hướng giao diện phù hợp ngành hàng và chốt danh sách tính năng rõ ràng.'],
-    ['out' => 'Link chạy thử thật', 'title' => 'Thiết kế & lập trình', 'desc' => 'Hoàn thiện giao diện PC/Mobile cùng trang quản trị tiếng Việt, gửi đường dẫn staging để bạn tự thao tác kiểm tra.'],
-    ['out' => 'SSL · GA4 · Sitemap', 'title' => 'Hạ tầng & chuẩn hóa SEO', 'desc' => 'Cấu hình tên miền chính chủ, chứng chỉ HTTPS, Cloudflare CDN, Sitemap XML, Schema JSON-LD và Google Search Console.'],
-    ['out' => '100% mã nguồn', 'title' => 'Nghiệm thu & bảo hành', 'desc' => 'Hướng dẫn quản trị 1–1, bàn giao toàn bộ tài khoản gốc cùng chính sách bảo hành kỹ thuật miễn phí 12 tháng.'],
-];
-
-$comparisons = [
-    ['topic' => 'Quyền sở hữu mã nguồn', 'bad' => 'Bị khóa trên nền tảng thuê bao; ngừng đóng phí hàng tháng là mất toàn bộ website.', 'good' => 'Bàn giao 100% mã nguồn, database, tên miền và hosting đứng tên chính chủ của bạn.'],
-    ['topic' => 'Giao diện & trải nghiệm', 'bad' => 'Dùng lại theme đại trà nhồi nhét hàng chục plugin khiến giao diện rối và dễ lỗi bảo mật.', 'good' => 'Thiết kế chỉnh chu theo nhận diện riêng, mã nguồn gọn sạch, không phụ thuộc plugin rác.'],
-    ['topic' => 'Tốc độ tải trên di động', 'bad' => 'Mất 4 – 6 giây mới hiện nội dung trên mạng 4G, làm rớt khách khi chạy quảng cáo trả phí.', 'good' => 'Tự động nén ảnh WebP, tối ưu Core Web Vitals giúp phản hồi dưới 1 giây trên smartphone.'],
-    ['topic' => 'Chi phí vận hành', 'bad' => 'Báo giá ban đầu rất rẻ nhưng thu thêm phí mở tính năng, phí SSL, phí gia hạn cao gấp nhiều lần.', 'good' => 'Trọn gói một lần theo hợp đồng 2 đợt (50% / 50%). Không phí ẩn, không thu phí thuê web.'],
-    ['topic' => 'Đồng hành sau bàn giao', 'bad' => 'Qua trung gian sale, khi web gặp sự cố không liên hệ được người trực tiếp viết code.', 'good' => 'Làm việc 1–1 trực tiếp với kỹ sư triển khai dự án; bảo hành kỹ thuật 12 tháng rõ ràng.'],
-];
-
-$pledges = [
-    ['title' => 'Sở hữu trọn vẹn, không ràng buộc', 'desc' => 'Toàn bộ mã nguồn, cơ sở dữ liệu, tên miền và tài khoản máy chủ được bàn giao đứng tên doanh nghiệp của bạn.'],
-    ['title' => 'Thanh toán theo tiến độ thực tế', 'desc' => '50% khi thống nhất phương án triển khai, 50% còn lại chỉ thanh toán sau khi bạn đã kiểm tra bản chạy thật.'],
-    ['title' => 'Báo giá trọn gói một lần', 'desc' => 'Mọi hạng mục được liệt kê minh bạch ngay từ đầu. Cam kết không phát sinh chi phí ngoài thỏa thuận.'],
-    ['title' => 'Bảo hành kỹ thuật 12 tháng', 'desc' => 'Hỗ trợ khắc phục lỗi kỹ thuật, kiểm tra vận hành và hướng dẫn nhân sự mới quản trị hoàn toàn miễn phí.'],
+    ['out' => 'Báo giá cố định', 'title' => 'Chốt mẫu & yêu cầu', 'desc' => 'Chọn mẫu hoặc gửi ý tưởng, thống nhất rõ tính năng và chi phí trọn gói.'],
+    ['out' => 'Link chạy thử', 'title' => 'Thiết kế & lập trình', 'desc' => 'Hoàn thiện giao diện PC/Mobile và gửi link chạy thật để bạn trực tiếp kiểm tra.'],
+    ['out' => 'SSL · Chuẩn SEO', 'title' => 'Cấu hình tên miền', 'desc' => 'Đấu nối tên miền chính chủ, chứng chỉ HTTPS, tốc độ tải và Google SEO.'],
+    ['out' => '100% mã nguồn', 'title' => 'Bàn giao & bảo hành', 'desc' => 'Hướng dẫn quản trị 1–1, giao toàn bộ tài khoản gốc và bảo hành 12 tháng.'],
 ];
 ?>
 
@@ -159,19 +137,10 @@ $pledges = [
         <a href="#bang-gia" class="btn btn-ghost">Bảng giá trọn gói</a>
       </div>
 
-      <div class="hero-proof">
-        <div>
-          <b>Bàn giao 100% mã nguồn</b>
-          <span>Đứng tên chính chủ, không phí thuê bao</span>
-        </div>
-        <div>
-          <b>Nghiệm thu mới tất toán</b>
-          <span>Chia 2 đợt 50/50 theo bản chạy thật</span>
-        </div>
-        <div>
-          <b>Làm việc 1–1 với kỹ sư</b>
-          <span>Bảo hành kỹ thuật miễn phí 12 tháng</span>
-        </div>
+      <div class="hero-tags">
+        <span>100% mã nguồn chính chủ</span>
+        <span>Thanh toán 2 đợt 50/50</span>
+        <span>Bảo hành 12 tháng</span>
       </div>
     </div>
 
@@ -222,43 +191,38 @@ $pledges = [
   </div>
 </section>
 
-<!-- VERIFIABLE STUDIO STANDARDS STRIP -->
-<div class="ledger-band">
-  <div class="wrap ledger-grid">
-    <div class="ledger-item">
-      <span class="ledger-num">01 / Quyền sở hữu</span>
-      <b>Toàn quyền mã nguồn gốc</b>
-      <p>Không khóa nền tảng, tự do nâng cấp hoặc chuyển máy chủ bất kỳ lúc nào.</p>
+<!-- EXISTING TEMPLATE / SYSTEM FIX & UPGRADE BANNER -->
+<section id="sua-web" class="fix-band">
+  <div class="wrap fix-in">
+    <div class="fix-copy">
+      <span class="fix-tag">Hỗ trợ dự án &amp; mã nguồn có sẵn</span>
+      <h2>Đã có sẵn template hoặc website? Nhận fix lỗi, sửa giao diện &amp; nâng cấp tính năng.</h2>
+      <div class="fix-pills">
+        <span>Fix lỗi code · database · thanh toán · deploy</span>
+        <span>Chỉnh sửa &amp; làm đẹp lại giao diện (UI/UX)</span>
+        <span>Ghép API · tối ưu tốc độ mọi nền tảng</span>
+      </div>
     </div>
-    <div class="ledger-item">
-      <span class="ledger-num">02 / Hiệu năng thực</span>
-      <b>Phản hồi dưới 1.0 giây</b>
-      <p>Mã nguồn PHP / Laravel tinh gọn, nén WebP tự động, tối ưu mạng 4G di động.</p>
-    </div>
-    <div class="ledger-item">
-      <span class="ledger-num">03 / Cấu trúc Google</span>
-      <b>Chuẩn SEO kỹ thuật từ gốc</b>
-      <p>Cài đặt đầy đủ Sitemap XML động, Schema JSON-LD, Search Console và GA4.</p>
-    </div>
-    <div class="ledger-item">
-      <span class="ledger-num">04 / Vận hành thực tế</span>
-      <b>Báo khách tức thì qua Zalo / Telegram</b>
-      <p>Mỗi yêu cầu tư vấn hay đơn hàng mới đều gửi thông báo về điện thoại trong 1 giây.</p>
+    <div class="fix-cta">
+      <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi web cần sửa / nâng cấp <span class="arrow">→</span></button>
+      <?php if ($zalo !== ''): ?>
+        <a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Gửi link qua Zalo ↗</a>
+      <?php endif; ?>
     </div>
   </div>
-</div>
+</section>
 
 <!-- ==================== TIER 1: CORE CONVERSION SECTIONS ==================== -->
 
-<!-- 1. STUDIO PORTFOLIO / KHO MẪU THỰC TẾ (MOST ESSENTIAL — IMMEDIATELY BELOW HERO) -->
+<!-- 1. STUDIO PORTFOLIO / KHO MẪU THỰC TẾ -->
 <section id="kho-demo" class="sec sec-alt">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
         <span class="eyebrow">01 — Kho mẫu thực tế</span>
-        <h2 class="h2">Bấm trải nghiệm trực tiếp &amp; chọn bố cục <em>đúng lĩnh vực</em> của bạn.</h2>
+        <h2 class="h2">Bấm trải nghiệm trực tiếp <em>giao diện mẫu.</em></h2>
       </div>
-      <p class="lead">Mỗi giao diện mẫu đều có bản chạy thử thực tế trên PC &amp; điện thoại, tùy biến 100% màu sắc, tính năng và thương hiệu riêng trước khi bàn giao.</p>
+      <p class="lead">Tùy biến 100% màu sắc, bố cục và tính năng theo thương hiệu riêng của bạn.</p>
     </div>
 
     <div class="filter-bar reveal">
@@ -332,17 +296,17 @@ $pledges = [
     <div class="sec-head reveal">
       <div>
         <span class="eyebrow">02 — Bảng giá trọn gói</span>
-        <h2 class="h2">Chi phí rõ ràng, <em>không phí thuê bao</em> hàng tháng.</h2>
+        <h2 class="h2">Chi phí rõ ràng, <em>không phí thuê bao</em> tháng.</h2>
       </div>
-      <p class="lead">Làm một lần, sở hữu lâu dài. Mọi gói dịch vụ đều đi kèm hợp đồng hoặc văn bản cam kết hạng mục và bảo hành kỹ thuật 12 tháng.</p>
+      <p class="lead">Thanh toán một lần, sở hữu vĩnh viễn mã nguồn kèm bảo hành 12 tháng.</p>
     </div>
 
     <div class="pkgs">
       <?php foreach ($packages as $pkg): ?>
         <?php
           $isPopular = ! empty($pkg['is_popular']);
-          $features = Helpers::decodeStringList((string) ($pkg['features_json'] ?? ''));
-          $badgeText = $isPopular ? 'Được chọn nhiều nhất' : trim((string) ($pkg['badge'] ?? ''));
+          $features = array_slice(Helpers::decodeStringList((string) ($pkg['features_json'] ?? '')), 0, 5);
+          $badgeText = $isPopular ? 'Phổ biến nhất' : trim((string) ($pkg['badge'] ?? ''));
         ?>
         <div class="pkg reveal <?= $isPopular ? 'is-pop' : '' ?>">
           <div class="pkg-tag">
@@ -372,9 +336,9 @@ $pledges = [
     <div class="sec-head reveal">
       <div>
         <span class="eyebrow">03 — Tự tính dự toán</span>
-        <h2 class="h2">Chủ động ước tính ngân sách &amp; <em>lộ trình thanh toán 50/50.</em></h2>
+        <h2 class="h2">Ước tính nhanh chi phí &amp; <em>lộ trình 50/50.</em></h2>
       </div>
-      <p class="lead">Chọn quy mô website cùng tiện ích mở rộng — bảng dự toán tự động tách rõ chi phí từng đợt nghiệm thu để bạn gửi yêu cầu nhanh trong 1 cú nhấp.</p>
+      <p class="lead">Tích chọn quy mô và tiện ích cần dùng để xem ngay tổng chi phí dự kiến.</p>
     </div>
 
     <div class="calc reveal">
@@ -494,7 +458,7 @@ $pledges = [
           <li class="is-free"><span>Thông báo Telegram &amp; Zalo</span><span>Miễn phí</span></li>
         </ul>
 
-        <p class="calc-note">Đã bao gồm giao diện PC + Mobile, trang quản trị tiếng Việt, cấu hình tên miền, SSL, Cloudflare và bảo hành kỹ thuật 12 tháng.</p>
+        <p class="calc-note">Bao gồm giao diện PC + Mobile, quản trị tiếng Việt, SSL, Cloudflare và bảo hành 12 tháng.</p>
 
         <button type="button" id="applyCalcQuoteBtn" class="btn btn-primary btn-block">Gửi cấu hình này nhận báo giá <span class="arrow">→</span></button>
       </div>
@@ -502,50 +466,50 @@ $pledges = [
   </div>
 </section>
 
-<!-- 4. CONSULTATION DESK / ĐẶT THIẾT KẾ & NHẬN BÁO GIÁ (RIGHT AFTER PRICING & CALCULATOR!) -->
+<!-- 4. CONSULTATION DESK / ĐẶT THIẾT KẾ & SỬA WEB -->
 <section id="bao-gia" class="sec">
   <div class="wrap">
     <div class="contact">
       <div class="reveal">
-        <span class="eyebrow">04 — Đặt thiết kế &amp; Nhận báo giá</span>
-        <h2 class="h2">Trao đổi trực tiếp phương án cho <em>dự án của bạn.</em></h2>
-        <p class="lead">Gửi ngắn gọn lĩnh vực kinh doanh hoặc mẫu website bạn vừa chọn — kỹ sư SyncViet sẽ phản hồi trong vòng 15 phút với đề xuất giao diện và báo giá cụ thể.</p>
+        <span class="eyebrow">04 — Liên hệ triển khai</span>
+        <h2 class="h2">Đặt làm web mới hoặc <em>gửi web cần sửa.</em></h2>
+        <p class="lead">Kỹ sư SyncViet phản hồi trực tiếp trong 15 phút với phương án và báo giá cụ thể.</p>
 
         <ul class="ctl">
           <?php if ($hotline !== ''): ?>
             <li><span>Hotline trực tiếp</span><a href="tel:<?= $e($hotlineDigits) ?>"><?= $e($hotline) ?></a></li>
           <?php endif; ?>
           <?php if ($zalo !== ''): ?>
-            <li><span>Zalo tư vấn 1–1</span><a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer"><?= $e($zalo) ?> ↗</a></li>
+            <li><span>Zalo kỹ thuật 1–1</span><a href="https://zalo.me/<?= $e($zalo) ?>" target="_blank" rel="noopener noreferrer"><?= $e($zalo) ?> ↗</a></li>
           <?php endif; ?>
           <?php if ($telegram !== ''): ?>
             <li><span>Telegram</span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer">@<?= $e($telegram) ?> ↗</a></li>
           <?php endif; ?>
           <?php if ($email !== ''): ?>
-            <li><span>Email làm việc</span><a href="mailto:<?= $e($email) ?>"><?= $e($email) ?></a></li>
+            <li><span>Email</span><a href="mailto:<?= $e($email) ?>"><?= $e($email) ?></a></li>
           <?php endif; ?>
         </ul>
 
         <div class="faq">
-          <h3>Câu hỏi thường gặp</h3>
+          <h3>Câu hỏi nhanh</h3>
           <details open>
-            <summary>Chưa có tên miền và hosting thì bắt đầu thế nào?</summary>
-            <p>SyncViet hỗ trợ đăng ký tên miền và hosting đứng tên chính chủ của bạn, đồng thời cấu hình trọn gói chứng chỉ bảo mật SSL và Cloudflare CDN miễn phí.</p>
+            <summary>Tôi có sẵn source / template muốn sửa lỗi hoặc chỉnh lại giao diện?</summary>
+            <p>SyncViet nhận sửa lỗi, làm mới UI/UX, tối ưu tốc độ và thêm tính năng cho cả source có sẵn (PHP, Laravel, React/Next, Astro, WordPress, HTML...).</p>
           </details>
           <details>
-            <summary>Sau khi bàn giao tôi có tự sửa nội dung, giá bán được không?</summary>
-            <p>Hoàn toàn chủ động. Mọi website đều có trang quản trị tiếng Việt trực quan để bạn tự đăng sản phẩm, sửa giá, thay banner và viết bài SEO, kèm hướng dẫn 1–1.</p>
+            <summary>Sau bàn giao tôi tự sửa nội dung, giá bán được không?</summary>
+            <p>Có sẵn trang quản trị tiếng Việt trực quan để bạn tự đăng sản phẩm, đổi ảnh, sửa giá dễ dàng kèm hướng dẫn 1–1.</p>
           </details>
           <details>
-            <summary>Có phát sinh phí duy trì hàng tháng cho SyncViet không?</summary>
-            <p>Không. Chi phí thiết kế web là trọn gói một lần. Hàng năm bạn chỉ tự gia hạn tên miền và hosting với nhà cung cấp hạ tầng theo giá gốc chính chủ.</p>
+            <summary>Có tốn phí thuê bao hàng tháng cho SyncViet không?</summary>
+            <p>Không. Chi phí làm web là trọn gói 1 lần, bàn giao 100% mã nguồn chính chủ.</p>
           </details>
         </div>
       </div>
 
       <div class="formcard reveal">
-        <h3>Yêu cầu tư vấn &amp; nhận báo giá</h3>
-        <p>Thông tin được gửi trực tiếp tới kỹ sư phụ trách để chuẩn bị mẫu demo đúng ngành trước khi liên hệ lại với bạn.</p>
+        <h3>Gửi yêu cầu báo giá nhanh</h3>
+        <p>Làm việc trực tiếp 1–1 cùng kỹ sư phụ trách dự án.</p>
 
         <form method="POST" action="/lien-he" class="form">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
@@ -566,13 +530,14 @@ $pledges = [
 
           <div class="field-row">
             <div class="field">
-              <label for="service_interest">Hạng mục / mẫu quan tâm</label>
-              <input id="service_interest" name="service_interest" type="text" maxlength="180" value="<?= $e($preselectedPackage !== '' ? $preselectedPackage : $preselectedDemo) ?>" placeholder="VD: Web doanh nghiệp / Mẫu đã chọn" class="input">
+              <label for="service_interest">Hạng mục cần làm</label>
+              <input id="service_interest" name="service_interest" type="text" maxlength="180" value="<?= $e($preselectedPackage !== '' ? $preselectedPackage : $preselectedDemo) ?>" placeholder="VD: Làm theo mẫu / Sửa web có sẵn" class="input">
             </div>
             <div class="field">
               <label for="budget">Ngân sách dự kiến</label>
               <select id="budget" name="budget" class="input">
                 <option value="">Chọn khoảng ngân sách</option>
+                <option value="Theo hạng mục (Fix lỗi / Sửa web có sẵn)">Theo hạng mục (Fix lỗi / Sửa web sẵn)</option>
                 <option value="2.5 - 5 triệu">2,5 – 5 triệu (Landing Page)</option>
                 <option value="5 - 10 triệu">5 – 10 triệu (Web Doanh Nghiệp)</option>
                 <option value="10 - 18 triệu">10 – 18 triệu (Web Bán Hàng Pro)</option>
@@ -582,29 +547,28 @@ $pledges = [
           </div>
 
           <div class="field">
-            <label for="message">Mô tả ngắn về nhu cầu</label>
-            <textarea id="message" name="message" rows="4" maxlength="2000" placeholder="Ngành nghề kinh doanh, tính năng cần có hoặc website tham khảo mà bạn thích..." class="input"></textarea>
+            <label for="message">Ghi chú ngắn (hoặc dán link web cần sửa)</label>
+            <textarea id="message" name="message" rows="3" maxlength="2000" placeholder="Ngành nghề, mẫu bạn thích, hoặc link website / lỗi đang cần xử lý..." class="input"></textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">Gửi yêu cầu tư vấn miễn phí <span class="arrow">→</span></button>
-          <p class="form-note">Cam kết bảo mật thông tin dự án, chỉ sử dụng cho mục đích tư vấn trực tiếp từ SyncViet.</p>
+          <button type="submit" class="btn btn-primary btn-block">Gửi yêu cầu ngay <span class="arrow">→</span></button>
         </form>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ==================== TIER 2: SUPPORTING PROOF, TECHNICAL SPECS & BLOG ==================== -->
+<!-- ==================== TIER 2: COMPACT PROCESS, TECH PROOF & BLOG ==================== -->
 
-<!-- 5. PROCESS + REALITY COMPARISON + WRITTEN COMMITMENTS -->
+<!-- 5. COMPACT 4-STEP PROCESS -->
 <section id="quy-trinh" class="sec sec-alt">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">05 — Quy trình &amp; cam kết</span>
-        <h2 class="h2">Kiểm tra bản chạy thử thật <em>trước khi nghiệm thu.</em></h2>
+        <span class="eyebrow">05 — Quy trình làm việc</span>
+        <h2 class="h2">Bốn bước gọn gàng, <em>nghiệm thu mới tất toán.</em></h2>
       </div>
-      <p class="lead">Quy trình 4 bước gọn gàng, làm việc trực tiếp cùng kỹ sư phụ trách dự án mà không qua nhiều tầng trung gian.</p>
+      <p class="lead">Làm việc trực tiếp 1–1 với kỹ sư triển khai, không qua trung gian.</p>
     </div>
 
     <div class="steps">
@@ -619,64 +583,30 @@ $pledges = [
         </div>
       <?php endforeach; ?>
     </div>
-
-    <!-- Reality Comparison Ledger -->
-    <div class="compare-wrap reveal">
-      <div class="compare-head">
-        <div>Tiêu chí so sánh</div>
-        <div>Dịch vụ web giá rẻ / mẫu thuê bao đại trà</div>
-        <div>Tiêu chuẩn bàn giao tại SyncViet Studio</div>
-      </div>
-      <?php foreach ($comparisons as $row): ?>
-        <div class="compare-row">
-          <div class="compare-topic"><?= $e($row['topic']) ?></div>
-          <div class="compare-bad"><?= $e($row['bad']) ?></div>
-          <div class="compare-good"><?= $e($row['good']) ?></div>
-        </div>
-      <?php endforeach; ?>
-    </div>
-
-    <div class="split" style="margin-top:clamp(56px,7vw,96px)">
-      <div class="split-sticky reveal">
-        <span class="eyebrow">Bảo chứng dịch vụ</span>
-        <h2 class="h2">Bốn nguyên tắc <em>cam kết bằng văn bản.</em></h2>
-        <p class="lead">Mọi quyền lợi của khách hàng về mã nguồn, tiến độ và trách nhiệm bảo hành đều được thể hiện rõ ràng trước khi triển khai.</p>
-      </div>
-      <div class="pledges">
-        <?php foreach ($pledges as $pl): ?>
-          <div class="pledge reveal">
-            <h3><?= $e($pl['title']) ?></h3>
-            <p><?= $e($pl['desc']) ?></p>
-          </div>
-        <?php endforeach; ?>
-      </div>
-    </div>
   </div>
 </section>
 
-<!-- 6. ENGINEERING SPECIMENS + SERVICES (SECONDARY TECHNICAL DEEP-DIVE) -->
+<!-- 6. VISUAL TECHNICAL STANDARDS (TRIMMED & CRISP) -->
 <section id="nang-luc" class="sec">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">06 — Nền tảng &amp; tiêu chuẩn kỹ thuật</span>
-        <h2 class="h2">Đầu tư kỹ ở cả phần nhìn lẫn <em>kiến trúc bên dưới.</em></h2>
+        <span class="eyebrow">06 — Chất lượng kỹ thuật</span>
+        <h2 class="h2">Bốn tiêu chuẩn bàn giao <em>mặc định.</em></h2>
       </div>
-      <p class="lead">Mỗi dự án tại SyncViet đều được kiểm định qua 4 tiêu chuẩn kỹ thuật cố định trước khi bàn giao để vận hành ổn định lâu dài.</p>
+      <p class="lead">Tối ưu sẵn tốc độ, chuẩn Google và thông báo khách hàng tự động.</p>
     </div>
 
     <div class="specimens">
-      <!-- Specimen 1: Core Web Vitals -->
       <article class="specimen specimen-dark reveal">
         <div>
           <div class="specimen-top">
-            <span>TIÊU CHUẨN 01 · CORE WEB VITALS</span>
+            <span>01 · CORE WEB VITALS</span>
             <span class="specimen-tag">99/100 Mobile</span>
           </div>
-          <h3>Tải trang dưới 1 giây — không đánh rơi khách từ quảng cáo</h3>
-          <p>Viết mã nguồn sạch theo đúng tính năng doanh nghiệp cần, loại bỏ hoàn toàn tình trạng nặng nề của các bộ theme kéo thả nhiều plugin.</p>
+          <h3>Tải dưới 1 giây trên 4G di động</h3>
+          <p>Mã nguồn gọn sạch, nén ảnh WebP tự động, không nhồi plugin thừa.</p>
         </div>
-
         <div class="ui-box">
           <div class="vitals-row">
             <div class="vital-cell"><b>99</b><span>Hiệu năng</span></div>
@@ -686,108 +616,76 @@ $pledges = [
           </div>
           <div class="bar-compare">
             <div class="bar-row">
-              <div><span>Kiến trúc mã nguồn sạch SyncViet</span><span class="mono" style="color:#8AD4B2">0.42 giây</span></div>
+              <div><span>Kiến trúc SyncViet</span><span class="mono" style="color:#8AD4B2">0.42 giây</span></div>
               <div class="bar-track"><div class="bar-fill-fast"></div></div>
             </div>
             <div class="bar-row">
-              <div><span style="color:#A3A297">Web dựng bằng theme kéo thả đại trà</span><span class="mono" style="color:#A3A297">4.10 giây</span></div>
+              <div><span style="color:#A3A297">Theme kéo thả đại trà</span><span class="mono" style="color:#A3A297">4.10 giây</span></div>
               <div class="bar-track"><div class="bar-fill-slow"></div></div>
             </div>
           </div>
         </div>
       </article>
 
-      <!-- Specimen 2: Google Technical SEO -->
       <article class="specimen reveal">
         <div>
           <div class="specimen-top">
-            <span>TIÊU CHUẨN 02 · GOOGLE SEARCH ARCHITECTURE</span>
-            <span class="specimen-tag">Schema JSON-LD</span>
+            <span>02 · GOOGLE SEO SCHEMA</span>
+            <span class="specimen-tag">JSON-LD</span>
           </div>
-          <h3>Cấu trúc chuẩn Google để lên từ khóa ngành bền vững</h3>
-          <p>Tự động cập nhật Sitemap XML mỗi khi thêm bài viết hoặc sản phẩm mới, chuẩn hóa thẻ Meta, đường dẫn tĩnh và ảnh chia sẻ mạng xã hội.</p>
+          <h3>Chuẩn cấu trúc tìm kiếm Google từ gốc</h3>
+          <p>Tự động xuất Sitemap XML, thẻ Meta và ảnh chia sẻ Zalo / Facebook.</p>
         </div>
-
         <div class="ui-box">
-          <p class="serp-url">https://thuonghieucuaban.vn › san-pham-chu-luc</p>
-          <p class="serp-title">Thương Hiệu Chính Hãng — Bảng Giá Minh Bạch &amp; Bảo Hành Điện Tử</p>
-          <p class="serp-desc">Cấu trúc dữ liệu chuẩn Google Search Console, hiển thị đầy đủ thông tin doanh nghiệp và đường dẫn danh mục ngay trên trang tìm kiếm.</p>
+          <p class="serp-url">https://thuonghieucuaban.vn › san-pham</p>
+          <p class="serp-title">Thương Hiệu Chính Hãng — Bảng Giá &amp; Đặt Lịch Nhanh</p>
           <div class="serp-pills">
             <span>sitemap.xml tự động</span>
-            <span>robots.txt chuẩn</span>
+            <span>Schema JSON-LD</span>
             <span>OpenGraph Zalo/FB</span>
-            <span>GA4 Analytics</span>
+            <span>GA4</span>
           </div>
         </div>
       </article>
 
-      <!-- Specimen 3: Real-time Lead Notification -->
       <article class="specimen reveal">
         <div>
           <div class="specimen-top">
-            <span>TIÊU CHUẨN 03 · REALTIME WEBHOOK</span>
+            <span>03 · REALTIME WEBHOOK</span>
             <span class="specimen-tag">Tích hợp sẵn</span>
           </div>
-          <h3>Khách vừa gửi biểu mẫu — điện thoại nhận thông báo ngay</h3>
-          <p>Kết nối trực tiếp biểu mẫu đặt hàng, đặt lịch hẹn về Telegram của bạn và đội ngũ tư vấn để gọi lại ngay khi khách còn đang xem trang.</p>
+          <h3>Báo đơn &amp; khách mới về điện thoại trong 1 giây</h3>
+          <p>Đổ thông báo trực tiếp về Telegram / CRM ngay khi khách bấm gửi form.</p>
         </div>
-
         <div class="ui-box">
           <div class="lead-head">
-            <b>Thông báo yêu cầu tư vấn mới</b>
-            <span>Vừa nhận · 0.6s</span>
+            <b>Khách hàng vừa đăng ký tư vấn</b>
+            <span>0.6s</span>
           </div>
           <dl class="lead-grid">
-            <dt>Khách hàng</dt><dd>Trần Quốc Bảo</dd>
-            <dt>Liên hệ</dt><dd class="mono">0908 ··· 868 (Zalo)</dd>
-            <dt>Hạng mục</dt><dd>Website Bán Hàng + Thanh toán VietQR</dd>
-            <dt>Trạng thái</dt><dd style="color:#165B40">Đã lưu CRM &amp; gửi thông báo Telegram</dd>
+            <dt>Khách hàng</dt><dd>Trần Quốc Bảo · <span class="mono">0908 ··· 868</span></dd>
+            <dt>Trạng thái</dt><dd style="color:#165B40">Đã báo Telegram tức thì</dd>
           </dl>
         </div>
       </article>
 
-      <!-- Specimen 4: Vietnamese Admin CMS -->
       <article class="specimen reveal">
         <div>
           <div class="specimen-top">
-            <span>TIÊU CHUẨN 04 · TRANG QUẢN TRỊ TIẾNG VIỆT</span>
+            <span>04 · ADMIN CMS TIẾNG VIỆT</span>
             <span class="specimen-tag">Dễ dùng 100%</span>
           </div>
-          <h3>Tự chủ hoàn toàn nội dung mà không cần biết kỹ thuật</h3>
-          <p>Giao diện quản trị gọn gàng bằng tiếng Việt: nhân sự chỉ mất 2 phút để đăng sản phẩm, sửa bảng giá hoặc viết bài mới trên cả máy tính lẫn điện thoại.</p>
+          <h3>Quản trị trực quan trên cả PC &amp; điện thoại</h3>
+          <p>Tự đăng sản phẩm, đổi banner, cập nhật giá và viết bài chỉ trong 2 phút.</p>
         </div>
-
         <div class="ui-box">
           <div class="cms-list">
             <div class="cms-row"><b>Quản lý Sản phẩm, Dự án &amp; Bảng giá</b><span class="cms-state">Trực quan</span></div>
-            <div class="cms-row"><b>Tự động nén ảnh tải lên sang chuẩn WebP</b><span class="cms-state">Đã kích hoạt</span></div>
-            <div class="cms-row"><b>Quản lý danh sách Khách hàng liên hệ</b><span class="cms-state">Theo thời gian thực</span></div>
+            <div class="cms-row"><b>Tự động nén ảnh sang chuẩn WebP</b><span class="cms-state">Đã bật</span></div>
+            <div class="cms-row"><b>Danh sách Khách hàng &amp; Đơn hàng</b><span class="cms-state">Realtime</span></div>
           </div>
         </div>
       </article>
-    </div>
-
-    <!-- Services Index -->
-    <div id="dich-vu" class="svc">
-      <div class="svc-head reveal">
-        <div>
-          <span class="eyebrow">Danh mục giải pháp</span>
-          <h2 class="h2" style="margin-top:14px">Bốn giải pháp theo đúng <em>mô hình kinh doanh.</em></h2>
-        </div>
-        <a href="#bao-gia" class="link">Nhận tư vấn chọn giải pháp <span class="arrow">→</span></a>
-      </div>
-
-      <div class="svc-table">
-        <?php foreach ($services as $i => $svc): ?>
-          <div class="svc-row reveal">
-            <span class="svc-n"><?= sprintf('%02d', $i + 1) ?></span>
-            <h3 class="svc-name"><?= $e($svc['name']) ?></h3>
-            <p class="svc-desc"><?= $e($svc['desc']) ?></p>
-            <span class="svc-time"><?= $e($svc['time']) ?></span>
-            <span class="svc-price"><?= $e($svc['price']) ?></span>
-          </div>
-        <?php endforeach; ?>
-      </div>
     </div>
   </div>
 </section>
@@ -989,6 +887,19 @@ $pledges = [
     const slugInput = document.getElementById('quoteDemoSlug');
     if (input) input.value = 'Làm website theo mẫu: ' + demoTitle;
     if (slugInput) slugInput.value = demoSlug;
+    document.getElementById('bao-gia')?.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => document.getElementById('full_name')?.focus({ preventScroll: true }), 600);
+  }
+
+  function selectFixWebService() {
+    const input = document.getElementById('service_interest');
+    const budgetSelect = document.getElementById('budget');
+    const msgInput = document.getElementById('message');
+    if (input) input.value = 'Fix lỗi / Sửa giao diện & nâng cấp web có sẵn';
+    if (budgetSelect) budgetSelect.value = 'Theo hạng mục (Fix lỗi / Sửa web có sẵn)';
+    if (msgInput && !msgInput.value) {
+      msgInput.placeholder = 'Dán link website hoặc loại source/template bạn đang có + lỗi hoặc phần giao diện cần sửa...';
+    }
     document.getElementById('bao-gia')?.scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => document.getElementById('full_name')?.focus({ preventScroll: true }), 600);
   }

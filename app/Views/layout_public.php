@@ -54,7 +54,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=3">
+  <link rel="stylesheet" href="/assets/site.css?v=4">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -117,10 +117,10 @@ $nav = $activeNav ?? '';
 
       <nav class="nav" aria-label="Điều hướng chính">
         <a href="/demo" class="<?= $nav === 'demos' ? 'is-active' : '' ?>">Kho mẫu</a>
+        <a href="/#sua-web">Sửa &amp; nâng cấp web</a>
         <a href="/#bang-gia">Bảng giá</a>
         <a href="/#uoc-tinh-chi-phi">Dự toán</a>
         <a href="/#quy-trinh">Quy trình</a>
-        <a href="/#nang-luc">Tiêu chuẩn</a>
         <a href="/bai-viet" class="<?= $nav === 'blog' ? 'is-active' : '' ?>">Kiến thức</a>
       </nav>
 
@@ -139,10 +139,10 @@ $nav = $activeNav ?? '';
     <div id="mobileMenu" class="mnav">
       <div class="wrap">
         <a href="/demo"><span>Kho mẫu website</span><span>→</span></a>
+        <a href="/#sua-web"><span>Sửa lỗi &amp; nâng cấp web có sẵn</span><span>→</span></a>
         <a href="/#bang-gia"><span>Bảng giá trọn gói</span><span>→</span></a>
         <a href="/#uoc-tinh-chi-phi"><span>Dự toán chi phí</span><span>→</span></a>
-        <a href="/#quy-trinh"><span>Quy trình &amp; cam kết</span><span>→</span></a>
-        <a href="/#nang-luc"><span>Tiêu chuẩn kỹ thuật</span><span>→</span></a>
+        <a href="/#quy-trinh"><span>Quy trình 4 bước</span><span>→</span></a>
         <a href="/bai-viet"><span>Kiến thức web &amp; SEO</span><span>→</span></a>
         <a href="/#bao-gia" class="btn btn-primary btn-block">Nhận báo giá miễn phí</a>
       </div>
@@ -195,11 +195,11 @@ $nav = $activeNav ?? '';
           <h4>Danh mục</h4>
           <ul>
             <li><a href="/demo">Kho mẫu website</a></li>
+            <li><a href="/#sua-web">Sửa &amp; nâng cấp web có sẵn</a></li>
             <li><a href="/#bang-gia">Bảng giá trọn gói</a></li>
             <li><a href="/#uoc-tinh-chi-phi">Bảng tính dự toán</a></li>
             <li><a href="/#bao-gia">Đặt thiết kế &amp; báo giá</a></li>
-            <li><a href="/#quy-trinh">Quy trình &amp; cam kết</a></li>
-            <li><a href="/#nang-luc">Tiêu chuẩn kỹ thuật</a></li>
+            <li><a href="/#quy-trinh">Quy trình triển khai</a></li>
             <li><a href="/bai-viet">Bài viết chuyên môn</a></li>
           </ul>
         </div>
