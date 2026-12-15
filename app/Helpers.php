@@ -2088,33 +2088,16 @@ PHP;
     }
 
     /**
-     * Render crisp official brand / contact channel SVG icons (Zalo, Telegram, Email, Phone).
+     * Render crisp official brand / contact channel icon images (Zalo, Telegram, Email, Phone).
      */
     public static function brandIcon(string $channel, int $size = 18): string
     {
-        $s = max(12, min(32, $size));
+        if (! in_array($channel, ['zalo', 'telegram', 'email', 'phone'], true)) {
+            return '';
+        }
+        $s = max(14, min(32, $size));
 
-        return match ($channel) {
-            'zalo' => '<svg class="brand-ic" width="'.$s.'" height="'.$s.'" viewBox="0 0 48 48" fill="none" aria-hidden="true">'
-                .'<rect width="48" height="48" rx="12" fill="#0068FF"/>'
-                .'<path d="M24 8C14.6 8 7 14.7 7 23c0 4.5 2.3 8.5 5.9 11.3L11.2 40l6.4-2.5c2 .6 4.2 1 6.4 1 9.4 0 17-6.7 17-15S33.4 8 24 8Z" fill="#fff"/>'
-                .'<text x="24" y="27.2" text-anchor="middle" fill="#0068FF" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="13.5" letter-spacing="-0.4">Zalo</text>'
-                .'</svg>',
-            'telegram' => '<svg class="brand-ic" width="'.$s.'" height="'.$s.'" viewBox="0 0 48 48" fill="none" aria-hidden="true">'
-                .'<circle cx="24" cy="24" r="24" fill="#229ED9"/>'
-                .'<path d="M34.8 14.3 30.8 33.4c-.3 1.3-1.1 1.7-2.2 1l-6.1-4.5-2.9 2.8c-.3.3-.6.6-1.2.6l.4-6.2 11.3-10.2c.5-.4-.1-.7-.8-.3l-14 8.8-6-1.9c-1.3-.4-1.3-1.3.3-1.9l23.4-9c1.1-.4 2 .3 1.8 1.7Z" fill="#fff"/>'
-                .'</svg>',
-            'email' => '<svg class="brand-ic" width="'.$s.'" height="'.$s.'" viewBox="0 0 48 48" fill="none" aria-hidden="true">'
-                .'<rect width="48" height="48" rx="12" fill="#EA4335"/>'
-                .'<rect x="10" y="14" width="28" height="20" rx="3" stroke="#fff" stroke-width="2.8"/>'
-                .'<path d="M11.5 16 24 25.5 36.5 16" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'
-                .'</svg>',
-            'phone' => '<svg class="brand-ic" width="'.$s.'" height="'.$s.'" viewBox="0 0 48 48" fill="none" aria-hidden="true">'
-                .'<circle cx="24" cy="24" r="24" fill="#16A34A"/>'
-                .'<path d="M33.2 28.9c-1.4-.7-3-1.5-3.9-1.8-.6-.2-1.2 0-1.6.5l-1.5 1.8c-.4.4-1 .5-1.5.2-2.6-1.4-4.7-3.5-6.1-6.1-.3-.5-.2-1.1.2-1.5l1.8-1.5c.5-.4.7-1 .5-1.6-.3-.9-1.1-2.5-1.8-3.9-.4-.8-1.3-1.1-2.1-.8l-2.6 1c-.9.4-1.5 1.3-1.4 2.3.5 7.4 6.5 13.4 13.9 13.9 1 .1 1.9-.5 2.3-1.4l1-2.6c.3-.8 0-1.7-.8-2.1Z" fill="#fff"/>'
-                .'</svg>',
-            default => '',
-        };
+        return '<img class="brand-ic brand-ic-'.$channel.'" src="/assets/icons/'.$channel.'.png?v=1" width="'.$s.'" height="'.$s.'" alt="" aria-hidden="true" decoding="async">';
     }
 
     public static function formatDateTime(?string $dt): string

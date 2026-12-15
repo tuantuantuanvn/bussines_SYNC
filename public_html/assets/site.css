@@ -337,7 +337,8 @@ ul, ol { padding: 0; list-style: none; }
   transition: border-color 0.2s, background 0.2s, color 0.2s;
 }
 .hdr-tel:hover { border-color: var(--ink); background: var(--surface-subtle); }
-.brand-ic { display: inline-block; flex: none; vertical-align: middle; }
+.brand-ic { display: inline-block; flex: none; vertical-align: middle; object-fit: cover; border-radius: 24%; }
+.brand-ic-phone, .brand-ic-telegram { border-radius: 50%; }
 .ch-lbl { display: inline-flex; align-items: center; gap: 8px; }
 
 .burger {
