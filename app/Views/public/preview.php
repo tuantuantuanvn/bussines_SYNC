@@ -15,8 +15,8 @@ $liveUrl = Helpers::sanitizeUrl((string) $demo['live_url']);
   <meta name="robots" content="noindex, nofollow">
   <title>Bản chạy thử: <?= $e((string) $demo['title']) ?> — SyncViet</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css?v=5">
 </head>
 <body class="pv">
   <header class="pv-bar">
