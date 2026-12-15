@@ -296,7 +296,7 @@ $steps = [
     <div class="sec-head reveal">
       <div>
         <span class="eyebrow">02 — Bảng giá trọn gói</span>
-        <h2 class="h2">Chi phí rõ ràng, <em>không phí thuê bao</em> tháng.</h2>
+        <h2 class="h2">Chi phí rõ ràng, <em>không phí duy trì</em> hàng tháng.</h2>
       </div>
       <p class="lead">Thanh toán một lần, sở hữu vĩnh viễn mã nguồn kèm bảo hành 12 tháng.</p>
     </div>
@@ -537,7 +537,7 @@ $steps = [
               <label for="budget">Ngân sách dự kiến</label>
               <select id="budget" name="budget" class="input">
                 <option value="">Chọn khoảng ngân sách</option>
-                <option value="Theo hạng mục (Fix lỗi / Sửa web có sẵn)">Theo hạng mục (Fix lỗi / Sửa web sẵn)</option>
+                <option value="Theo hạng mục (Fix lỗi / Sửa web có sẵn)">Theo hạng mục (Fix lỗi / Sửa web có sẵn)</option>
                 <option value="2.5 - 5 triệu">2,5 – 5 triệu (Landing Page)</option>
                 <option value="5 - 10 triệu">5 – 10 triệu (Web Doanh Nghiệp)</option>
                 <option value="10 - 18 triệu">10 – 18 triệu (Web Bán Hàng Pro)</option>
@@ -616,11 +616,11 @@ $steps = [
           </div>
           <div class="bar-compare">
             <div class="bar-row">
-              <div><span>Kiến trúc SyncViet</span><span class="mono" style="color:#8AD4B2">0.42 giây</span></div>
+              <div><span>Kiến trúc SyncViet</span><span class="mono" style="color:#8AD4B2">0,42 giây</span></div>
               <div class="bar-track"><div class="bar-fill-fast"></div></div>
             </div>
             <div class="bar-row">
-              <div><span style="color:#A3A297">Theme kéo thả đại trà</span><span class="mono" style="color:#A3A297">4.10 giây</span></div>
+              <div><span style="color:#A3A297">Theme kéo thả đại trà</span><span class="mono" style="color:#A3A297">4,10 giây</span></div>
               <div class="bar-track"><div class="bar-fill-slow"></div></div>
             </div>
           </div>
@@ -642,7 +642,7 @@ $steps = [
           <div class="serp-pills">
             <span>sitemap.xml tự động</span>
             <span>Schema JSON-LD</span>
-            <span>OpenGraph Zalo/FB</span>
+            <span>Open Graph Zalo/FB</span>
             <span>GA4</span>
           </div>
         </div>

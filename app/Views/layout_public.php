@@ -162,7 +162,7 @@ $nav = $activeNav ?? '';
 
   <footer class="ftr">
     <div class="wrap">
-      <h2 class="ftr-cta">Xây dựng một website chỉnh chu để khách hàng <em>tin tưởng</em> ngay lần đầu ghé thăm.</h2>
+      <h2 class="ftr-cta">Xây dựng một website chỉn chu để khách hàng <em>tin tưởng</em> ngay lần đầu ghé thăm.</h2>
       <div class="ftr-actions">
         <a href="/#bao-gia" class="btn btn-light">Nhận tư vấn &amp; báo giá <span class="arrow">→</span></a>
         <?php if ($zalo !== ''): ?>
@@ -187,7 +187,7 @@ $nav = $activeNav ?? '';
           <p class="ftr-about"><?= $e($settings['site_description'] ?? '') ?></p>
           <p class="ftr-about">
             <?= $e($settings['address'] ?? 'TP. Hồ Chí Minh, Việt Nam') ?><br>
-            Giờ hỗ trợ: <?= $e($settings['working_hours'] ?? '08:00 – 22:00 (Thứ 2 – Chủ nhật)') ?>
+            Giờ hỗ trợ: <?= $e($settings['working_hours'] ?? '08:00 – 22:00 (Thứ 2 – Chủ Nhật)') ?>
           </p>
         </div>
 

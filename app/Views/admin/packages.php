@@ -7,7 +7,7 @@ use SyncViet\Helpers;
 $e = static fn (?string $s): string => Helpers::e($s);
 ?>
 <div class="space-y-6">
-  <p class="text-sm text-slate-600">Chỉnh sửa trực tiếp bảng giá hiển thị trên Trang chủ `syncviet.com`.</p>
+  <p class="text-sm text-slate-600">Chỉnh sửa trực tiếp bảng giá hiển thị trên Trang chủ <code>syncviet.com</code>.</p>
 
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
     <?php foreach ($packages as $pkg): ?>
