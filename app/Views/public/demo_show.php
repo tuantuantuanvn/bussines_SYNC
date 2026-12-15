@@ -46,7 +46,8 @@ $previewDomain = $domainBySlug[$slug]
 
 <div class="wrap">
   <div class="detail">
-    <div>
+    <div class="detail-main">
+      <div class="detail-media">
       <button type="button" class="gallery-main" onclick="handleMainShowcaseClick()" aria-label="Xem giao diện lớn">
         <div class="browser-bar">
           <div class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -89,8 +90,9 @@ $previewDomain = $domainBySlug[$slug]
           <?php endforeach; ?>
         </div>
       <?php endif; ?>
+      </div>
 
-      <div class="detail-card">
+      <div class="detail-card detail-desc">
         <h2>Mô tả kiến trúc &amp; giải pháp</h2>
         <div class="copy">
           <?php foreach (preg_split('/\R{2,}/', trim((string) ($demo['description'] ?: $demo['summary']))) ?: [] as $para): ?>
@@ -100,7 +102,7 @@ $previewDomain = $domainBySlug[$slug]
       </div>
 
       <?php if ($features !== []): ?>
-        <div class="detail-card">
+        <div class="detail-card detail-feats">
           <h2>Hạng mục bàn giao bao gồm</h2>
           <ul class="feat">
             <?php foreach ($features as $feat): ?>

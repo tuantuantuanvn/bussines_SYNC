@@ -2209,7 +2209,14 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   .hero-clean-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .hero-clean-copy { max-width: none; }
   .showcase-screen { max-height: none; aspect-ratio: 16 / 10; }
-  .hero-grid, .split, .calc, .contact, .detail, .sec-head, .specimens { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid, .split, .calc, .contact, .sec-head, .specimens { grid-template-columns: minmax(0, 1fr); }
+  .detail { display: flex; flex-direction: column; gap: 18px; padding: 22px 0 48px; }
+  .detail-main, .aside { display: contents; }
+  .detail-media { order: 1; }
+  .spec { order: 2; }
+  .detail-desc { order: 3; margin-top: 0; }
+  .detail-feats { order: 4; margin-top: 0; }
+  .orderbox { order: 5; }
   .sec-head { gap: 14px; }
   .sec-head .lead { justify-self: start; }
   .split-sticky, .calc-sum, .aside { position: static; }
@@ -2250,6 +2257,10 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   .browser-foot { flex-direction: column; align-items: flex-start; }
   .more-list a { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .crumbs { padding: 12px 0; font-size: 12.5px; }
+  .spec h1 { margin-top: 12px; font-size: 20px; }
+  .spec dl { margin: 16px 0; }
+  .spec dl div { padding: 10px 0; font-size: 13.5px; }
   .pv-vp, .pv-title { display: none; }
   .zalo-pill { right: 14px; bottom: 14px; }
   .toast { left: 14px; right: 14px; max-width: none; }
