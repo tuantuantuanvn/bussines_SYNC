@@ -1952,7 +1952,8 @@ PHP;
     /**
      * Format price label for public display:
      * - Empty -> "Liên hệ báo giá"
-     * - Contains numeric amount (e.g. "8500000", "8.500.000 đ", "Từ 18000000") -> formatted with "VNĐ"
+     * - Range (e.g. "500000 - 1000000", "500.000đ - 1.000.000đ") -> "500.000 - 1.000.000 VNĐ"
+     * - Single numeric amount (e.g. "8500000", "Từ 18000000") -> "8.500.000 VNĐ" / "Từ 18.000.000 VNĐ"
      * - Custom text -> returned as-is
      */
     public static function publicPriceLabel(?string $raw = null): string
@@ -1962,7 +1963,19 @@ PHP;
             return 'Liên hệ báo giá';
         }
 
-        // Match optional prefix (e.g. "Từ ", "Chỉ từ ") + numeric value + optional currency suffix (đ, ₫, vnd, vnđ)
+        // 1. Price range separated by "-" or "–" (e.g. "500000 - 1000000", "Từ 500.000 đ - 1.000.000 đ")
+        if (preg_match('/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?\s*[-–—]\s*(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/iu', $clean, $m)) {
+            $prefix = trim($m[1]);
+            $minDigits = preg_replace('/[^\d]/', '', $m[2]) ?? '';
+            $maxDigits = preg_replace('/[^\d]/', '', $m[3]) ?? '';
+            if ($minDigits !== '' && $maxDigits !== '' && ctype_digit($minDigits) && ctype_digit($maxDigits)) {
+                $formatted = number_format((int) $minDigits, 0, ',', '.').' - '.number_format((int) $maxDigits, 0, ',', '.').' VNĐ';
+
+                return $prefix !== '' ? $prefix.' '.$formatted : $formatted;
+            }
+        }
+
+        // 2. Single price with optional prefix (e.g. "500000", "8.500.000 đ", "Từ 18000000")
         if (preg_match('/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/iu', $clean, $m)) {
             $prefix = trim($m[1]);
             $digits = preg_replace('/[^\d]/', '', $m[2]) ?? '';
@@ -1973,7 +1986,7 @@ PHP;
             }
         }
 
-        // Normalize trailing đ / ₫ / vnd to VNĐ if other formats (e.g. "6.900.000 - 8.500.000 đ")
+        // 3. Fallback: normalize trailing đ / ₫ / vnd to VNĐ
         $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫|vnd|vnđ)\b/iu', ' VNĐ', $clean) ?? $clean;
         $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫)(?!\p{L})/iu', ' VNĐ', $normalized) ?? $normalized;
 
