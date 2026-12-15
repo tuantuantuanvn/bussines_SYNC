@@ -43,8 +43,8 @@ $e = static fn (?string $s): string => Helpers::e($s);
 
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Giá hiển thị</label>
-            <input type="text" name="price_display" required value="<?= $e((string) $pkg['price_display']) ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-indigo-700">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Giá hiển thị (trống = Liên hệ)</label>
+            <input type="text" name="price_display" value="<?= $e((string) $pkg['price_display']) ?>" placeholder="Để trống = Liên hệ báo giá" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-indigo-700">
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Ghi chú thời gian</label>
@@ -85,7 +85,7 @@ $e = static fn (?string $s): string => Helpers::e($s);
     <h3 class="text-sm font-extrabold text-indigo-900">+ Thêm gói dịch vụ mới</h3>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <input type="text" name="name" required placeholder="Tên gói (VD: Gói Chăm Sóc Trang Web)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
-      <input type="text" name="price_display" required placeholder="Nhãn báo giá (VD: Liên hệ báo giá)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+      <input type="text" name="price_display" placeholder="Giá (VD: 6900000 hoặc để trống = Liên hệ)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
       <input type="text" name="billing_note" placeholder="Ghi chú (VD: Bảo trì hàng tháng)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
     </div>
     <textarea name="description" rows="2" placeholder="Mô tả ngắn gói dịch vụ..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"></textarea>

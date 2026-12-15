@@ -486,8 +486,8 @@ final class AdminController
         $isActive = isset($_POST['is_active']) ? 1 : 0;
         $sortOrder = (int) ($_POST['sort_order'] ?? 0);
 
-        if ($name === '' || $priceDisplay === '') {
-            Helpers::flash('error', 'Vui lòng nhập Tên gói và Mức giá hiển thị.');
+        if ($name === '') {
+            Helpers::flash('error', 'Vui lòng nhập Tên gói dịch vụ.');
             Helpers::redirect('/admin/packages');
         }
 

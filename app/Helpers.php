@@ -1950,16 +1950,34 @@ PHP;
     }
 
     /**
-     * Never expose numeric pricing publicly (prevents competitor price-scraping).
+     * Format price label for public display:
+     * - Empty -> "Liên hệ báo giá"
+     * - Contains numeric amount (e.g. "8500000", "8.500.000 đ", "Từ 18000000") -> formatted with "VNĐ"
+     * - Custom text -> returned as-is
      */
     public static function publicPriceLabel(?string $raw = null): string
     {
         $clean = trim((string) ($raw ?? ''));
-        if ($clean === '' || preg_match('/\d|₫|triệu|vnd|vnđ|usd|\$/iu', $clean)) {
+        if ($clean === '') {
             return 'Liên hệ báo giá';
         }
 
-        return $clean;
+        // Match optional prefix (e.g. "Từ ", "Chỉ từ ") + numeric value + optional currency suffix (đ, ₫, vnd, vnđ)
+        if (preg_match('/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/iu', $clean, $m)) {
+            $prefix = trim($m[1]);
+            $digits = preg_replace('/[^\d]/', '', $m[2]) ?? '';
+            if ($digits !== '' && ctype_digit($digits)) {
+                $formatted = number_format((int) $digits, 0, ',', '.').' VNĐ';
+
+                return $prefix !== '' ? $prefix.' '.$formatted : $formatted;
+            }
+        }
+
+        // Normalize trailing đ / ₫ / vnd to VNĐ if other formats (e.g. "6.900.000 - 8.500.000 đ")
+        $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫|vnd|vnđ)\b/iu', ' VNĐ', $clean) ?? $clean;
+        $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫)(?!\p{L})/iu', ' VNĐ', $normalized) ?? $normalized;
+
+        return trim($normalized);
     }
 
     public static function scrubPublicPriceText(string $text): string

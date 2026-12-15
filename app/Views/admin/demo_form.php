@@ -146,8 +146,8 @@ $categories = Helpers::demoCategories();
         <h3 class="text-sm font-extrabold text-slate-900">Thông số &amp; Hiển thị</h3>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Nhãn báo giá (mặc định ẩn số tiền công khai)</label>
-          <input type="text" name="price_label" value="<?= $e((string) ($demo['price_label'] ?? 'Liên hệ báo giá')) ?>" placeholder="Liên hệ báo giá" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Báo giá (để trống = Liên hệ báo giá; nhập số tự hiển thị VNĐ)</label>
+          <input type="text" name="price_label" value="<?= $e((string) ($demo['price_label'] ?? '')) ?>" placeholder="VD: 8500000 hoặc để trống" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
 
         <div>
