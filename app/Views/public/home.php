@@ -123,61 +123,60 @@ $steps = [
 ];
 ?>
 
-<!-- 1. COMPACT EDITORIAL HERO + MASTER-DETAIL STUDIO SHOWCASE -->
-<section id="heroSection" class="hero-studio">
-  <div class="wrap">
-    <div class="hero-top">
-      <h1 class="hero-h1">
+<!-- 1. COMPACT BALANCED HERO (CALIBRATED FOR 100% LAPTOP VIEWPORT) -->
+<section id="heroSection" class="hero-clean">
+  <div class="wrap hero-clean-grid">
+    <div class="hero-clean-copy">
+      <p class="hero-kicker">Thiết kế mới &middot; Sửa lỗi &amp; nâng cấp web có sẵn</p>
+
+      <h1 class="hero-clean-title">
         <?php if ($customHero): ?>
           <?= $e($heroTitle) ?>
         <?php else: ?>
-          Thiết kế website chuẩn SEO &amp; hệ thống bán hàng trọn gói.
+          Thiết kế website chuẩn SEO, tải nhanh &amp; bàn giao trọn gói.
         <?php endif; ?>
       </h1>
 
-      <div class="hero-aside">
-        <p class="hero-sub"><?= $e($heroSub) ?></p>
-        <div class="hero-actions">
-          <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
-          <a href="#bang-gia" class="btn btn-ghost">Bảng giá trọn gói</a>
-        </div>
+      <p class="hero-clean-desc"><?= $e($heroSub) ?></p>
+
+      <div class="hero-actions">
+        <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
+        <a href="#bang-gia" class="btn btn-ghost">Bảng giá trọn gói</a>
       </div>
+
+      <p class="hero-clean-meta">100% mã nguồn chính chủ &nbsp;&middot;&nbsp; Thanh toán 2 đợt 50/50 &nbsp;&middot;&nbsp; Bảo hành 12 tháng</p>
     </div>
 
-    <div class="reel">
-      <div class="reel-list">
-        <div class="reel-head">
-          <span>Dự án chạy thử</span>
-          <span class="tnum"><?= sprintf('%02d', count($stageItems)) ?> mẫu</span>
+    <div class="hero-showcase">
+      <div class="showcase-frame">
+        <div class="showcase-screen" onclick="handleHeroStageAction()" title="Bấm để xem rộng">
+          <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
+          <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
+            <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
+          </div>
         </div>
 
-        <div class="reel-items" role="tablist" aria-label="Danh sách dự án mẫu">
-          <?php foreach ($stageItems as $idx => $item): ?>
-            <button type="button" role="tab" data-stage-idx="<?= $idx ?>" class="reel-item hero-stage-tab <?= $idx === 0 ? 'is-active' : '' ?>">
-              <span class="reel-num tnum"><?= sprintf('%02d', $idx + 1) ?></span>
-              <span class="reel-info">
-                <b><?= $e($item['short_title'] ?? $item['title']) ?></b>
-                <small><?= $e($item['cat_label'] ?? $item['tab']) ?> · <?= $e($item['price'] ?? 'Liên hệ') ?></small>
-              </span>
-              <span class="reel-go" aria-hidden="true">→</span>
-            </button>
-          <?php endforeach; ?>
-        </div>
+        <div class="showcase-bar">
+          <div class="showcase-caption">
+            <a id="heroStageLink" href="/demo/<?= $e($stageItems[0]['slug']) ?>">
+              <b id="heroStageTitle"><?= $e($stageItems[0]['short_title'] ?? $stageItems[0]['title']) ?></b>
+            </a>
+            <span id="heroStageMeta"><?= $e(($stageItems[0]['cat_label'] ?? $stageItems[0]['tab']).' · '.($stageItems[0]['price'] ?? '')) ?></span>
+          </div>
 
-        <div class="reel-foot">
-          <a id="heroStageLiveBtn" href="/preview/<?= $e($stageItems[0]['slug']) ?>" target="_blank" rel="noopener noreferrer" class="reel-btn is-primary <?= empty($stageItems[0]['live_url']) ? 'is-hidden' : '' ?>">Chạy thử live ↗</a>
-          <a id="heroStageLink" href="/demo/<?= $e($stageItems[0]['slug']) ?>" class="reel-btn">Chi tiết mẫu →</a>
+          <div class="showcase-controls">
+            <div class="showcase-nums" role="tablist" aria-label="Chuyển mẫu xem trước">
+              <?php foreach ($stageItems as $idx => $item): ?>
+                <button type="button" role="tab" data-stage-idx="<?= $idx ?>" class="showcase-num hero-stage-tab tnum <?= $idx === 0 ? 'is-active' : '' ?>" title="<?= $e($item['title']) ?>">
+                  <?= sprintf('%02d', $idx + 1) ?>
+                </button>
+              <?php endforeach; ?>
+            </div>
+            <a id="heroStageLiveBtn" href="<?= $e(! empty($stageItems[0]['live_url']) ? '/preview/'.$stageItems[0]['slug'] : '/demo/'.$stageItems[0]['slug']) ?>" <?= ! empty($stageItems[0]['live_url']) ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="showcase-open">
+              <?= ! empty($stageItems[0]['live_url']) ? 'Chạy thử ↗' : 'Xem mẫu →' ?>
+            </a>
+          </div>
         </div>
-      </div>
-
-      <div class="reel-stage" onclick="handleHeroStageAction()" title="Bấm để xem rộng">
-        <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
-        <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
-          <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
-        </div>
-        <button type="button" id="heroZoomBtn" class="browser-zoom" onclick="event.stopPropagation(); handleHeroStageAction()">
-          <span id="heroZoomLabel"><?= ! empty($stageItems[0]['auto_live']) ? 'Mở toàn màn hình ↗' : 'Phóng to ảnh' ?></span>
-        </button>
       </div>
     </div>
   </div>
@@ -769,15 +768,18 @@ $steps = [
       }
       if (stageDomain) stageDomain.textContent = item.domain;
       if (stageBadge) stageBadge.textContent = item.badge;
-      if (stageTitle) stageTitle.textContent = item.title;
-      if (stageMeta) stageMeta.textContent = item.meta;
+      if (stageTitle) stageTitle.textContent = item.short_title || item.title;
+      if (stageMeta) stageMeta.textContent = (item.cat_label || item.tab) + ' · ' + (item.price || '');
       if (stageLink) stageLink.href = '/demo/' + item.slug;
       if (stageLiveBtn) {
         if (item.live_url) {
           stageLiveBtn.href = '/preview/' + item.slug;
-          stageLiveBtn.classList.remove('is-hidden');
+          stageLiveBtn.target = '_blank';
+          stageLiveBtn.textContent = 'Chạy thử ↗';
         } else {
-          stageLiveBtn.classList.add('is-hidden');
+          stageLiveBtn.href = '/demo/' + item.slug;
+          stageLiveBtn.removeAttribute('target');
+          stageLiveBtn.textContent = 'Xem mẫu →';
         }
       }
       stageImg.classList.remove('is-switching');
