@@ -70,10 +70,10 @@ $resolveDemoDomain = static function (string $slug, string $liveUrl) use ($domai
 };
 
 $fallbackStage = [
-    ['tab' => 'Bán hàng', 'short_title' => 'Aura Commerce', 'cat_label' => 'Web Bán Hàng', 'price' => '10.900.000 ₫', 'domain' => 'aura-atelier.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Aura Commerce — Thời trang & Bán lẻ', 'meta' => '10.900.000 ₫ · Bàn giao 7 – 10 ngày', 'badge' => '99/100 Mobile', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
-    ['tab' => 'Hệ thống / SaaS', 'short_title' => 'NexaHub AI', 'cat_label' => 'Hệ Thống / SaaS', 'price' => 'Từ 18.000.000 ₫', 'domain' => 'nexahub.cloud', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'NexaHub — Nền tảng Sản phẩm số & AI', 'meta' => 'Từ 18.000.000 ₫ · Bàn giao 14 – 21 ngày', 'badge' => 'Laravel / API', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
-    ['tab' => 'Landing Page', 'short_title' => 'Lumina Dental', 'cat_label' => 'Landing Page', 'price' => '3.500.000 ₫', 'domain' => 'luminadental.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Lumina Dental — Nha khoa & Phòng khám', 'meta' => '3.500.000 ₫ · Bàn giao 2 – 3 ngày', 'badge' => 'Chuyển đổi Ads', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
-    ['tab' => 'Doanh nghiệp', 'short_title' => 'Vesta Arch', 'cat_label' => 'Web Doanh Nghiệp', 'price' => '6.900.000 ₫', 'domain' => 'vesta-arch.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Vesta Arch — Kiến trúc & Nội thất', 'meta' => '6.900.000 ₫ · Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn SEO Schema', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
+    ['tab' => 'Bán hàng', 'short_title' => 'Aura Commerce', 'cat_label' => 'Web Bán Hàng', 'price' => 'Liên hệ báo giá', 'domain' => 'aura-atelier.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Aura Commerce — Thời trang & Bán lẻ', 'meta' => 'Bàn giao 7 – 10 ngày', 'badge' => '99/100 Mobile', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
+    ['tab' => 'Hệ thống / SaaS', 'short_title' => 'NexaHub AI', 'cat_label' => 'Hệ Thống / SaaS', 'price' => 'Liên hệ báo giá', 'domain' => 'nexahub.cloud', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'NexaHub — Nền tảng Sản phẩm số & AI', 'meta' => 'Bàn giao 14 – 21 ngày', 'badge' => 'Laravel / API', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
+    ['tab' => 'Landing Page', 'short_title' => 'Lumina Dental', 'cat_label' => 'Landing Page', 'price' => 'Liên hệ báo giá', 'domain' => 'luminadental.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Lumina Dental — Nha khoa & Phòng khám', 'meta' => 'Bàn giao 2 – 3 ngày', 'badge' => 'Chuyển đổi Ads', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
+    ['tab' => 'Doanh nghiệp', 'short_title' => 'Vesta Arch', 'cat_label' => 'Web Doanh Nghiệp', 'price' => 'Liên hệ báo giá', 'domain' => 'vesta-arch.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Vesta Arch — Kiến trúc & Nội thất', 'meta' => 'Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn SEO Schema', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
 ];
 
 $stageItems = [];
@@ -93,13 +93,14 @@ if ($demos !== []) {
             $tabName = $baseTab;
         }
         $usedTabs[$tabName] = true;
-        $metaParts = array_filter([(string) ($d['price_label'] ?: ''), (string) ($d['delivery_time'] ? 'Bàn giao '.$d['delivery_time'] : '')]);
+        $publicPrice = Helpers::publicPriceLabel((string) ($d['price_label'] ?? ''));
+        $metaParts = array_filter([$publicPrice, (string) ($d['delivery_time'] ? 'Bàn giao '.$d['delivery_time'] : '')]);
         $shortTitle = trim((string) (preg_split('/\s*[—–|-]\s*/u', (string) $d['title'], 2)[0] ?? $d['title']));
         $stageItems[] = [
             'tab' => $tabName,
             'short_title' => $shortTitle !== '' ? mb_strimwidth($shortTitle, 0, 28, '…') : (string) $d['title'],
             'cat_label' => Helpers::demoCategoryLabel($cat),
-            'price' => (string) ($d['price_label'] ?: 'Liên hệ'),
+            'price' => $publicPrice,
             'domain' => $resolveDemoDomain($slug, $media['live_url']),
             'img' => $media['img'],
             'auto_live' => $media['auto_live'],
@@ -141,7 +142,7 @@ $steps = [
 
       <div class="hero-actions">
         <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
-        <a href="#bang-gia" class="btn btn-ghost">Bảng giá trọn gói</a>
+        <a href="#bao-gia" class="btn btn-ghost">Nhận báo giá</a>
       </div>
 
       <p class="hero-clean-meta">100% mã nguồn chính chủ &nbsp;&middot;&nbsp; Thanh toán 2 đợt 50/50 &nbsp;&middot;&nbsp; Bảo hành 12 tháng</p>
@@ -263,7 +264,7 @@ $steps = [
 
             <div class="demo-foot">
               <div class="demo-foot-in">
-                <b class="demo-price tnum"><?= $e((string) ($demo['price_label'] ?: 'Liên hệ')) ?></b>
+                <b class="demo-price"><?= $e(Helpers::publicPriceLabel((string) ($demo['price_label'] ?? ''))) ?></b>
                 <div class="demo-actions">
                   <button type="button" onclick="selectQuoteDemo('<?= $e(addslashes((string) $demo['title'])) ?>', '<?= $e($slug) ?>')">Đặt mẫu này</button>
                   <?php if ($liveUrl !== ''): ?>
@@ -281,15 +282,15 @@ $steps = [
   </div>
 </section>
 
-<!-- 2. TRANSPARENT PACKAGES / BẢNG GIÁ NIÊM YẾT -->
+<!-- 2. SOLUTION PACKAGES (PRICE BY CONSULTATION ONLY) -->
 <section id="bang-gia" class="sec">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">02 — Bảng giá trọn gói</span>
-        <h2 class="h2">Chi phí rõ ràng, <em>không phí duy trì</em> hàng tháng.</h2>
+        <span class="eyebrow">02 — Các gói giải pháp</span>
+        <h2 class="h2">Triển khai trọn gói, <em>không phí duy trì</em> hàng tháng.</h2>
       </div>
-      <p class="lead">Thanh toán một lần, sở hữu vĩnh viễn mã nguồn kèm bảo hành 12 tháng.</p>
+      <p class="lead">Báo giá riêng theo đúng quy mô và tính năng thực tế của từng doanh nghiệp.</p>
     </div>
 
     <div class="pkgs">
@@ -304,7 +305,7 @@ $steps = [
             <?php if ($badgeText !== ''): ?><span><?= $e($badgeText) ?></span><?php endif; ?>
           </div>
           <h3><?= $e((string) $pkg['name']) ?></h3>
-          <p class="pkg-price tnum"><?= $e((string) $pkg['price_display']) ?></p>
+          <p class="pkg-price is-contact"><?= $e(Helpers::publicPriceLabel((string) ($pkg['price_display'] ?? ''))) ?></p>
           <?php if (! empty($pkg['billing_note'])): ?>
             <p class="pkg-note"><?= $e((string) $pkg['billing_note']) ?></p>
           <?php endif; ?>
@@ -314,22 +315,22 @@ $steps = [
               <li><?= $e($feat) ?></li>
             <?php endforeach; ?>
           </ul>
-          <button type="button" onclick="selectQuotePackage('<?= $e(addslashes((string) $pkg['name'])) ?>')" class="btn btn-block <?= $isPopular ? 'btn-light' : 'btn-primary' ?>">Chọn gói này <span class="arrow">→</span></button>
+          <button type="button" onclick="selectQuotePackage('<?= $e(addslashes((string) $pkg['name'])) ?>')" class="btn btn-block <?= $isPopular ? 'btn-light' : 'btn-primary' ?>">Nhận báo giá gói này <span class="arrow">→</span></button>
         </div>
       <?php endforeach; ?>
     </div>
   </div>
 </section>
 
-<!-- 3. INTERACTIVE COST & 50/50 MILESTONE PROPOSAL BUILDER -->
+<!-- 3. INTERACTIVE FEATURE CONFIGURATOR (ZERO PUBLIC PRICING) -->
 <section id="uoc-tinh-chi-phi" class="sec sec-ink">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">03 — Tự tính dự toán</span>
-        <h2 class="h2">Ước tính nhanh chi phí &amp; <em>lộ trình 50/50.</em></h2>
+        <span class="eyebrow">03 — Chọn cấu hình nhanh</span>
+        <h2 class="h2">Chọn loại website &amp; <em>tính năng cần tích hợp.</em></h2>
       </div>
-      <p class="lead">Tích chọn quy mô và tiện ích cần dùng để xem ngay tổng chi phí dự kiến.</p>
+      <p class="lead">Tích chọn các hạng mục bên dưới để nhận báo giá chi tiết trong 15 phút.</p>
     </div>
 
     <div class="calc reveal">
@@ -337,36 +338,36 @@ $steps = [
         <div class="calc-block">
           <p class="calc-label">Bước 01 — Chọn loại hình website</p>
           <div class="calc-types" id="calcTypeGroup">
-            <button type="button" data-type="Landing Page Chạy Ads" data-price="2900000" data-days="3" data-budget="2.5 - 5 triệu" class="calc-type">
+            <button type="button" data-type="Landing Page Chạy Ads" data-days="3" data-scale="Landing Page chạy quảng cáo" class="calc-type">
               <div class="calc-type-top">
                 <span class="calc-type-name">Landing Page</span>
-                <span class="calc-type-price">2.900.000 ₫</span>
+                <span class="calc-type-price">~3 ngày</span>
               </div>
-              <small>Chuyên chạy quảng cáo chuyển đổi · ~3 ngày</small>
+              <small>Chuyên chạy quảng cáo chuyển đổi</small>
             </button>
 
-            <button type="button" data-type="Website Doanh Nghiệp" data-price="6900000" data-days="6" data-budget="5 - 10 triệu" class="calc-type is-selected">
+            <button type="button" data-type="Website Doanh Nghiệp" data-days="6" data-scale="Website Doanh nghiệp / Dịch vụ" class="calc-type is-selected">
               <div class="calc-type-top">
                 <span class="calc-type-name">Web Doanh Nghiệp</span>
-                <span class="calc-type-price">6.900.000 ₫</span>
+                <span class="calc-type-price">~6 ngày</span>
               </div>
-              <small>Hồ sơ năng lực, dịch vụ, dự án, Blog SEO · ~6 ngày</small>
+              <small>Hồ sơ năng lực, dịch vụ, dự án, Blog SEO</small>
             </button>
 
-            <button type="button" data-type="Website Bán Hàng Pro" data-price="10900000" data-days="9" data-budget="10 - 18 triệu" class="calc-type">
+            <button type="button" data-type="Website Bán Hàng Pro" data-days="9" data-scale="Website Bán hàng / Thương mại" class="calc-type">
               <div class="calc-type-top">
                 <span class="calc-type-name">Web Bán Hàng Pro</span>
-                <span class="calc-type-price">10.900.000 ₫</span>
+                <span class="calc-type-price">~9 ngày</span>
               </div>
-              <small>Danh mục, biến thể, giỏ hàng, quản lý đơn · ~9 ngày</small>
+              <small>Danh mục, biến thể, giỏ hàng, quản lý đơn</small>
             </button>
 
-            <button type="button" data-type="Hệ thống Web / SaaS Tùy biến" data-price="18000000" data-days="18" data-budget="Trên 18 triệu" class="calc-type">
+            <button type="button" data-type="Hệ thống Web / SaaS Tùy biến" data-days="18" data-scale="Hệ thống Web / SaaS tùy biến" class="calc-type">
               <div class="calc-type-top">
                 <span class="calc-type-name">Hệ Thống Tùy Biến</span>
-                <span class="calc-type-price">Từ 18.000.000 ₫</span>
+                <span class="calc-type-price">~18 ngày</span>
               </div>
-              <small>Đặt lịch, SaaS, sàn sản phẩm số, CRM · ~18 ngày</small>
+              <small>Đặt lịch, SaaS, sàn sản phẩm số, CRM</small>
             </button>
           </div>
         </div>
@@ -376,7 +377,7 @@ $steps = [
           <div class="addon-list" id="calcAddonGroup">
             <label class="calc-addon">
               <span class="calc-addon-left">
-                <input type="checkbox" checked data-addon="Thông báo đơn tự động về Telegram & Zalo" data-price="0" data-days="0" class="calc-addon-cb">
+                <input type="checkbox" checked data-addon="Thông báo đơn tự động về Telegram & Zalo" data-free="1" data-days="0" class="calc-addon-cb">
                 <span class="check-ui" aria-hidden="true"></span>
                 <span>Thông báo khách hàng &amp; đơn hàng mới về Telegram / Zalo</span>
               </span>
@@ -385,68 +386,68 @@ $steps = [
 
             <label class="calc-addon">
               <span class="calc-addon-left">
-                <input type="checkbox" data-addon="Cổng thanh toán VietQR tự động" data-price="1500000" data-days="1" class="calc-addon-cb">
+                <input type="checkbox" data-addon="Cổng thanh toán VietQR tự động" data-free="0" data-days="1" class="calc-addon-cb">
                 <span class="check-ui" aria-hidden="true"></span>
                 <span>Tích hợp quét mã chuyển khoản VietQR xác nhận tự động</span>
               </span>
-              <em>+1.500.000 ₫</em>
+              <em>Tùy chọn</em>
             </label>
 
             <label class="calc-addon">
               <span class="calc-addon-left">
-                <input type="checkbox" data-addon="Đa ngôn ngữ Việt – Anh" data-price="2500000" data-days="2" class="calc-addon-cb">
+                <input type="checkbox" data-addon="Đa ngôn ngữ Việt – Anh" data-free="0" data-days="2" class="calc-addon-cb">
                 <span class="check-ui" aria-hidden="true"></span>
                 <span>Phiên bản song ngữ Việt – Anh (phục vụ đối tác quốc tế)</span>
               </span>
-              <em>+2.500.000 ₫</em>
+              <em>Tùy chọn</em>
             </label>
 
             <label class="calc-addon">
               <span class="calc-addon-left">
-                <input type="checkbox" data-addon="Gói nhập liệu 20 sản phẩm/bài chuẩn SEO" data-price="1800000" data-days="2" class="calc-addon-cb">
+                <input type="checkbox" data-addon="Gói nhập liệu 20 sản phẩm/bài chuẩn SEO" data-free="0" data-days="2" class="calc-addon-cb">
                 <span class="check-ui" aria-hidden="true"></span>
                 <span>Biên tập &amp; đăng sẵn 20 sản phẩm / bài viết chuẩn SEO ban đầu</span>
               </span>
-              <em>+1.800.000 ₫</em>
+              <em>Tùy chọn</em>
             </label>
 
             <label class="calc-addon">
               <span class="calc-addon-left">
-                <input type="checkbox" data-addon="Thiết kế bộ Banner & Ảnh nhận diện riêng" data-price="1500000" data-days="1" class="calc-addon-cb">
+                <input type="checkbox" data-addon="Thiết kế bộ Banner & Ảnh nhận diện riêng" data-free="0" data-days="1" class="calc-addon-cb">
                 <span class="check-ui" aria-hidden="true"></span>
                 <span>Thiết kế bộ Banner chủ đạo &amp; đồng bộ màu sắc thương hiệu</span>
               </span>
-              <em>+1.500.000 ₫</em>
+              <em>Tùy chọn</em>
             </label>
           </div>
         </div>
       </div>
 
-      <!-- Official Proposal Estimate Card -->
+      <!-- Configuration Summary Card -->
       <div class="calc-sum">
         <div class="proposal-head">
-          <span>Phiếu dự toán sơ bộ</span>
+          <span>Tóm tắt cấu hình đã chọn</span>
           <span class="proposal-badge">Trọn gói 1 lần</span>
         </div>
 
-        <p class="calc-total-label">Tổng chi phí ước tính</p>
-        <p id="calcTotalDisplay" class="calc-total tnum">6.900.000 ₫</p>
+        <p class="calc-total-label">Chi phí triển khai</p>
+        <p id="calcTotalDisplay" class="calc-total is-contact">Liên hệ nhận báo giá</p>
         <p class="calc-days">Tiến độ hoàn thiện: <b id="calcDaysDisplay">~6 ngày làm việc</b></p>
 
         <div class="milestones">
           <div class="milestone">
-            <span>Đợt 1 (50% khi chốt)</span>
-            <b id="calcHalf1" class="tnum">3.450.000 ₫</b>
+            <span>Đợt 1 (khi chốt mẫu)</span>
+            <b>50% giá trị</b>
           </div>
           <div class="milestone">
-            <span>Đợt 2 (50% nghiệm thu)</span>
-            <b id="calcHalf2" class="tnum">3.450.000 ₫</b>
+            <span>Đợt 2 (nghiệm thu)</span>
+            <b>50% còn lại</b>
           </div>
         </div>
 
         <ul id="calcSummaryList" class="sum-list">
-          <li><span>Website Doanh Nghiệp</span><span>6.900.000 ₫</span></li>
-          <li class="is-free"><span>Thông báo Telegram &amp; Zalo</span><span>Miễn phí</span></li>
+          <li><span>Website Doanh Nghiệp</span><span>Đã chọn</span></li>
+          <li class="is-free"><span>Thông báo Telegram &amp; Zalo</span><span>Tặng kèm</span></li>
         </ul>
 
         <p class="calc-note">Bao gồm giao diện PC + Mobile, quản trị tiếng Việt, SSL, Cloudflare và bảo hành 12 tháng.</p>
@@ -525,14 +526,14 @@ $steps = [
               <input id="service_interest" name="service_interest" type="text" maxlength="180" value="<?= $e($preselectedPackage !== '' ? $preselectedPackage : $preselectedDemo) ?>" placeholder="VD: Làm theo mẫu / Sửa web có sẵn" class="input">
             </div>
             <div class="field">
-              <label for="budget">Ngân sách dự kiến</label>
+              <label for="budget">Loại hình dự án</label>
               <select id="budget" name="budget" class="input">
-                <option value="">Chọn khoảng ngân sách</option>
-                <option value="Theo hạng mục (Fix lỗi / Sửa web có sẵn)">Theo hạng mục (Fix lỗi / Sửa web có sẵn)</option>
-                <option value="2.5 - 5 triệu">2,5 – 5 triệu (Landing Page)</option>
-                <option value="5 - 10 triệu">5 – 10 triệu (Web Doanh Nghiệp)</option>
-                <option value="10 - 18 triệu">10 – 18 triệu (Web Bán Hàng Pro)</option>
-                <option value="Trên 18 triệu">Trên 18 triệu (Hệ thống tùy biến)</option>
+                <option value="">Chọn loại hình cần tư vấn</option>
+                <option value="Fix lỗi / Sửa giao diện web có sẵn">Fix lỗi / Sửa giao diện web có sẵn</option>
+                <option value="Landing Page chạy quảng cáo">Landing Page chạy quảng cáo</option>
+                <option value="Website Doanh nghiệp / Dịch vụ">Website Doanh nghiệp / Dịch vụ</option>
+                <option value="Website Bán hàng / Thương mại">Website Bán hàng / Thương mại</option>
+                <option value="Hệ thống Web / SaaS tùy biến">Hệ thống Web / SaaS tùy biến</option>
               </select>
             </div>
           </div>
@@ -800,40 +801,30 @@ $steps = [
     });
   });
 
-  // 3. Cost & 50/50 Milestone Proposal Calculator
-  const formatVnd = (n) => Number(n).toLocaleString('vi-VN') + ' ₫';
+  // 3. Interactive Feature Configurator (no public pricing)
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let selectedType = { name: 'Website Doanh Nghiệp', price: 6900000, days: 6, budget: '5 - 10 triệu' };
+  let selectedType = { name: 'Website Doanh Nghiệp', days: 6, scale: 'Website Doanh nghiệp / Dịch vụ' };
 
   function recalculateEstimate() {
-    let total = selectedType.price;
     let days = selectedType.days;
-    const rows = [`<li><span>${escapeHtml(selectedType.name)}</span><span>${formatVnd(selectedType.price)}</span></li>`];
+    const rows = [`<li><span>${escapeHtml(selectedType.name)}</span><span>Đã chọn</span></li>`];
 
     document.querySelectorAll('.calc-addon-cb:checked').forEach((cb) => {
-      const p = Number(cb.getAttribute('data-price') || 0);
+      const isFree = cb.getAttribute('data-free') === '1';
       const d = Number(cb.getAttribute('data-days') || 0);
       const label = escapeHtml(cb.getAttribute('data-addon') || '');
-      total += p;
       days += d;
-      rows.push(p === 0
-        ? `<li class="is-free"><span>${label}</span><span>Miễn phí</span></li>`
-        : `<li><span>${label}</span><span>+${formatVnd(p)}</span></li>`);
+      rows.push(isFree
+        ? `<li class="is-free"><span>${label}</span><span>Tặng kèm</span></li>`
+        : `<li><span>${label}</span><span>Tích hợp</span></li>`);
     });
 
-    const half = Math.round(total / 2);
-    const totalEl = document.getElementById('calcTotalDisplay');
     const daysEl = document.getElementById('calcDaysDisplay');
-    const half1El = document.getElementById('calcHalf1');
-    const half2El = document.getElementById('calcHalf2');
     const listEl = document.getElementById('calcSummaryList');
 
-    if (totalEl) totalEl.textContent = formatVnd(total);
     if (daysEl) daysEl.textContent = `~${days} ngày làm việc`;
-    if (half1El) half1El.textContent = formatVnd(half);
-    if (half2El) half2El.textContent = formatVnd(total - half);
     if (listEl) listEl.innerHTML = rows.join('');
-    return { total, days };
+    return { days };
   }
 
   document.querySelectorAll('.calc-type').forEach((btn) => {
@@ -841,9 +832,8 @@ $steps = [
       document.querySelectorAll('.calc-type').forEach((b) => b.classList.toggle('is-selected', b === btn));
       selectedType = {
         name: btn.getAttribute('data-type') || 'Website Doanh Nghiệp',
-        price: Number(btn.getAttribute('data-price') || 6900000),
         days: Number(btn.getAttribute('data-days') || 6),
-        budget: btn.getAttribute('data-budget') || '',
+        scale: btn.getAttribute('data-scale') || '',
       };
       recalculateEstimate();
     });
@@ -851,18 +841,18 @@ $steps = [
   document.querySelectorAll('.calc-addon-cb').forEach((cb) => cb.addEventListener('change', recalculateEstimate));
 
   document.getElementById('applyCalcQuoteBtn')?.addEventListener('click', () => {
-    const { total, days } = recalculateEstimate();
+    const { days } = recalculateEstimate();
     const addons = Array.from(document.querySelectorAll('.calc-addon-cb:checked')).map((cb) => cb.getAttribute('data-addon'));
     const serviceInput = document.getElementById('service_interest');
     const budgetSelect = document.getElementById('budget');
     const msgInput = document.getElementById('message');
 
-    if (serviceInput) serviceInput.value = selectedType.name + ' (Dự toán ' + formatVnd(total) + ')';
-    if (budgetSelect && selectedType.budget) budgetSelect.value = selectedType.budget;
+    if (serviceInput) serviceInput.value = 'Báo giá cấu hình: ' + selectedType.name;
+    if (budgetSelect && selectedType.scale) budgetSelect.value = selectedType.scale;
     if (msgInput) {
-      msgInput.value = 'Tôi muốn tư vấn cấu hình dự toán:\n- Loại hình: ' + selectedType.name
+      msgInput.value = 'Tôi cần nhận báo giá theo cấu hình:\n- Loại hình: ' + selectedType.name
         + '\n- Tiện ích tích hợp: ' + (addons.length ? addons.join(', ') : 'Cơ bản')
-        + '\n- Tổng dự toán: ' + formatVnd(total) + ' (~' + days + ' ngày làm việc).';
+        + '\n- Tiến độ dự kiến: ~' + days + ' ngày làm việc.';
     }
     document.getElementById('bao-gia')?.scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => document.getElementById('full_name')?.focus({ preventScroll: true }), 600);
@@ -890,7 +880,7 @@ $steps = [
     const budgetSelect = document.getElementById('budget');
     const msgInput = document.getElementById('message');
     if (input) input.value = 'Fix lỗi / Sửa giao diện & nâng cấp web có sẵn';
-    if (budgetSelect) budgetSelect.value = 'Theo hạng mục (Fix lỗi / Sửa web có sẵn)';
+    if (budgetSelect) budgetSelect.value = 'Fix lỗi / Sửa giao diện web có sẵn';
     if (msgInput && !msgInput.value) {
       msgInput.placeholder = 'Dán link website hoặc loại source/template bạn đang có + lỗi hoặc phần giao diện cần sửa...';
     }

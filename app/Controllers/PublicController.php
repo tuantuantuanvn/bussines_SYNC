@@ -17,6 +17,10 @@ final class PublicController
         Helpers::syncInstalledLiveDemos($demos);
         $packages = $pdo->query('SELECT * FROM packages WHERE is_active = 1 ORDER BY sort_order ASC, id ASC')->fetchAll();
         $posts = $pdo->query('SELECT * FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 3')->fetchAll();
+        foreach ($posts as &$p) {
+            $p['excerpt'] = Helpers::scrubPublicPriceText((string) ($p['excerpt'] ?? ''));
+        }
+        unset($p);
 
         $totalDemos = (int) $pdo->query('SELECT COUNT(*) FROM demos WHERE is_published = 1')->fetchColumn();
 
@@ -157,6 +161,10 @@ final class PublicController
         $offset = ($page - 1) * $perPage;
 
         $posts = $pdo->query("SELECT * FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT {$perPage} OFFSET {$offset}")->fetchAll();
+        foreach ($posts as &$p) {
+            $p['excerpt'] = Helpers::scrubPublicPriceText((string) ($p['excerpt'] ?? ''));
+        }
+        unset($p);
 
         $this->render('public/blog', [
             'seoTitle' => 'Kiến thức Thiết kế Website & SEO — '.Settings::get('site_name', 'SyncViet'),
@@ -182,6 +190,9 @@ final class PublicController
 
             return;
         }
+
+        $post['excerpt'] = Helpers::scrubPublicPriceText((string) ($post['excerpt'] ?? ''));
+        $post['content'] = Helpers::scrubPublicPriceText((string) ($post['content'] ?? ''));
 
         $pdo->prepare('UPDATE posts SET views_count = views_count + 1 WHERE id = ?')->execute([(int) $post['id']]);
         $post['views_count'] = (int) $post['views_count'] + 1;

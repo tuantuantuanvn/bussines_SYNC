@@ -57,7 +57,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=9">
+  <link rel="stylesheet" href="/assets/site.css?v=10">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -120,8 +120,8 @@ $nav = $activeNav ?? '';
       <nav class="nav" aria-label="Điều hướng chính">
         <a href="/demo" class="<?= $nav === 'demos' ? 'is-active' : '' ?>">Kho mẫu</a>
         <a href="/#sua-web">Sửa &amp; nâng cấp web</a>
-        <a href="/#bang-gia">Bảng giá</a>
-        <a href="/#uoc-tinh-chi-phi">Dự toán</a>
+        <a href="/#bang-gia">Gói dịch vụ</a>
+        <a href="/#uoc-tinh-chi-phi">Chọn cấu hình</a>
         <a href="/#quy-trinh">Quy trình</a>
         <a href="/bai-viet" class="<?= $nav === 'blog' ? 'is-active' : '' ?>">Kiến thức</a>
       </nav>
@@ -142,8 +142,8 @@ $nav = $activeNav ?? '';
       <div class="wrap">
         <a href="/demo"><span>Kho mẫu website</span><span>→</span></a>
         <a href="/#sua-web"><span>Sửa lỗi &amp; nâng cấp web có sẵn</span><span>→</span></a>
-        <a href="/#bang-gia"><span>Bảng giá trọn gói</span><span>→</span></a>
-        <a href="/#uoc-tinh-chi-phi"><span>Dự toán chi phí</span><span>→</span></a>
+        <a href="/#bang-gia"><span>Các gói dịch vụ</span><span>→</span></a>
+        <a href="/#uoc-tinh-chi-phi"><span>Chọn cấu hình tính năng</span><span>→</span></a>
         <a href="/#quy-trinh"><span>Quy trình 4 bước</span><span>→</span></a>
         <a href="/bai-viet"><span>Kiến thức web &amp; SEO</span><span>→</span></a>
         <a href="/#bao-gia" class="btn btn-primary btn-block">Nhận báo giá miễn phí</a>
@@ -166,9 +166,9 @@ $nav = $activeNav ?? '';
     <div class="wrap">
       <h2 class="ftr-cta">Xây dựng một website chỉn chu để khách hàng <em>tin tưởng</em> ngay lần đầu ghé thăm.</h2>
       <div class="ftr-actions">
-        <a href="/#bao-gia" class="btn btn-light">Nhận tư vấn &amp; báo giá <span class="arrow">→</span></a>
+        <a href="/#bao-gia" class="btn btn-light">Nhận báo giá <span class="arrow">→</span></a>
         <?php if ($zaloObf !== ''): ?>
-          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Trao đổi trực tiếp qua Zalo ↗</button>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Chat qua Zalo ↗</button>
         <?php endif; ?>
       </div>
 
@@ -198,9 +198,9 @@ $nav = $activeNav ?? '';
           <ul>
             <li><a href="/demo">Kho mẫu website</a></li>
             <li><a href="/#sua-web">Sửa &amp; nâng cấp web có sẵn</a></li>
-            <li><a href="/#bang-gia">Bảng giá trọn gói</a></li>
-            <li><a href="/#uoc-tinh-chi-phi">Bảng tính dự toán</a></li>
-            <li><a href="/#bao-gia">Đặt thiết kế &amp; báo giá</a></li>
+            <li><a href="/#bang-gia">Các gói dịch vụ</a></li>
+            <li><a href="/#uoc-tinh-chi-phi">Chọn cấu hình web</a></li>
+            <li><a href="/#bao-gia">Liên hệ nhận báo giá</a></li>
             <li><a href="/#quy-trinh">Quy trình triển khai</a></li>
             <li><a href="/bai-viet">Bài viết chuyên môn</a></li>
           </ul>

@@ -121,7 +121,7 @@ $previewDomain = $domainBySlug[$slug]
         <p class="tagline"><?= $e((string) $demo['tagline']) ?></p>
 
         <dl>
-          <div><dt>Chi phí trọn gói</dt><dd class="price tnum"><?= $e((string) ($demo['price_label'] ?: 'Liên hệ')) ?></dd></div>
+          <div><dt>Chi phí trọn gói</dt><dd class="price"><?= $e(Helpers::publicPriceLabel((string) ($demo['price_label'] ?? ''))) ?></dd></div>
           <div><dt>Tiến độ bàn giao</dt><dd><?= $e((string) ($demo['delivery_time'] ?: '5 – 7 ngày')) ?></dd></div>
           <div><dt>Quyền sở hữu</dt><dd>100% mã nguồn chính chủ</dd></div>
           <?php if ($techs !== []): ?>

@@ -279,7 +279,7 @@ final class Database
                 [
                     'name' => 'Landing Page Chuyển Đổi',
                     'badge' => 'Chạy Ads siêu tốc',
-                    'price_display' => '2.900.000 ₫',
+                    'price_display' => 'Liên hệ báo giá',
                     'billing_note' => 'Trọn gói 1 lần · Bàn giao 2–3 ngày',
                     'description' => 'Tối ưu dành riêng cho chạy quảng cáo Facebook, TikTok, Google Ads và giới thiệu 1 dịch vụ/sản phẩm chủ lực.',
                     'features' => [
@@ -296,7 +296,7 @@ final class Database
                 [
                     'name' => 'Website Doanh Nghiệp',
                     'badge' => 'Phổ biến nhất',
-                    'price_display' => '6.900.000 ₫',
+                    'price_display' => 'Liên hệ báo giá',
                     'billing_note' => 'Trọn gói 1 lần · Bàn giao 5–7 ngày',
                     'description' => 'Xây dựng uy tín thương hiệu, thu hút khách hàng tự nhiên từ Google cho công ty, spa, phòng khám, nội thất & dịch vụ.',
                     'features' => [
@@ -313,7 +313,7 @@ final class Database
                 [
                     'name' => 'Website Bán Hàng Pro',
                     'badge' => 'Tối ưu ra đơn',
-                    'price_display' => '10.900.000 ₫',
+                    'price_display' => 'Liên hệ báo giá',
                     'billing_note' => 'Trọn gói 1 lần · Bàn giao 7–10 ngày',
                     'description' => 'Dành cho chủ shop, thương hiệu bán lẻ hoặc sản phẩm số cần trưng bày danh mục lớn, bộ lọc thông minh và quản lý đơn hàng.',
                     'features' => [
@@ -330,7 +330,7 @@ final class Database
                 [
                     'name' => 'Hệ Thống Web Tùy Biến',
                     'badge' => 'Laravel · Vue · SaaS',
-                    'price_display' => 'Từ 18.000.000 ₫',
+                    'price_display' => 'Liên hệ báo giá',
                     'billing_note' => 'Báo giá theo tính năng · 2–4 tuần',
                     'description' => 'Phát triển nền tảng chuyên sâu: sàn thương mại, web đặt lịch, cổng thành viên, công cụ AI/SaaS hoặc hệ thống quản lý nội bộ.',
                     'features' => [
@@ -385,7 +385,7 @@ final class Database
                         'Tự động sinh Sitemap SEO Google cho từng sản phẩm',
                     ],
                     'tech_stack' => 'PHP 8.4, Tailwind CSS, MySQL, VietQR, Cloudflare',
-                    'price_label' => '10.900.000 ₫',
+                    'price_label' => 'Liên hệ báo giá',
                     'delivery_time' => '7 – 10 ngày',
                     'live_url' => '',
                     'thumbnail_url' => '/assets/demos/demo-ecommerce.png',
@@ -407,7 +407,7 @@ final class Database
                         'Sẵn sàng nâng cấp thanh toán tự động PayPal / VietQR / Crypto',
                     ],
                     'tech_stack' => 'Laravel, Vue 3, Tailwind CSS, MySQL, SEO XML',
-                    'price_label' => 'Từ 18.000.000 ₫',
+                    'price_label' => 'Liên hệ báo giá',
                     'delivery_time' => '14 – 21 ngày',
                     'live_url' => '',
                     'thumbnail_url' => '/assets/demos/demo-saas.png',
@@ -429,7 +429,7 @@ final class Database
                         'Điểm Google PageSpeed > 95/100 tối ưu chi phí thầu Ads',
                     ],
                     'tech_stack' => 'HTML5, Tailwind CSS, PHP 8.4, GA4, Meta Pixel',
-                    'price_label' => '3.500.000 ₫',
+                    'price_label' => 'Liên hệ báo giá',
                     'delivery_time' => '2 – 3 ngày',
                     'live_url' => '',
                     'thumbnail_url' => '/assets/demos/demo-landing.png',
@@ -451,7 +451,7 @@ final class Database
                         'Form yêu cầu khảo sát & báo giá nhanh qua Zalo / Telegram',
                     ],
                     'tech_stack' => 'PHP 8.4, Tailwind CSS, MySQL, Schema SEO',
-                    'price_label' => '6.900.000 ₫',
+                    'price_label' => 'Liên hệ báo giá',
                     'delivery_time' => '5 – 7 ngày',
                     'live_url' => '',
                     'thumbnail_url' => '/assets/demos/demo-corporate.png',
@@ -473,7 +473,7 @@ final class Database
                         'Chuẩn SEO tiêu đề, mô tả & ảnh chia sẻ Facebook/Zalo đẹp mắt',
                     ],
                     'tech_stack' => 'PHP 8.4, Tailwind CSS, MySQL, Open Graph',
-                    'price_label' => '8.500.000 ₫',
+                    'price_label' => 'Liên hệ báo giá',
                     'delivery_time' => '6 – 8 ngày',
                     'live_url' => '',
                     'thumbnail_url' => '/assets/demos/demo-realestate.png',
@@ -495,7 +495,7 @@ final class Database
                         'Sao lưu dữ liệu định kỳ, bảo mật phiên đăng nhập chuẩn doanh nghiệp',
                     ],
                     'tech_stack' => 'Laravel / PHP 8.4, MySQL, Tailwind CSS, REST API',
-                    'price_label' => 'Từ 18.000.000 ₫',
+                    'price_label' => 'Liên hệ báo giá',
                     'delivery_time' => '14 – 21 ngày',
                     'live_url' => '',
                     'thumbnail_url' => '/assets/demos/demo-booking.png',
@@ -551,7 +551,7 @@ final class Database
                     'slug' => 'nen-chon-landing-page-hay-website-day-du',
                     'category' => 'Tư vấn giải pháp',
                     'excerpt' => 'So sánh chi phí, thời gian triển khai và hiệu quả thực tế giữa Landing Page chạy Ads với Website doanh nghiệp/bán hàng chuẩn SEO để bạn đầu tư đúng ngân sách.',
-                    'content' => "Đây là câu hỏi phổ biến nhất của chủ shop và startup khi mới bắt đầu xây kênh bán hàng online. Câu trả lời phụ thuộc trực tiếp vào mục tiêu ngắn hạn của bạn:\n\nKhi nào nên làm Landing Page (2,5 – 4,5 triệu)?\n• Bạn chỉ tập trung bán 1–3 sản phẩm hoặc 1 gói dịch vụ chủ lực.\n• Nguồn khách chính đến từ chạy quảng cáo Facebook, TikTok hoặc Google Ads.\n• Cần ra mắt nhanh trong 2–3 ngày để test thị trường ngay.\n\nKhi nào nên đầu tư Website Doanh Nghiệp / Bán Hàng (6,9 – 15 triệu)?\n• Bạn có nhiều danh mục sản phẩm/dịch vụ cần trình bày bài bản.\n• Muốn xây dựng thương hiệu lâu dài và kéo khách miễn phí bền vững từ SEO Google.\n• Cần trang quản trị để tự đăng bài viết, cập nhật dự án, bảng giá hàng tuần.\n\nLời khuyên từ SyncViet: Nếu ngân sách ban đầu gọn, bạn có thể bắt đầu bằng một Landing Page hoặc Website gọn nhẹ chuẩn cấu trúc, sau đó mở rộng thêm tính năng khi đã có dòng tiền ổn định.",
+                    'content' => "Đây là câu hỏi phổ biến nhất của chủ shop và startup khi mới bắt đầu xây kênh bán hàng online. Câu trả lời phụ thuộc trực tiếp vào mục tiêu ngắn hạn của bạn:\n\nKhi nào nên làm Landing Page?\n• Bạn chỉ tập trung bán 1–3 sản phẩm hoặc 1 gói dịch vụ chủ lực.\n• Nguồn khách chính đến từ chạy quảng cáo Facebook, TikTok hoặc Google Ads.\n• Cần ra mắt nhanh trong 2–3 ngày để test thị trường ngay.\n\nKhi nào nên đầu tư Website Doanh Nghiệp / Bán Hàng?\n• Bạn có nhiều danh mục sản phẩm/dịch vụ cần trình bày bài bản.\n• Muốn xây dựng thương hiệu lâu dài và kéo khách miễn phí bền vững từ SEO Google.\n• Cần trang quản trị để tự đăng bài viết, cập nhật dự án, danh mục hàng tuần.\n\nLời khuyên từ SyncViet: Nếu muốn triển khai gọn nhẹ, bạn có thể bắt đầu bằng một Landing Page hoặc Website chuẩn cấu trúc cốt lõi, sau đó mở rộng thêm tính năng khi hoạt động kinh doanh tăng trưởng.",
                     'cover_url' => '/assets/demos/demo-landing.png',
                 ],
                 [

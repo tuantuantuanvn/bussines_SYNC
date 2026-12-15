@@ -1949,6 +1949,24 @@ PHP;
         return $out;
     }
 
+    /**
+     * Never expose numeric pricing publicly (prevents competitor price-scraping).
+     */
+    public static function publicPriceLabel(?string $raw = null): string
+    {
+        $clean = trim((string) ($raw ?? ''));
+        if ($clean === '' || preg_match('/\d|₫|triệu|vnd|vnđ|usd|\$/iu', $clean)) {
+            return 'Liên hệ báo giá';
+        }
+
+        return $clean;
+    }
+
+    public static function scrubPublicPriceText(string $text): string
+    {
+        return preg_replace('/\s*\(\d[\d,.\s–-]*triệu\)/iu', '', $text) ?? $text;
+    }
+
     public static function maskPhone(string $phone): string
     {
         $digits = preg_replace('/[^\d]/', '', $phone) ?? '';
