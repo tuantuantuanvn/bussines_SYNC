@@ -62,7 +62,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=16">
+  <link rel="stylesheet" href="/assets/site.css?v=17">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -226,6 +226,8 @@ $nav = $activeNav ?? '';
             <?php if ($email !== ''): ?>
               <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('email', 18) ?><span>Thư điện tử</span></span><a href="mailto:<?= $e($email) ?>"><b><?= $e($email) ?></b></a></li>
             <?php endif; ?>
+            <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('tiktok', 18) ?><span>TikTok</span></span><a href="https://www.tiktok.com/@sync.vit" target="_blank" rel="noopener noreferrer"><b>@sync.vit ↗</b></a></li>
+            <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('facebook', 18) ?><span>Facebook</span></span><a href="https://www.facebook.com/profile.php?id=61595115157925&amp;locale=vi_VN" target="_blank" rel="noopener noreferrer"><b>Trang chính thức ↗</b></a></li>
           </ul>
         </div>
       </div>

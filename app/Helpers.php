@@ -2119,16 +2119,26 @@ PHP;
     }
 
     /**
-     * Render crisp official brand / contact channel icon images (Zalo, Telegram, Email, Phone).
+     * Render crisp official brand / contact channel icons (Zalo, Telegram, Email, Phone, Facebook, TikTok).
      */
     public static function brandIcon(string $channel, int $size = 18): string
     {
-        if (! in_array($channel, ['zalo', 'telegram', 'email', 'phone'], true)) {
-            return '';
-        }
         $s = max(14, min(32, $size));
+        if (in_array($channel, ['zalo', 'telegram', 'email', 'phone'], true)) {
+            return '<img class="brand-ic brand-ic-'.$channel.'" src="/assets/icons/'.$channel.'.png?v=1" width="'.$s.'" height="'.$s.'" alt="" aria-hidden="true" decoding="async">';
+        }
 
-        return '<img class="brand-ic brand-ic-'.$channel.'" src="/assets/icons/'.$channel.'.png?v=1" width="'.$s.'" height="'.$s.'" alt="" aria-hidden="true" decoding="async">';
+        return match ($channel) {
+            'facebook' => '<svg class="brand-ic brand-ic-facebook" width="'.$s.'" height="'.$s.'" viewBox="0 0 48 48" fill="none" aria-hidden="true">'
+                .'<circle cx="24" cy="24" r="24" fill="#1877F2"/>'
+                .'<path d="M27.2 38V25.5h4.2l.6-4.9h-4.8v-3.1c0-1.4.4-2.4 2.4-2.4h2.6v-4.4c-.5-.1-2-.2-3.8-.2-3.7 0-6.3 2.3-6.3 6.5v3.6h-4.2v4.9h4.2V38h5.1Z" fill="#fff"/>'
+                .'</svg>',
+            'tiktok' => '<svg class="brand-ic brand-ic-tiktok" width="'.$s.'" height="'.$s.'" viewBox="0 0 48 48" fill="none" aria-hidden="true">'
+                .'<circle cx="24" cy="24" r="24" fill="#111827"/>'
+                .'<path d="M33.2 19.6c-2.3-.5-4-2-4.6-4.2V14h-3.9v15.4c0 1.8-1.4 3.2-3.2 3.2s-3.2-1.4-3.2-3.2 1.4-3.2 3.2-3.2c.3 0 .7.1 1 .2v-4c-.3 0-.7-.1-1-.1-4 0-7.2 3.2-7.2 7.2s3.2 7.2 7.2 7.2 7.2-3.2 7.2-7.2v-7.8c1.5 1.1 3.4 1.8 5.4 1.8v-3.9Z" fill="#fff"/>'
+                .'</svg>',
+            default => '',
+        };
     }
 
     public static function formatDateTime(?string $dt): string

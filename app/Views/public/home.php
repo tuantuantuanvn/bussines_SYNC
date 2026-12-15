@@ -482,6 +482,33 @@ $steps = [
           <?php endif; ?>
         </ul>
 
+        <div class="social-proof">
+          <p class="social-proof-label">Kênh truyền thông chính thức</p>
+          <div class="social-proof-grid">
+            <a href="https://www.tiktok.com/@sync.vit" target="_blank" rel="noopener noreferrer" class="social-card">
+              <span class="social-ava">
+                <img src="/assets/icons/syncviet-avatar.png?v=1" alt="SyncViet TikTok" width="52" height="52" loading="lazy">
+                <span class="social-badge"><?= Helpers::brandIcon('tiktok', 20) ?></span>
+              </span>
+              <span class="social-meta">
+                <b>TikTok SyncViet</b>
+                <small>@sync.vit · Xem mẫu thực tế ↗</small>
+              </span>
+            </a>
+
+            <a href="https://www.facebook.com/profile.php?id=61595115157925&amp;locale=vi_VN" target="_blank" rel="noopener noreferrer" class="social-card">
+              <span class="social-ava">
+                <img src="/assets/icons/syncviet-avatar.png?v=1" alt="SyncViet Facebook" width="52" height="52" loading="lazy">
+                <span class="social-badge"><?= Helpers::brandIcon('facebook', 20) ?></span>
+              </span>
+              <span class="social-meta">
+                <b>Facebook SyncViet</b>
+                <small>Trang chính thức · Hỗ trợ 1–1 ↗</small>
+              </span>
+            </a>
+          </div>
+        </div>
+
         <div class="faq">
           <h3>Câu hỏi nhanh</h3>
           <details open>
