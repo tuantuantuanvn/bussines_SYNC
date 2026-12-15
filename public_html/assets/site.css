@@ -9,25 +9,25 @@
   --bg-alt: #EFECE4;
   --surface: #FFFFFF;
   --surface-subtle: #FAF9F6;
-  --ink: #111210;
-  --ink-2: #2C2E2A;
-  --muted: #5F6059;
-  --faint: #8A8A80;
-  --line: #E2DFD5;
-  --line-strong: #C9C5B8;
+  --ink: #17202A;
+  --ink-2: #334155;
+  --muted: #64748B;
+  --faint: #94A3B8;
+  --line: #E2E6EC;
+  --line-strong: #CBD3DF;
 
-  --obsidian: #111311;
-  --obsidian-2: #191C19;
-  --obsidian-3: #212521;
-  --obsidian-line: #2B302B;
-  --on-ink: #F2EFE8;
-  --on-ink-muted: #A3A297;
+  --obsidian: #1B2638;
+  --obsidian-2: #24334B;
+  --obsidian-3: #2D3F5B;
+  --obsidian-line: #364B6B;
+  --on-ink: #F8FAFC;
+  --on-ink-muted: #C2D0E3;
 
   --accent: #165B40;
   --accent-hover: #0F442F;
   --accent-soft: #E3EFE9;
   --accent-border: #B9D8C8;
-  --mint: #8AD4B2;
+  --mint: #6EE7B7;
   --danger: #A63A2A;
   --amber: #946216;
 
@@ -177,13 +177,13 @@ ul, ol { padding: 0; list-style: none; }
   transform: translateY(-1px);
 }
 .btn-outline-light {
-  border: 1px solid #3B403B;
+  border: 1px solid rgba(248, 250, 252, 0.28);
   color: var(--on-ink);
-  background: transparent;
+  background: rgba(248, 250, 252, 0.04);
 }
 .btn-outline-light:hover {
   border-color: var(--on-ink);
-  background: rgba(242, 239, 232, 0.06);
+  background: rgba(248, 250, 252, 0.12);
 }
 .btn-block { width: 100%; }
 .arrow { display: inline-block; transition: transform 0.25s var(--ease); }
@@ -240,7 +240,7 @@ ul, ol { padding: 0; list-style: none; }
 }
 .topbar-meta a { color: var(--on-ink); font-weight: 500; }
 .topbar-meta a:hover { color: var(--mint); }
-.topbar-sep { color: #3D423D; }
+.topbar-sep { color: rgba(248, 250, 252, 0.25); }
 
 /* ---------- Header ---------- */
 .hdr {
@@ -1795,7 +1795,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
 }
 .pkg-price.is-contact { font-size: 19px; color: var(--accent); letter-spacing: -0.015em; }
 .pkg.is-pop .pkg-price.is-contact { color: var(--mint); }
-.calc-total.is-contact { font-size: clamp(22px, 2.3vw, 28px); color: var(--mint); letter-spacing: -0.02em; }
+.calc-total.is-contact { font-size: clamp(22px, 2.3vw, 28px); color: var(--accent); letter-spacing: -0.02em; }
 .ftr-actions { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
 .ftr-actions .btn { min-width: 200px; }
 .ftr-grid {

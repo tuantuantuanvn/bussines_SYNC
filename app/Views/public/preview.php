@@ -17,7 +17,7 @@ $demoTitle = Helpers::vietnamizePublicText((string) ($demo['title'] ?? ''));
   <title>Bản chạy thử: <?= $e($demoTitle) ?> — SyncViet</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=12">
+  <link rel="stylesheet" href="/assets/site.css?v=13">
 </head>
 <body class="pv">
   <header class="pv-bar">
