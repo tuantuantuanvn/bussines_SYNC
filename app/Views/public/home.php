@@ -187,12 +187,12 @@ $steps = [
 <section id="sua-web" class="fix-band">
   <div class="wrap fix-in">
     <div class="fix-copy">
-      <span class="fix-tag">Hỗ trợ dự án &amp; mã nguồn có sẵn</span>
-      <h2>Đã có sẵn mẫu giao diện hoặc hệ thống? Nhận sửa lỗi, làm mới giao diện &amp; nâng cấp tính năng.</h2>
+      <span class="fix-tag">Hỗ trợ trang web &amp; hệ thống có sẵn</span>
+      <h2>Đang có trang web hoặc hệ thống cần sửa lỗi? Nhận khắc phục, làm mới giao diện &amp; nâng cấp tính năng.</h2>
       <div class="fix-pills">
-        <span>Sửa lỗi mã nguồn · dữ liệu · thanh toán · máy chủ</span>
-        <span>Chỉnh sửa &amp; làm đẹp lại giao diện hiển thị</span>
-        <span>Kết nối dịch vụ ngoài · tối ưu tốc độ tải trang</span>
+        <span>Sửa lỗi giao diện · dữ liệu · tốc độ tải</span>
+        <span>Làm mới bố cục &amp; tối ưu trên di động</span>
+        <span>Tích hợp SePay · VietQR · báo đơn Telegram</span>
       </div>
     </div>
     <div class="fix-cta">
@@ -485,8 +485,8 @@ $steps = [
         <div class="faq">
           <h3>Câu hỏi nhanh</h3>
           <details open>
-            <summary>Tôi có sẵn mã nguồn hoặc mẫu giao diện muốn sửa lỗi, chỉnh sửa lại được không?</summary>
-            <p>SyncViet nhận khắc phục lỗi kỹ thuật, làm mới giao diện, tối ưu tốc độ tải và bổ sung tính năng cho mọi hệ thống trang web đang có sẵn.</p>
+            <summary>Tôi đang có sẵn trang web muốn sửa lỗi, làm mới giao diện hoặc gắn thêm tính năng được không?</summary>
+            <p>SyncViet nhận khắc phục lỗi kỹ thuật, làm mới giao diện, tối ưu tốc độ tải và tích hợp thêm thanh toán tự động (SePay, VietQR) cho các trang web đang vận hành.</p>
           </details>
           <details>
             <summary>Sau bàn giao tôi tự sửa nội dung, giá bán được không?</summary>
