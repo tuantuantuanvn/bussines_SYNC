@@ -31,7 +31,7 @@ $nav = $activeNav ?? '';
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title><?= $e($seoTitle ?? $siteName) ?></title>
   <meta name="description" content="<?= $e($seoDesc ?? '') ?>">
   <?php if (! empty($noindex)): ?>
@@ -62,7 +62,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=18">
+  <link rel="stylesheet" href="/assets/site.css?v=19">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -420,6 +420,12 @@ $nav = $activeNav ?? '';
           }
         }
       });
+      // Prevent accidental pinch-zoom & double-tap zoom on mobile (especially iOS Safari)
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('touchmove', function (e) {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
     })();
   </script>
 </body>

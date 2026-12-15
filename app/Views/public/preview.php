@@ -12,13 +12,13 @@ $demoTitle = Helpers::vietnamizePublicText((string) ($demo['title'] ?? ''));
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
   <title>Bản chạy thử: <?= $e($demoTitle) ?> — SyncViet</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=6">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=18">
+  <link rel="stylesheet" href="/assets/site.css?v=19">
 </head>
 <body class="pv">
   <header class="pv-bar">
@@ -50,6 +50,10 @@ $demoTitle = Helpers::vietnamizePublicText((string) ($demo['title'] ?? ''));
         document.querySelectorAll('.vp-btn').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
       });
     });
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', function (e) {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
   </script>
 </body>
 </html>

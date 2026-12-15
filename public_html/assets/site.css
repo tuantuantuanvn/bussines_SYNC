@@ -44,7 +44,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; }
 body {
   margin: 0;
   background: var(--bg);
@@ -53,6 +53,8 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   min-height: 100vh;
+  touch-action: pan-x pan-y;
+  overflow-x: clip;
 }
 img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
@@ -2323,6 +2325,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
 }
 @media (max-width: 680px) {
   body { font-size: 15px; }
+  .input, input, select, textarea { font-size: 16px !important; }
   .demo-grid, .posts, .steps, .pledges, .calc-types, .feat, .field-row, .pkgs, .ftr-grid, .ledger-grid, .milestones, .social-proof-grid {
     grid-template-columns: minmax(0, 1fr);
   }
