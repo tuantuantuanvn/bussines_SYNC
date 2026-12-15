@@ -1969,7 +1969,7 @@ PHP;
             $minDigits = preg_replace('/[^\d]/', '', $m[2]) ?? '';
             $maxDigits = preg_replace('/[^\d]/', '', $m[3]) ?? '';
             if ($minDigits !== '' && $maxDigits !== '' && ctype_digit($minDigits) && ctype_digit($maxDigits)) {
-                $formatted = number_format((int) $minDigits, 0, ',', '.').' - '.number_format((int) $maxDigits, 0, ',', '.').' VNĐ';
+                $formatted = number_format((int) $minDigits, 0, ',', '.').' - '.number_format((int) $maxDigits, 0, ',', '.').'đ';
 
                 return $prefix !== '' ? $prefix.' '.$formatted : $formatted;
             }
@@ -1980,15 +1980,15 @@ PHP;
             $prefix = trim($m[1]);
             $digits = preg_replace('/[^\d]/', '', $m[2]) ?? '';
             if ($digits !== '' && ctype_digit($digits)) {
-                $formatted = number_format((int) $digits, 0, ',', '.').' VNĐ';
+                $formatted = number_format((int) $digits, 0, ',', '.').'đ';
 
                 return $prefix !== '' ? $prefix.' '.$formatted : $formatted;
             }
         }
 
-        // 3. Fallback: normalize trailing đ / ₫ / vnd to VNĐ
-        $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫|vnd|vnđ)\b/iu', ' VNĐ', $clean) ?? $clean;
-        $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫)(?!\p{L})/iu', ' VNĐ', $normalized) ?? $normalized;
+        // 3. Fallback: normalize trailing ₫ / vnd / vnđ to compact đ
+        $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫|vnd|vnđ)\b/iu', 'đ', $clean) ?? $clean;
+        $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫)(?!\p{L})/iu', 'đ', $normalized) ?? $normalized;
 
         return trim($normalized);
     }
