@@ -22,3 +22,4 @@ Thumbs.db
 # Uploaded live demo packages (server-only)
 /public_html/live/*
 !/public_html/live/.htaccess
+/live_apps/

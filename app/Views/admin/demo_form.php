@@ -102,9 +102,9 @@ $categories = Helpers::demoCategories();
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Link Live Demo trực tiếp (tùy chọn)</label>
           <input type="text" name="live_url" value="<?= $e((string) ($demo['live_url'] ?? '')) ?>" placeholder="https://... hoặc để trống nếu upload zip bên dưới" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
           <div class="mt-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/60 p-3">
-            <label class="block text-xs font-bold text-emerald-900 mb-1.5">Upload dự án demo (.zip — website tĩnh)</label>
+            <label class="block text-xs font-bold text-emerald-900 mb-1.5">Upload nguyên dự án (.zip — hỗ trợ đa ngôn ngữ &amp; framework)</label>
             <input type="file" name="demo_zip" accept=".zip,application/zip" class="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
-            <p class="mt-1.5 text-[11px] leading-relaxed text-emerald-900/80">Zip cần có <code>index.html</code> (tối đa 40 MB). Hệ thống tự giải nén vào <code>/live/&lt;slug&gt;/</code> và gắn nút Chạy thử. Chỉ nhận HTML/CSS/JS/ảnh/font — file PHP bị từ chối. Upload lại sẽ ghi đè bản cũ.</p>
+            <p class="mt-1.5 text-[11px] leading-relaxed text-emerald-900/80">Hỗ trợ mọi loại source (tối đa 150 MB, tự bỏ qua <code>node_modules</code> &amp; <code>.git</code>): <strong>PHP, Laravel/MVC</strong> (tự tách <code>public/</code> an toàn), <strong>React/Vue/Vite/Next</strong> (tự nhận <code>dist/</code>, <code>build/</code>, <code>out/</code>), <strong>HTML/CSS/JS</strong> (kể cả tên khác <code>index.html</code>), <strong>Python/Flask</strong> hoặc bất kỳ mã nguồn nào. Tự bung ra <code>/live/&lt;slug&gt;/</code>.</p>
             <?php if (! empty($demo['live_url']) && str_starts_with((string) $demo['live_url'], '/live/')): ?>
               <label class="mt-2 flex items-center gap-2 text-[11px] font-semibold text-red-700"><input type="checkbox" name="remove_live_package" value="1"> Gỡ bản demo live hiện tại (<?= $e((string) $demo['live_url']) ?>)</label>
             <?php endif; ?>

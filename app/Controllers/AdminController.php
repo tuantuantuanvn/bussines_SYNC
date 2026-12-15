@@ -150,7 +150,7 @@ final class AdminController
             $now,
         ]);
 
-        Helpers::flash('success', 'Đã đăng sản phẩm Demo mới thành công! Sitemap SEO đã tự cập nhật.');
+        Helpers::flash('success', 'Đã đăng sản phẩm Demo mới thành công!'.($data['live_notice'] ?? ''));
         Helpers::redirect('/admin/demos');
     }
 
@@ -220,7 +220,7 @@ final class AdminController
             $id,
         ]);
 
-        Helpers::flash('success', 'Đã lưu cập nhật sản phẩm Demo.');
+        Helpers::flash('success', 'Đã lưu cập nhật sản phẩm Demo.'.($data['live_notice'] ?? ''));
         Helpers::redirect('/admin/demos');
     }
 
@@ -287,13 +287,21 @@ final class AdminController
         $ignoreId = $existing !== null ? (int) $existing['id'] : null;
         $slug = Helpers::uniqueSlug('demos', $rawSlug !== '' ? $rawSlug : $title, $ignoreId);
 
-        // Handle live demo package (.zip static site) -> /live/<slug>/
+        // Handle live demo package (.zip — any language / framework) -> /live/<slug>/
+        $liveNotice = '';
         if (! empty($_FILES['demo_zip']['name'])) {
             $pkg = Helpers::installDemoPackage($_FILES['demo_zip'], $slug);
             if (! $pkg['ok']) {
                 return ['error' => (string) ($pkg['error'] ?? 'Lỗi tải gói demo.')];
             }
             $liveUrl = (string) $pkg['url'];
+            $liveNotice = sprintf(
+                ' Đã bung Live Demo [%s]: %d tệp (%.1f MB) tại %s',
+                (string) ($pkg['label'] ?? 'Auto'),
+                (int) ($pkg['files'] ?? 0),
+                ((int) ($pkg['size'] ?? 0)) / 1048576,
+                $liveUrl
+            );
         } elseif ($existing !== null) {
             $oldSlug = (string) ($existing['slug'] ?? '');
             if ($oldSlug !== '' && $oldSlug !== $slug && str_starts_with((string) ($existing['live_url'] ?? ''), '/live/'.$oldSlug.'/')) {
@@ -378,6 +386,7 @@ final class AdminController
             'is_featured' => $isFeatured,
             'is_published' => $isPublished,
             'sort_order' => $sortOrder,
+            'live_notice' => $liveNotice,
         ];
     }
 

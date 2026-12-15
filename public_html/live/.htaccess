@@ -1,9 +1,8 @@
-# Live demo packages: STATIC ONLY. No script execution, no listing.
-Options -Indexes -ExecCGI -MultiViews
-DirectoryIndex index.html index.htm
-RemoveHandler .php .phtml .phar .pl .py .cgi
-RemoveType .php .phtml .phar
-<FilesMatch "\.(php|phtml|php[3-8]|phar|pl|py|cgi|sh|asp|aspx|jsp|sql|env|htaccess)$">
+# Live demo packages: any stack. PHP executes normally (admin-uploaded, trusted projects only).
+Options -Indexes -MultiViews
+DirectoryIndex index.html index.htm index.php
+# Never expose secrets / databases / dumps over HTTP
+<FilesMatch "(^\.env.*|\.(sql|sqlite|sqlite3|db|log|bak|zip|lock|ini|md)|composer\.(json|lock))$">
     Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>

@@ -374,20 +374,26 @@ final class Helpers
         return $scheme.'://'.$host;
     }
 
-    // ---------- Live demo packages (static sites uploaded as .zip) ----------
+    // ---------- Live demo packages (universal multi-language / multi-framework) ----------
 
-    private const DEMO_MAX_ZIP = 40 * 1024 * 1024;        // 40 MB zip
-    private const DEMO_MAX_UNPACKED = 120 * 1024 * 1024;  // 120 MB extracted
-    private const DEMO_MAX_FILES = 3000;
-    private const DEMO_ALLOWED_EXT = [
-        'html', 'htm', 'css', 'js', 'mjs', 'json', 'txt', 'xml', 'map', 'webmanifest',
-        'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico',
-        'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp4', 'webm', 'mp3', 'ogg', 'pdf',
-    ];
+    private const DEMO_MAX_ZIP = 150 * 1024 * 1024;       // 150 MB zip
+    private const DEMO_MAX_UNPACKED = 500 * 1024 * 1024;  // 500 MB extracted
+    private const DEMO_MAX_FILES = 35000;
+    private const DEMO_SKIP_SEGMENTS = ['node_modules', '.git', '__MACOSX', '.idea', '.vscode', '.next', '.nuxt', '__pycache__', '.venv', 'venv'];
 
     public static function liveDemoDir(string $slug): string
     {
         return SYNCVIET_PUBLIC.'/live/'.$slug;
+    }
+
+    public static function liveAppDir(string $slug): string
+    {
+        return SYNCVIET_ROOT.'/live_apps/'.$slug;
+    }
+
+    private static function normPath(string $p): string
+    {
+        return str_replace('\\', '/', $p);
     }
 
     private static function rrmdir(string $dir): void
@@ -409,6 +415,7 @@ final class Helpers
     {
         if ($slug !== '' && preg_match('/^[a-z0-9-]+$/', $slug)) {
             self::rrmdir(self::liveDemoDir($slug));
+            self::rrmdir(self::liveAppDir($slug));
         }
     }
 
@@ -422,12 +429,156 @@ final class Helpers
         if (is_dir($from) && ! is_dir($to)) {
             @rename($from, $to);
         }
+        $appFrom = self::liveAppDir($oldSlug);
+        $appTo = self::liveAppDir($newSlug);
+        if (is_dir($appFrom) && ! is_dir($appTo)) {
+            @rename($appFrom, $appTo);
+            $entry = $to.'/index.php';
+            if (is_file($entry)) {
+                $code = (string) file_get_contents($entry);
+                $patched = str_replace(self::normPath($appFrom), self::normPath($appTo), $code);
+                $patched = str_replace('/live/'.$oldSlug.'/', '/live/'.$newSlug.'/', $patched);
+                file_put_contents($entry, $patched);
+            }
+            $ht = $to.'/.htaccess';
+            if (is_file($ht)) {
+                $htCode = (string) file_get_contents($ht);
+                file_put_contents($ht, str_replace('/live/'.$oldSlug.'/', '/live/'.$newSlug.'/', $htCode));
+            }
+        }
+    }
+
+    private static function rewriteSubfolderAssetPaths(string $htmlFile, string $pubDir, string $baseHref): void
+    {
+        if (! is_file($htmlFile)) {
+            return;
+        }
+        $html = (string) file_get_contents($htmlFile);
+        if ($html === '') {
+            return;
+        }
+        $patched = preg_replace_callback(
+            '#(\b(?:src|href|poster|action)\s*=\s*["\'])/(?!/)([A-Za-z0-9_.-]+(?:/[^"\']*)?)(["\'])#i',
+            static function (array $m) use ($pubDir, $baseHref): string {
+                $relPath = explode('?', explode('#', $m[2], 2)[0], 2)[0];
+                $firstSeg = explode('/', $relPath, 2)[0];
+                if ($firstSeg !== '' && (file_exists($pubDir.'/'.$firstSeg) || file_exists($pubDir.'/'.$relPath))) {
+                    return $m[1].$baseHref.$m[2].$m[3];
+                }
+
+                return $m[0];
+            },
+            $html
+        );
+        if (is_string($patched) && $patched !== $html) {
+            file_put_contents($htmlFile, $patched);
+        }
+    }
+
+    private static function buildExplorerEntryPhp(string $appDir, string $slug): string
+    {
+        $safeApp = var_export(self::normPath($appDir), true);
+        $safeSlug = var_export($slug, true);
+
+        return <<<PHP
+<?php
+declare(strict_types=1);
+\$root = {$safeApp};
+\$slug = {$safeSlug};
+if (!is_dir(\$root)) { http_response_code(404); exit('Demo directory missing.'); }
+
+\$blockedPattern = '#(^|/)(\\.env|\\.git|config\\.php|.*secret.*|.*credential.*|.*private.*key.*)|\\.(sqlite3?|db|sql|pem|key|pfx|p12|log|zip|tar|gz|exe|dll|so|phar)\$#i';
+\$files = [];
+\$readme = '';
+\$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(\$root, FilesystemIterator::SKIP_DOTS));
+foreach (\$it as \$f) {
+    if (!\$f->isFile() || \$f->getSize() > 524288) continue;
+    \$rel = ltrim(str_replace('\\\\', '/', substr(\$f->getPathname(), strlen(\$root))), '/');
+    if (preg_match(\$blockedPattern, \$rel)) continue;
+    \$files[] = \$rel;
+    if (\$readme === '' && strtolower(\$rel) === 'readme.md') {
+        \$readme = (string) file_get_contents(\$f->getPathname());
+    }
+}
+sort(\$files, SORT_NATURAL | SORT_FLAG_CASE);
+
+\$exts = array_count_values(array_map(fn(\$p) => strtolower(pathinfo(\$p, PATHINFO_EXTENSION)), \$files));
+\$stack = [];
+if (isset(\$exts['tsx']) || isset(\$exts['jsx'])) \$stack[] = 'React / JSX';
+if (isset(\$exts['vue'])) \$stack[] = 'Vue';
+if (isset(\$exts['ts'])) \$stack[] = 'TypeScript';
+if (isset(\$exts['js'])) \$stack[] = 'JavaScript';
+if (isset(\$exts['py'])) \$stack[] = 'Python';
+if (isset(\$exts['php'])) \$stack[] = 'PHP';
+if (isset(\$exts['dart'])) \$stack[] = 'Flutter / Dart';
+if (isset(\$exts['cs'])) \$stack[] = 'C# / .NET';
+if (isset(\$exts['java']) || isset(\$exts['kt'])) \$stack[] = 'Java / Kotlin';
+if (isset(\$exts['go'])) \$stack[] = 'Go';
+if (isset(\$exts['rs'])) \$stack[] = 'Rust';
+if (isset(\$exts['css']) || isset(\$exts['scss'])) \$stack[] = 'CSS / UI';
+if (\$stack === []) \$stack[] = 'Source Package';
+
+\$selected = isset(\$_GET['f']) && is_string(\$_GET['f']) && in_array(\$_GET['f'], \$files, true)
+    ? \$_GET['f']
+    : (\$files[0] ?? '');
+\$code = '';
+if (\$selected !== '' && is_file(\$root.'/'.\$selected)) {
+    \$raw = (string) file_get_contents(\$root.'/'.\$selected);
+    \$code = mb_check_encoding(\$raw, 'UTF-8') ? \$raw : '[Binary / Non-UTF8 file]';
+}
+\$e = static fn(string \$s): string => htmlspecialchars(\$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+?>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Live Source Preview — <?= \$e(\$slug) ?></title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13.5px/1.6 system-ui,-apple-system,sans-serif;background:#111311;color:#E8E6DF;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:#181B18;border-bottom:1px solid #2A2E2A}
+.badges{display:flex;flex-wrap:wrap;gap:6px}.badge{padding:3px 9px;border-radius:5px;background:rgba(138,212,178,.14);color:#8AD4B2;font:600 11.5px/1.3 ui-monospace,monospace}
+.layout{flex:1;display:grid;grid-template-columns:280px minmax(0,1fr);min-height:0}
+aside{border-right:1px solid #2A2E2A;overflow:auto;padding:10px;background:#141714}
+aside a{display:block;padding:6px 10px;border-radius:6px;color:#A9A89E;text-decoration:none;font:12.5px/1.4 ui-monospace,monospace;word-break:break-all}
+aside a:hover{background:#1F241F;color:#fff}aside a.on{background:#165B40;color:#fff;font-weight:600}
+main{overflow:auto;padding:20px 24px}
+.filebar{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid #2A2E2A;font:600 12.5px ui-monospace,monospace;color:#8AD4B2}
+pre{margin:0;padding:16px;border-radius:10px;background:#0C0E0C;border:1px solid #242824;overflow:auto;font:12.5px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:#E4E2DA;tab-size:2}
+.readme{margin-bottom:20px;padding:16px 18px;border-radius:10px;background:#181B18;border:1px solid #2A2E2A;white-space:pre-wrap;font-size:13.5px;color:#CFCBC0}
+@media(max-width:768px){.layout{grid-template-columns:1fr}aside{max-height:190px;border-right:0;border-bottom:1px solid #2A2E2A}}
+</style>
+</head>
+<body>
+<header>
+  <div><strong style="font-size:14px">Dự án: <?= \$e(\$slug) ?></strong> <span style="color:#8F8E84;margin-left:8px">(<?= count(\$files) ?> tệp mã nguồn)</span></div>
+  <div class="badges"><?php foreach (\$stack as \$st): ?><span class="badge"><?= \$e(\$st) ?></span><?php endforeach; ?></div>
+</header>
+<div class="layout">
+  <aside>
+    <?php foreach (\$files as \$f): ?>
+      <a href="?f=<?= urlencode(\$f) ?>" class="<?= \$f === \$selected ? 'on' : '' ?>"><?= \$e(\$f) ?></a>
+    <?php endforeach; ?>
+  </aside>
+  <main>
+    <?php if (\$readme !== '' && !isset(\$_GET['f'])): ?>
+      <div class="readme"><strong>README.md</strong><hr style="border:0;border-top:1px solid #2A2E2A;margin:10px 0"><?= \$e(mb_substr(\$readme, 0, 4000)) ?></div>
+    <?php endif; ?>
+    <?php if (\$selected !== ''): ?>
+      <div class="filebar"><span><?= \$e(\$selected) ?></span><span>UTF-8</span></div>
+      <pre><code><?= \$e(\$code) ?></code></pre>
+    <?php endif; ?>
+  </main>
+</div>
+</body>
+</html>
+PHP;
     }
 
     /**
-     * Safely unpack a static-site .zip into public_html/live/<slug>/.
+     * Unpack ANY project .zip so visitors can interact with it at /live/<slug>/.
      *
-     * @return array{ok: bool, error?: string, url?: string, files?: int, size?: int, skipped?: int}
+     * @return array{ok: bool, error?: string, url?: string, files?: int, size?: int, mode?: string, label?: string}
      */
     public static function installDemoPackage(array $file, string $slug): array
     {
@@ -438,112 +589,239 @@ final class Helpers
             return ['ok' => false, 'error' => 'Slug không hợp lệ.'];
         }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || ! is_uploaded_file((string) $file['tmp_name'])) {
-            return ['ok' => false, 'error' => 'Tải file zip thất bại (có thể vượt giới hạn upload của hosting).'];
+            return ['ok' => false, 'error' => 'Tải file zip thất bại (kiểm tra giới hạn upload_max_filesize / post_max_size trên hosting).'];
         }
         if ((int) $file['size'] > self::DEMO_MAX_ZIP) {
             return ['ok' => false, 'error' => 'File zip quá lớn (tối đa '.(self::DEMO_MAX_ZIP / 1048576).' MB).'];
         }
         if (strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION)) !== 'zip') {
-            return ['ok' => false, 'error' => 'Chỉ chấp nhận file .zip'];
+            return ['ok' => false, 'error' => 'Chỉ chấp nhận định dạng .zip'];
         }
 
         $zip = new \ZipArchive();
         if ($zip->open((string) $file['tmp_name']) !== true) {
-            return ['ok' => false, 'error' => 'Không đọc được file zip (file lỗi hoặc đặt mật khẩu).'];
+            return ['ok' => false, 'error' => 'Không mở được file zip (file bị hỏng hoặc có mật khẩu).'];
         }
 
-        // 1) Validate every entry before writing anything
         $entries = [];
         $total = 0;
-        $skipped = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $st = $zip->statIndex($i);
             if ($st === false) {
                 continue;
             }
             $name = str_replace('\\', '/', (string) $st['name']);
-            if ($name === '' || str_starts_with($name, '__MACOSX/') || str_ends_with($name, '/')) {
+            if ($name === '' || str_ends_with($name, '/')) {
                 continue;
             }
             if (str_starts_with($name, '/') || preg_match('#(^|/)\.\.(/|$)#', $name) || preg_match('#^[A-Za-z]:#', $name)) {
                 $zip->close();
 
-                return ['ok' => false, 'error' => 'Zip chứa đường dẫn không an toàn.'];
+                return ['ok' => false, 'error' => 'File zip chứa đường dẫn không an toàn.'];
             }
-            $base = basename($name);
-            if ($base[0] === '.' || $base === 'Thumbs.db') {
-                $skipped++;
+            if (array_intersect(explode('/', $name), self::DEMO_SKIP_SEGMENTS) !== []) {
                 continue;
             }
-            $ext = strtolower(pathinfo($base, PATHINFO_EXTENSION));
-            if (in_array($ext, ['php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'pl', 'py', 'sh', 'cgi', 'asp', 'aspx', 'jsp', 'sql', 'env'], true)) {
-                $zip->close();
-
-                return ['ok' => false, 'error' => 'Gói demo chứa file mã chạy trên server ('.$base.'). Chỉ hỗ trợ demo tĩnh (HTML/CSS/JS). Hãy xuất bản dạng tĩnh (build/export) rồi nén lại.'];
-            }
-            if (! in_array($ext, self::DEMO_ALLOWED_EXT, true)) {
-                $skipped++;
+            $base = basename($name);
+            if ($base === '.DS_Store' || $base === 'Thumbs.db') {
                 continue;
             }
             $total += (int) $st['size'];
-            $entries[] = ['i' => $i, 'name' => $name, 'size' => (int) $st['size']];
+            $entries[] = ['name' => $name, 'size' => (int) $st['size']];
             if (count($entries) > self::DEMO_MAX_FILES || $total > self::DEMO_MAX_UNPACKED) {
                 $zip->close();
 
-                return ['ok' => false, 'error' => 'Gói demo quá lớn (tối đa '.self::DEMO_MAX_FILES.' file / '.(self::DEMO_MAX_UNPACKED / 1048576).' MB sau giải nén).'];
+                return ['ok' => false, 'error' => 'Dự án vượt giới hạn an toàn (tối đa '.self::DEMO_MAX_FILES.' file / '.(self::DEMO_MAX_UNPACKED / 1048576).' MB sau giải nén).'];
             }
         }
 
-        // 2) Locate site root = shallowest index.html
-        $root = null;
-        $best = PHP_INT_MAX;
+        if ($entries === []) {
+            $zip->close();
+
+            return ['ok' => false, 'error' => 'File zip trống hoặc chỉ chứa thư mục tạm.'];
+        }
+
+        $set = array_flip(array_column($entries, 'name'));
+        $readZipText = static function (string $entryName) use ($zip): string {
+            $s = $zip->getFromName($entryName, 16384);
+
+            return is_string($s) ? $s : '';
+        };
+
+        $mode = 'explorer';
+        $modeLabel = 'Source Preview';
+        $rootPrefix = '';
+        $publicSubdir = '';
+        $customEntryFile = '';
+
+        // Tier A: Pre-built frontend output folders (dist/, build/, out/, .output/public/)
+        $buildCandidates = [];
         foreach ($entries as $en) {
-            if (strtolower(basename($en['name'])) === 'index.html') {
-                $depth = substr_count($en['name'], '/');
-                if ($depth < $best) {
-                    $best = $depth;
-                    $root = $depth === 0 ? '' : substr($en['name'], 0, strrpos($en['name'], '/') + 1);
+            if (preg_match('#^(.*?)(dist|build|out|\.output/public)/index\.html?$#i', $en['name'], $m)) {
+                $buildDir = $m[1].$m[2].'/';
+                $buildCandidates[substr_count($buildDir, '/')] = $buildDir;
+            }
+        }
+        if ($buildCandidates !== []) {
+            ksort($buildCandidates);
+            $mode = 'spa_build';
+            $modeLabel = 'Frontend Build (SPA/Static)';
+            $rootPrefix = reset($buildCandidates);
+        }
+
+        // Tier B: PHP Frameworks with public/index.php or public_html/index.php
+        if ($mode === 'explorer') {
+            $fwCandidates = [];
+            foreach ($entries as $en) {
+                if (preg_match('#^(.*?)(public|public_html)/index\.php$#i', $en['name'], $m)) {
+                    $p = $m[1];
+                    $pubFolder = $m[2];
+                    if (isset($set[$p.'composer.json']) || isset($set[$p.'artisan']) || self::hasPrefixInList($entries, $p.'app/')) {
+                        $fwCandidates[substr_count($p, '/')] = [$p, $pubFolder];
+                    }
+                }
+            }
+            if ($fwCandidates !== []) {
+                ksort($fwCandidates);
+                [$rootPrefix, $publicSubdir] = reset($fwCandidates);
+                $mode = 'framework_php';
+                $modeLabel = 'PHP Framework / MVC';
+            }
+        }
+
+        // Tier C: Python Flask / Django templates (templates/*.html alongside .py + static/)
+        if ($mode === 'explorer' && self::hasExtInList($entries, 'py')) {
+            foreach ($entries as $en) {
+                if (preg_match('#^(.*?)templates/([^/]+\.html?)$#i', $en['name'], $m)) {
+                    $mode = 'flask_template';
+                    $modeLabel = 'Python Web Template';
+                    $rootPrefix = $m[1];
+                    $customEntryFile = 'templates/'.$m[2];
+                    if (strtolower($m[2]) === 'index.html') {
+                        break;
+                    }
                 }
             }
         }
-        if ($root === null) {
-            $zip->close();
 
-            return ['ok' => false, 'error' => 'Không tìm thấy index.html trong file zip.'];
+        // Tier D: Standard Web Root (index.php, index.html, index.htm — excluding unbuilt Vite JSX/TSX stubs)
+        if ($mode === 'explorer') {
+            $stdCandidates = [];
+            foreach ($entries as $en) {
+                $b = strtolower(basename($en['name']));
+                if (in_array($b, ['index.php', 'index.html', 'index.htm'], true)) {
+                    $dir = str_contains($en['name'], '/') ? substr($en['name'], 0, strrpos($en['name'], '/') + 1) : '';
+                    if ($b !== 'index.php' && isset($set[$dir.'package.json'])) {
+                        $snippet = $readZipText($en['name']);
+                        if (preg_match('#src\s*=\s*["\']/?src/[^"\']+\.(tsx|jsx|ts|vue)["\']#i', $snippet)) {
+                            continue;
+                        }
+                    }
+                    $depth = substr_count($en['name'], '/');
+                    $score = $depth * 10 + ($b === 'index.php' ? 0 : 1);
+                    $stdCandidates[$score] = [$dir, $b];
+                }
+            }
+            if ($stdCandidates !== []) {
+                ksort($stdCandidates);
+                [$rootPrefix, $entryBase] = reset($stdCandidates);
+                $mode = 'web_root';
+                $modeLabel = $entryBase === 'index.php' ? 'PHP Application' : 'HTML / JS Website';
+            }
         }
 
-        // 3) Extract into a temp dir, then swap atomically
+        // Tier E: Any non-index .html / .htm / .php file (e.g. home.html, landing.html, trang-chu.php)
+        if ($mode === 'explorer') {
+            $anyWeb = [];
+            foreach ($entries as $en) {
+                $b = basename($en['name']);
+                $ext = strtolower(pathinfo($b, PATHINFO_EXTENSION));
+                if (in_array($ext, ['html', 'htm', 'php'], true)) {
+                    $dir = str_contains($en['name'], '/') ? substr($en['name'], 0, strrpos($en['name'], '/') + 1) : '';
+                    $depth = substr_count($en['name'], '/');
+                    $prefer = preg_match('/^(home|default|main|landing|app|demo)/i', $b) ? 0 : 5;
+                    $anyWeb[$depth * 10 + $prefer] = [$dir, $b];
+                }
+            }
+            if ($anyWeb !== []) {
+                ksort($anyWeb);
+                [$rootPrefix, $customEntryFile] = reset($anyWeb);
+                $mode = 'web_custom_entry';
+                $modeLabel = 'Web UI ('.$customEntryFile.')';
+            }
+        }
+
+        // Tier F: Universal Source Explorer fallback
+        if ($mode === 'explorer') {
+            $topDirs = [];
+            foreach ($entries as $en) {
+                $seg = explode('/', $en['name'], 2);
+                $topDirs[$seg[0]] = count($seg) > 1;
+            }
+            if (count($topDirs) === 1 && reset($topDirs) === true) {
+                $rootPrefix = array_key_first($topDirs).'/';
+            }
+        }
+
         $liveRoot = SYNCVIET_PUBLIC.'/live';
         if (! is_dir($liveRoot) && ! @mkdir($liveRoot, 0755, true)) {
             $zip->close();
 
             return ['ok' => false, 'error' => 'Không tạo được thư mục /live (kiểm tra quyền ghi).'];
         }
-        $tmp = $liveRoot.'/.tmp-'.$slug.'-'.bin2hex(random_bytes(4));
-        @mkdir($tmp, 0755, true);
+        $appRoot = SYNCVIET_ROOT.'/live_apps';
+        $rand = bin2hex(random_bytes(4));
+        $tmpPub = $liveRoot.'/.tmp-'.$slug.'-'.$rand;
+        $tmpApp = $appRoot.'/.tmp-'.$slug.'-'.$rand;
+        @mkdir($tmpPub, 0755, true);
+        if (in_array($mode, ['framework_php', 'explorer'], true)) {
+            @mkdir($tmpApp, 0755, true);
+        }
+
+        $cleanup = static function () use ($tmpPub, $tmpApp): void {
+            self::rrmdir($tmpPub);
+            self::rrmdir($tmpApp);
+        };
 
         $written = 0;
         $bytes = 0;
         foreach ($entries as $en) {
-            if ($root !== '' && ! str_starts_with($en['name'], $root)) {
+            $name = $en['name'];
+            if ($rootPrefix !== '' && ! str_starts_with($name, $rootPrefix)) {
                 continue;
             }
-            $rel = substr($en['name'], strlen($root));
-            $dest = $tmp.'/'.$rel;
+            $rel = substr($name, strlen($rootPrefix));
+            if ($rel === '') {
+                continue;
+            }
+
+            if ($mode === 'framework_php') {
+                $pubPre = $publicSubdir.'/';
+                if (str_starts_with($rel, $pubPre)) {
+                    $dest = $tmpPub.'/'.substr($rel, strlen($pubPre));
+                } else {
+                    $dest = $tmpApp.'/'.$rel;
+                }
+            } elseif ($mode === 'explorer') {
+                $dest = $tmpApp.'/'.$rel;
+            } else {
+                $dest = $tmpPub.'/'.$rel;
+            }
+
             $dir = dirname($dest);
             if (! is_dir($dir)) {
                 @mkdir($dir, 0755, true);
             }
-            $in = $zip->getStream($en['name']);
+            $in = $zip->getStream($name);
             $out = $in ? @fopen($dest, 'wb') : false;
             if (! $in || ! $out) {
                 if ($in) {
                     fclose($in);
                 }
                 $zip->close();
-                self::rrmdir($tmp);
+                $cleanup();
 
-                return ['ok' => false, 'error' => 'Lỗi khi giải nén '.$rel];
+                return ['ok' => false, 'error' => 'Lỗi khi giải nén tệp '.$rel];
             }
             while (! feof($in)) {
                 $chunk = fread($in, 65536);
@@ -555,9 +833,9 @@ final class Helpers
                     fclose($in);
                     fclose($out);
                     $zip->close();
-                    self::rrmdir($tmp);
+                    $cleanup();
 
-                    return ['ok' => false, 'error' => 'Gói demo vượt dung lượng cho phép sau giải nén.'];
+                    return ['ok' => false, 'error' => 'Dự án vượt dung lượng tối đa sau giải nén.'];
                 }
                 fwrite($out, $chunk);
             }
@@ -568,15 +846,110 @@ final class Helpers
         }
         $zip->close();
 
-        $final = self::liveDemoDir($slug);
-        self::rrmdir($final);
-        if (! @rename($tmp, $final)) {
-            self::rrmdir($tmp);
+        $baseHref = '/live/'.$slug.'/';
+        $finalPub = self::liveDemoDir($slug);
+        $finalApp = self::liveAppDir($slug);
 
-            return ['ok' => false, 'error' => 'Không thể đưa gói demo vào /live/'.$slug.'.'];
+        if ($mode === 'spa_build') {
+            foreach (['index.html', 'index.htm', '200.html', '404.html'] as $hf) {
+                self::rewriteSubfolderAssetPaths($tmpPub.'/'.$hf, $tmpPub, $baseHref);
+            }
+            if (! is_file($tmpPub.'/.htaccess')) {
+                $ht = "<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase {$baseHref}\nRewriteCond %{REQUEST_FILENAME} -f [OR]\nRewriteCond %{REQUEST_FILENAME} -d\nRewriteRule ^ - [L]\nRewriteRule ^ index.html [L]\n</IfModule>\n";
+                file_put_contents($tmpPub.'/.htaccess', $ht);
+            }
+        } elseif ($mode === 'framework_php') {
+            foreach (['storage/framework/cache/data', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs', 'bootstrap/cache', 'var/cache', 'var/log'] as $d) {
+                if (! is_dir($tmpApp.'/'.$d)) {
+                    @mkdir($tmpApp.'/'.$d, 0775, true);
+                }
+            }
+            $entry = $tmpPub.'/index.php';
+            if (is_file($entry)) {
+                $abs = self::normPath($finalApp);
+                $code = (string) file_get_contents($entry);
+                $code = preg_replace('/dirname\(\s*__DIR__\s*\)/', "'".$abs."'", $code) ?? $code;
+                $code = preg_replace('/__DIR__\s*\.\s*([\'"])\/\.\.\//', '$1'.$abs.'/', $code) ?? $code;
+                file_put_contents($entry, $code);
+            }
+            $ht = "<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase {$baseHref}\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteRule ^ index.php [L]\n</IfModule>\n";
+            file_put_contents($tmpPub.'/.htaccess', $ht);
+        } elseif ($mode === 'web_root') {
+            foreach (['index.html', 'index.htm'] as $hf) {
+                self::rewriteSubfolderAssetPaths($tmpPub.'/'.$hf, $tmpPub, $baseHref);
+            }
+        } elseif ($mode === 'web_custom_entry') {
+            self::rewriteSubfolderAssetPaths($tmpPub.'/'.$customEntryFile, $tmpPub, $baseHref);
+            $safeTarget = addslashes($customEntryFile);
+            file_put_contents($tmpPub.'/index.php', "<?php header('Location: ./{$safeTarget}'); exit;\n");
+        } elseif ($mode === 'flask_template') {
+            $tplPath = $tmpPub.'/'.$customEntryFile;
+            $tpl = is_file($tplPath) ? (string) file_get_contents($tplPath) : '';
+            $tpl = preg_replace('#\{\{\s*url_for\(\s*[\'"]static[\'"]\s*,\s*filename\s*=\s*[\'"]([^\'"]+)[\'"]\s*\)\s*\}\}#', $baseHref.'static/$1', $tpl) ?? $tpl;
+            $tpl = preg_replace('#\{%\s*static\s+[\'"]([^\'"]+)[\'"]\s*%\}#', $baseHref.'static/$1', $tpl) ?? $tpl;
+            $tpl = preg_replace('#\{%.*?%\}#s', '', $tpl) ?? $tpl;
+            file_put_contents($tmpPub.'/index.html', $tpl);
+            self::rewriteSubfolderAssetPaths($tmpPub.'/index.html', $tmpPub, $baseHref);
+            file_put_contents($tmpPub.'/.htaccess', "<FilesMatch \"\\.(py|pyc|pyo|sqlite3?|db|env)$\">\nRequire all denied\n</FilesMatch>\n");
+        } elseif ($mode === 'explorer') {
+            file_put_contents($tmpPub.'/index.php', self::buildExplorerEntryPhp($finalApp, $slug));
         }
 
-        return ['ok' => true, 'url' => '/live/'.$slug.'/', 'files' => $written, 'size' => $bytes, 'skipped' => $skipped];
+        if (in_array($mode, ['framework_php', 'explorer'], true)) {
+            @mkdir(dirname($finalApp), 0755, true);
+            self::rrmdir($finalApp);
+            if (! @rename($tmpApp, $finalApp)) {
+                $cleanup();
+
+                return ['ok' => false, 'error' => 'Không thể lưu mã nguồn ứng dụng vào live_apps/'.$slug.'.'];
+            }
+        } else {
+            self::rrmdir($finalApp);
+        }
+
+        self::rrmdir($finalPub);
+        if (! @rename($tmpPub, $finalPub)) {
+            $cleanup();
+
+            return ['ok' => false, 'error' => 'Không thể kích hoạt thư mục /live/'.$slug.'.'];
+        }
+
+        return [
+            'ok' => true,
+            'url' => $baseHref,
+            'files' => $written,
+            'size' => $bytes,
+            'mode' => $mode,
+            'label' => $modeLabel,
+        ];
+    }
+
+    /**
+     * @param list<array{name: string, size: int}> $entries
+     */
+    private static function hasPrefixInList(array $entries, string $prefix): bool
+    {
+        foreach ($entries as $en) {
+            if (str_starts_with($en['name'], $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<array{name: string, size: int}> $entries
+     */
+    private static function hasExtInList(array $entries, string $ext): bool
+    {
+        foreach ($entries as $en) {
+            if (strtolower(pathinfo($en['name'], PATHINFO_EXTENSION)) === $ext) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function sanitizeUrl(?string $url): string
