@@ -198,7 +198,7 @@ $steps = [
     <div class="fix-cta">
       <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi trang cần sửa <span class="arrow">→</span></button>
       <?php if ($zaloObf !== ''): ?>
-        <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Nhắn Zalo ↗</button>
+        <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 19) ?><span>Nhắn Zalo ↗</span></button>
       <?php endif; ?>
     </div>
   </div>
@@ -469,16 +469,16 @@ $steps = [
 
         <ul class="ctl">
           <?php if ($hotlineObf !== ''): ?>
-            <li><span>Điện thoại trực tiếp</span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" style="font-weight:600;color:var(--accent)"><?= $e($hotlineMask) ?> (Bấm xem số)</button></li>
+            <li><span class="ch-lbl"><?= Helpers::brandIcon('phone', 20) ?><span>Điện thoại trực tiếp</span></span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" style="font-weight:600;color:var(--accent)"><span class="tel-lbl">Bấm để hiện số &amp; gọi</span></button></li>
           <?php endif; ?>
           <?php if ($zaloObf !== ''): ?>
-            <li><span>Zalo kỹ thuật 1–1</span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" style="font-weight:600;color:var(--accent)">Nhắn Zalo trực tiếp ↗</button></li>
+            <li><span class="ch-lbl"><?= Helpers::brandIcon('zalo', 20) ?><span>Zalo kỹ thuật 1–1</span></span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" style="font-weight:600;color:#0068FF">Nhắn Zalo trực tiếp ↗</button></li>
           <?php endif; ?>
           <?php if ($telegram !== ''): ?>
-            <li><span>Telegram</span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer">@<?= $e($telegram) ?> ↗</a></li>
+            <li><span class="ch-lbl"><?= Helpers::brandIcon('telegram', 20) ?><span>Telegram</span></span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer">@<?= $e($telegram) ?> ↗</a></li>
           <?php endif; ?>
           <?php if ($email !== ''): ?>
-            <li><span>Thư điện tử</span><a href="mailto:<?= $e($email) ?>"><?= $e($email) ?></a></li>
+            <li><span class="ch-lbl"><?= Helpers::brandIcon('email', 20) ?><span>Thư điện tử</span></span><a href="mailto:<?= $e($email) ?>"><?= $e($email) ?></a></li>
           <?php endif; ?>
         </ul>
 

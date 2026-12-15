@@ -134,7 +134,7 @@ $previewDomain = $domainBySlug[$slug]
             <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Mở bản chạy thử (Máy tính &amp; Điện thoại) <span class="arrow">↗</span></a>
           <?php endif; ?>
           <?php if ($zaloObf !== ''): ?>
-            <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-ghost btn-block">Trao đổi mẫu này qua Zalo ↗</button>
+            <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-ghost btn-block"><?= Helpers::brandIcon('zalo', 19) ?><span>Trao đổi mẫu này qua Zalo ↗</span></button>
           <?php endif; ?>
         </div>
       </div>

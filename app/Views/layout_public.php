@@ -57,7 +57,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=10">
+  <link rel="stylesheet" href="/assets/site.css?v=11">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -96,7 +96,7 @@ $nav = $activeNav ?? '';
         <span><?= $e($settings['working_hours'] ?? '08:00 – 22:00 (T2 – CN)') ?></span>
         <?php if ($zaloObf !== ''): ?>
           <span class="topbar-sep">|</span>
-          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="mono" style="color:inherit">Zalo tư vấn 1–1 ↗</button>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="ch-lbl" style="color:var(--on-ink);font-weight:600"><?= Helpers::brandIcon('zalo', 16) ?><span>Zalo tư vấn 1–1 ↗</span></button>
         <?php endif; ?>
       </div>
     </div>
@@ -128,7 +128,7 @@ $nav = $activeNav ?? '';
 
       <div class="hdr-cta">
         <?php if ($hotlineObf !== ''): ?>
-          <button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" class="hdr-tel" title="Bấm để xem số điện thoại"><?= $e($hotlineMask) ?></button>
+          <button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" class="hdr-tel" title="Bấm để gọi tư vấn trực tiếp"><?= Helpers::brandIcon('phone', 18) ?><span class="tel-lbl">Gọi tư vấn</span></button>
         <?php endif; ?>
         <a href="/#bao-gia" class="btn btn-primary btn-sm">Nhận báo giá <span class="arrow">→</span></a>
         <button type="button" id="mobileMenuBtn" class="burger" aria-label="Mở trình đơn" aria-expanded="false" aria-controls="mobileMenu">
@@ -168,7 +168,7 @@ $nav = $activeNav ?? '';
       <div class="ftr-actions">
         <a href="/#bao-gia" class="btn btn-light">Nhận báo giá <span class="arrow">→</span></a>
         <?php if ($zaloObf !== ''): ?>
-          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Nhắn qua Zalo ↗</button>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 19) ?><span>Nhắn qua Zalo ↗</span></button>
         <?php endif; ?>
       </div>
 
@@ -210,16 +210,16 @@ $nav = $activeNav ?? '';
           <h4>Kênh làm việc 1–1</h4>
           <ul>
             <?php if ($hotlineObf !== ''): ?>
-              <li class="row"><span>Điện thoại</span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" title="Bấm để xem số"><b><?= $e($hotlineMask) ?></b></button></li>
+              <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('phone', 18) ?><span>Điện thoại</span></span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" title="Bấm để gọi trực tiếp"><b class="tel-lbl">Bấm để gọi</b></button></li>
             <?php endif; ?>
             <?php if ($zaloObf !== ''): ?>
-              <li class="row"><span>Zalo kỹ thuật</span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>"><b>Nhắn Zalo 1–1 ↗</b></button></li>
+              <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('zalo', 18) ?><span>Zalo kỹ thuật</span></span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>"><b>Nhắn Zalo 1–1 ↗</b></button></li>
             <?php endif; ?>
             <?php if ($telegram !== ''): ?>
-              <li class="row"><span>Telegram</span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer"><b>@<?= $e($telegram) ?> ↗</b></a></li>
+              <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('telegram', 18) ?><span>Telegram</span></span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer"><b>@<?= $e($telegram) ?> ↗</b></a></li>
             <?php endif; ?>
             <?php if ($email !== ''): ?>
-              <li class="row"><span>Thư điện tử</span><a href="mailto:<?= $e($email) ?>"><b><?= $e($email) ?></b></a></li>
+              <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('email', 18) ?><span>Thư điện tử</span></span><a href="mailto:<?= $e($email) ?>"><b><?= $e($email) ?></b></a></li>
             <?php endif; ?>
           </ul>
         </div>
@@ -237,7 +237,7 @@ $nav = $activeNav ?? '';
   </footer>
 
   <?php if ($zaloObf !== ''): ?>
-    <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="zalo-pill">Zalo tư vấn 1–1</button>
+    <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="zalo-pill"><?= Helpers::brandIcon('zalo', 22) ?><span>Zalo tư vấn 1–1</span></button>
   <?php endif; ?>
 
   <script>
@@ -406,8 +406,8 @@ $nav = $activeNav ?? '';
           } else {
             tBtn.dataset.revealed = '1';
             var formatted = formatPhone(td);
-            var bold = tBtn.querySelector('b');
-            if (bold) bold.textContent = formatted;
+            var lbl = tBtn.querySelector('.tel-lbl') || tBtn.querySelector('b');
+            if (lbl) lbl.textContent = formatted;
             else tBtn.textContent = formatted;
             tBtn.title = 'Bấm lần nữa để gọi ' + formatted;
           }
