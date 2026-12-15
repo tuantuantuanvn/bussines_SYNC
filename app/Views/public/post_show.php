@@ -46,7 +46,7 @@ $assetImg = static function (string $url): string {
 
     <div class="cta-band">
       <div>
-        <h2>Cần xây dựng website nhanh, chỉn chu cho doanh nghiệp?</h2>
+        <h2>Cần xây dựng trang web nhanh, chỉn chu cho doanh nghiệp?</h2>
         <p>Tham khảo kho giao diện mẫu hoặc trao đổi 1–1 trực tiếp cùng kỹ sư SyncViet.</p>
       </div>
       <div class="row">

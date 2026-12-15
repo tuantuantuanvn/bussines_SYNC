@@ -17,8 +17,8 @@ $assetImg = static function (string $url): string {
 <section class="page-head">
   <div class="wrap">
     <span class="eyebrow">Góc chuyên môn</span>
-    <h1 class="h1">Kinh nghiệm thiết kế web, SEO &amp; <em>tối ưu chuyển đổi.</em></h1>
-    <p class="lead">Chia sẻ thực tế về kiến trúc website tốc độ cao, checklist SEO kỹ thuật và cách xây dựng trang đích thuyết phục khách hàng doanh nghiệp.</p>
+    <h1 class="h1">Kinh nghiệm thiết kế trang web, tìm kiếm &amp; <em>tối ưu chuyển đổi.</em></h1>
+    <p class="lead">Chia sẻ thực tế về kiến trúc trang web tốc độ cao, danh mục tối ưu tìm kiếm Google và cách xây dựng trang đích thuyết phục khách hàng doanh nghiệp.</p>
   </div>
 </section>
 

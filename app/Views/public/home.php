@@ -41,18 +41,18 @@ if ($heroSub === '' || str_starts_with($heroSub, 'Giao diện hiện đại, t�
 }
 
 $domainBySlug = [
-    'aura-commerce-web-ban-hang-thoi-trang' => 'aura-atelier.vn',
-    'nexahub-cho-san-pham-so-cong-cu-ai' => 'nexahub.cloud',
-    'lumina-dental-landing-page-nha-khoa-spa' => 'luminadental.vn',
-    'vesta-arch-website-kien-truc-noi-that' => 'vesta-arch.vn',
-    'skyline-realty-website-bat-dong-san' => 'skylinerealty.vn',
-    'bookflow-pro-he-thong-dat-lich-quan-ly' => 'app.bookflow.vn',
+    'aura-commerce-web-ban-hang-thoi-trang' => 'thoitrang-mau.vn',
+    'nexahub-cho-san-pham-so-cong-cu-ai' => 'sanphamso-mau.vn',
+    'lumina-dental-landing-page-nha-khoa-spa' => 'nhakhoa-mau.vn',
+    'vesta-arch-website-kien-truc-noi-that' => 'kientruc-mau.vn',
+    'skyline-realty-website-bat-dong-san' => 'batdongsan-mau.vn',
+    'bookflow-pro-he-thong-dat-lich-quan-ly' => 'datlich-mau.vn',
 ];
 $domainByCategory = [
-    'ecommerce' => 'aura-atelier.vn',
-    'saas' => 'nexahub.cloud',
-    'landing' => 'luminadental.vn',
-    'corporate' => 'vesta-arch.vn',
+    'ecommerce' => 'thoitrang-mau.vn',
+    'saas' => 'sanphamso-mau.vn',
+    'landing' => 'nhakhoa-mau.vn',
+    'corporate' => 'kientruc-mau.vn',
 ];
 
 $resolveDemoDomain = static function (string $slug, string $liveUrl) use ($domainBySlug): string {
@@ -70,16 +70,16 @@ $resolveDemoDomain = static function (string $slug, string $liveUrl) use ($domai
 };
 
 $fallbackStage = [
-    ['tab' => 'Bán hàng', 'short_title' => 'Aura Commerce', 'cat_label' => 'Web Bán Hàng', 'price' => 'Liên hệ báo giá', 'domain' => 'aura-atelier.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Aura Commerce — Thời trang & Bán lẻ', 'meta' => 'Bàn giao 7 – 10 ngày', 'badge' => '99/100 Mobile', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
-    ['tab' => 'Hệ thống / SaaS', 'short_title' => 'NexaHub AI', 'cat_label' => 'Hệ Thống / SaaS', 'price' => 'Liên hệ báo giá', 'domain' => 'nexahub.cloud', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'NexaHub — Nền tảng Sản phẩm số & AI', 'meta' => 'Bàn giao 14 – 21 ngày', 'badge' => 'Laravel / API', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
-    ['tab' => 'Landing Page', 'short_title' => 'Lumina Dental', 'cat_label' => 'Landing Page', 'price' => 'Liên hệ báo giá', 'domain' => 'luminadental.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Lumina Dental — Nha khoa & Phòng khám', 'meta' => 'Bàn giao 2 – 3 ngày', 'badge' => 'Chuyển đổi Ads', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
-    ['tab' => 'Doanh nghiệp', 'short_title' => 'Vesta Arch', 'cat_label' => 'Web Doanh Nghiệp', 'price' => 'Liên hệ báo giá', 'domain' => 'vesta-arch.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Vesta Arch — Kiến trúc & Nội thất', 'meta' => 'Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn SEO Schema', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
+    ['tab' => 'Bán hàng', 'short_title' => 'Mẫu Thời trang & Bán lẻ', 'cat_label' => 'Trang bán hàng', 'price' => 'Liên hệ báo giá', 'domain' => 'thoitrang-mau.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Trang bán hàng Thời trang & Bán lẻ', 'meta' => 'Bàn giao 7 – 10 ngày', 'badge' => 'Tối ưu di động', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
+    ['tab' => 'Hệ thống quản lý', 'short_title' => 'Chợ Sản phẩm số', 'cat_label' => 'Hệ thống quản lý', 'price' => 'Liên hệ báo giá', 'domain' => 'sanphamso-mau.vn', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Nền tảng Sản phẩm số & Dịch vụ trực tuyến', 'meta' => 'Bàn giao 14 – 21 ngày', 'badge' => 'Đa phân quyền', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
+    ['tab' => 'Trang đích', 'short_title' => 'Nha khoa & Phòng khám', 'cat_label' => 'Trang đích quảng cáo', 'price' => 'Liên hệ báo giá', 'domain' => 'nhakhoa-mau.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Trang đích Nha khoa & Phòng khám', 'meta' => 'Bàn giao 2 – 3 ngày', 'badge' => 'Tối ưu chuyển đổi', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
+    ['tab' => 'Doanh nghiệp', 'short_title' => 'Kiến trúc & Nội thất', 'cat_label' => 'Trang doanh nghiệp', 'price' => 'Liên hệ báo giá', 'domain' => 'kientruc-mau.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Trang doanh nghiệp Kiến trúc & Nội thất', 'meta' => 'Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn tìm kiếm', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
 ];
 
 $stageItems = [];
 if ($demos !== []) {
-    $tabLabels = ['ecommerce' => 'Bán hàng', 'saas' => 'Hệ thống / SaaS', 'landing' => 'Landing Page', 'corporate' => 'Doanh nghiệp'];
-    $badges = ['ecommerce' => 'VietQR · Mobile', 'saas' => 'Laravel · Multi-role', 'landing' => 'Tối ưu chạy Ads', 'corporate' => 'Chuẩn SEO Google'];
+    $tabLabels = ['ecommerce' => 'Bán hàng', 'saas' => 'Hệ thống', 'landing' => 'Trang đích', 'corporate' => 'Doanh nghiệp'];
+    $badges = ['ecommerce' => 'Tối ưu di động', 'saas' => 'Đa phân quyền', 'landing' => 'Tối ưu quảng cáo', 'corporate' => 'Chuẩn tìm kiếm'];
     $usedTabs = [];
     foreach (array_slice($demos, 0, 4) as $idx => $d) {
         $cat = (string) ($d['category'] ?? 'corporate');
@@ -107,7 +107,7 @@ if ($demos !== []) {
             'live_url' => $media['live_url'],
             'title' => (string) $d['title'],
             'meta' => $metaParts !== [] ? implode(' · ', $metaParts) : 'Báo giá theo hạng mục',
-            'badge' => $badges[$cat] ?? 'Responsive',
+            'badge' => $badges[$cat] ?? 'Đa màn hình',
             'slug' => $slug,
         ];
     }
@@ -117,9 +117,9 @@ if ($stageItems === []) {
 }
 
 $steps = [
-    ['out' => 'Báo giá cố định', 'title' => 'Chốt mẫu & yêu cầu', 'desc' => 'Chọn mẫu hoặc gửi ý tưởng, thống nhất rõ tính năng và chi phí trọn gói.'],
-    ['out' => 'Link chạy thử', 'title' => 'Thiết kế & lập trình', 'desc' => 'Hoàn thiện giao diện PC/Mobile và gửi link chạy thật để bạn trực tiếp kiểm tra.'],
-    ['out' => 'SSL · Chuẩn SEO', 'title' => 'Cấu hình tên miền', 'desc' => 'Đấu nối tên miền chính chủ, chứng chỉ HTTPS, tốc độ tải và Google SEO.'],
+    ['out' => 'Báo giá rõ ràng', 'title' => 'Chốt mẫu & yêu cầu', 'desc' => 'Chọn mẫu hoặc gửi ý tưởng, thống nhất rõ tính năng và phương án thực hiện.'],
+    ['out' => 'Đường dẫn chạy thử', 'title' => 'Thiết kế & lập trình', 'desc' => 'Hoàn thiện giao diện máy tính, điện thoại và gửi bản chạy thật để bạn kiểm tra.'],
+    ['out' => 'Bảo mật & tìm kiếm', 'title' => 'Cấu hình tên miền', 'desc' => 'Đấu nối tên miền chính chủ, chứng chỉ bảo mật, tốc độ tải và cấu trúc tìm kiếm.'],
     ['out' => '100% mã nguồn', 'title' => 'Bàn giao & bảo hành', 'desc' => 'Hướng dẫn quản trị 1–1, giao toàn bộ tài khoản gốc và bảo hành 12 tháng.'],
 ];
 ?>
@@ -128,17 +128,17 @@ $steps = [
 <section id="heroSection" class="hero-clean">
   <div class="wrap hero-clean-grid">
     <div class="hero-clean-copy">
-      <p class="hero-kicker">Thiết kế mới &middot; Sửa lỗi &amp; nâng cấp web có sẵn</p>
+      <p class="hero-kicker">Thiết kế mới &middot; Sửa lỗi &amp; nâng cấp trang có sẵn</p>
 
       <h1 class="hero-clean-title">
         <?php if ($customHero): ?>
-          <?= $e($heroTitle) ?>
+          <?= $e(Helpers::vietnamizePublicText($heroTitle)) ?>
         <?php else: ?>
-          Thiết kế website chuẩn SEO, tải nhanh &amp; bàn giao trọn gói.
+          Thiết kế trang web tối ưu tìm kiếm, tải nhanh &amp; bàn giao trọn gói.
         <?php endif; ?>
       </h1>
 
-      <p class="hero-clean-desc"><?= $e($heroSub) ?></p>
+      <p class="hero-clean-desc"><?= $e(Helpers::vietnamizePublicText($heroSub)) ?></p>
 
       <div class="hero-actions">
         <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
@@ -188,15 +188,15 @@ $steps = [
   <div class="wrap fix-in">
     <div class="fix-copy">
       <span class="fix-tag">Hỗ trợ dự án &amp; mã nguồn có sẵn</span>
-      <h2>Đã có sẵn template hoặc website? Nhận fix lỗi, sửa giao diện &amp; nâng cấp tính năng.</h2>
+      <h2>Đã có sẵn mẫu giao diện hoặc hệ thống? Nhận sửa lỗi, làm mới giao diện &amp; nâng cấp tính năng.</h2>
       <div class="fix-pills">
-        <span>Fix lỗi code · database · thanh toán · deploy</span>
-        <span>Chỉnh sửa &amp; làm đẹp lại giao diện (UI/UX)</span>
-        <span>Ghép API · tối ưu tốc độ mọi nền tảng</span>
+        <span>Sửa lỗi mã nguồn · dữ liệu · thanh toán · máy chủ</span>
+        <span>Chỉnh sửa &amp; làm đẹp lại giao diện hiển thị</span>
+        <span>Kết nối dịch vụ ngoài · tối ưu tốc độ tải trang</span>
       </div>
     </div>
     <div class="fix-cta">
-      <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi web cần sửa <span class="arrow">→</span></button>
+      <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi trang cần sửa <span class="arrow">→</span></button>
       <?php if ($zaloObf !== ''): ?>
         <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Nhắn Zalo ↗</button>
       <?php endif; ?>
@@ -328,7 +328,7 @@ $steps = [
     <div class="sec-head reveal">
       <div>
         <span class="eyebrow">03 — Chọn cấu hình nhanh</span>
-        <h2 class="h2">Chọn loại website &amp; <em>tính năng cần tích hợp.</em></h2>
+        <h2 class="h2">Chọn loại trang web &amp; <em>tính năng cần tích hợp.</em></h2>
       </div>
       <p class="lead">Tích chọn các hạng mục bên dưới để nhận báo giá chi tiết trong 15 phút.</p>
     </div>
@@ -336,38 +336,38 @@ $steps = [
     <div class="calc reveal">
       <div>
         <div class="calc-block">
-          <p class="calc-label">Bước 01 — Chọn loại hình website</p>
+          <p class="calc-label">Bước 01 — Chọn loại hình trang web</p>
           <div class="calc-types" id="calcTypeGroup">
-            <button type="button" data-type="Landing Page Chạy Ads" data-days="3" data-scale="Landing Page chạy quảng cáo" class="calc-type">
+            <button type="button" data-type="Trang đích chạy quảng cáo" data-days="3" data-scale="Trang đích chạy quảng cáo" class="calc-type">
               <div class="calc-type-top">
-                <span class="calc-type-name">Landing Page</span>
+                <span class="calc-type-name">Trang đích quảng cáo</span>
                 <span class="calc-type-price">~3 ngày</span>
               </div>
-              <small>Chuyên chạy quảng cáo chuyển đổi</small>
+              <small>Chuyên chạy quảng cáo thu hút khách hàng</small>
             </button>
 
-            <button type="button" data-type="Website Doanh Nghiệp" data-days="6" data-scale="Website Doanh nghiệp / Dịch vụ" class="calc-type is-selected">
+            <button type="button" data-type="Trang web Doanh nghiệp" data-days="6" data-scale="Trang doanh nghiệp / Dịch vụ" class="calc-type is-selected">
               <div class="calc-type-top">
-                <span class="calc-type-name">Web Doanh Nghiệp</span>
+                <span class="calc-type-name">Trang doanh nghiệp</span>
                 <span class="calc-type-price">~6 ngày</span>
               </div>
-              <small>Hồ sơ năng lực, dịch vụ, dự án, Blog SEO</small>
+              <small>Hồ sơ năng lực, dịch vụ, dự án, tin tức</small>
             </button>
 
-            <button type="button" data-type="Website Bán Hàng Pro" data-days="9" data-scale="Website Bán hàng / Thương mại" class="calc-type">
+            <button type="button" data-type="Trang web Bán hàng" data-days="9" data-scale="Trang bán hàng / Thương mại" class="calc-type">
               <div class="calc-type-top">
-                <span class="calc-type-name">Web Bán Hàng Pro</span>
+                <span class="calc-type-name">Trang bán hàng</span>
                 <span class="calc-type-price">~9 ngày</span>
               </div>
-              <small>Danh mục, biến thể, giỏ hàng, quản lý đơn</small>
+              <small>Danh mục, phân loại, giỏ hàng, quản lý đơn</small>
             </button>
 
-            <button type="button" data-type="Hệ thống Web / SaaS Tùy biến" data-days="18" data-scale="Hệ thống Web / SaaS tùy biến" class="calc-type">
+            <button type="button" data-type="Hệ thống quản lý tùy biến" data-days="18" data-scale="Hệ thống quản lý lập trình riêng" class="calc-type">
               <div class="calc-type-top">
-                <span class="calc-type-name">Hệ Thống Tùy Biến</span>
+                <span class="calc-type-name">Hệ thống tùy biến</span>
                 <span class="calc-type-price">~18 ngày</span>
               </div>
-              <small>Đặt lịch, SaaS, sàn sản phẩm số, CRM</small>
+              <small>Đặt lịch, cổng thành viên, sản phẩm số, quản lý</small>
             </button>
           </div>
         </div>
@@ -386,7 +386,7 @@ $steps = [
 
             <label class="calc-addon">
               <span class="calc-addon-left">
-                <input type="checkbox" data-addon="Cổng thanh toán VietQR tự động" data-free="0" data-days="1" class="calc-addon-cb">
+                <input type="checkbox" data-addon="Quét mã thanh toán VietQR tự động" data-free="0" data-days="1" class="calc-addon-cb">
                 <span class="check-ui" aria-hidden="true"></span>
                 <span>Tích hợp quét mã chuyển khoản VietQR xác nhận tự động</span>
               </span>
@@ -404,18 +404,18 @@ $steps = [
 
             <label class="calc-addon">
               <span class="calc-addon-left">
-                <input type="checkbox" data-addon="Gói nhập liệu 20 sản phẩm/bài chuẩn SEO" data-free="0" data-days="2" class="calc-addon-cb">
+                <input type="checkbox" data-addon="Nhập liệu 20 sản phẩm / bài viết ban đầu" data-free="0" data-days="2" class="calc-addon-cb">
                 <span class="check-ui" aria-hidden="true"></span>
-                <span>Biên tập &amp; đăng sẵn 20 sản phẩm / bài viết chuẩn SEO ban đầu</span>
+                <span>Biên tập &amp; đăng sẵn 20 sản phẩm / bài viết tối ưu tìm kiếm</span>
               </span>
               <em>Tùy chọn</em>
             </label>
 
             <label class="calc-addon">
               <span class="calc-addon-left">
-                <input type="checkbox" data-addon="Thiết kế bộ Banner & Ảnh nhận diện riêng" data-free="0" data-days="1" class="calc-addon-cb">
+                <input type="checkbox" data-addon="Thiết kế bộ ảnh bìa & đồng bộ nhận diện" data-free="0" data-days="1" class="calc-addon-cb">
                 <span class="check-ui" aria-hidden="true"></span>
-                <span>Thiết kế bộ Banner chủ đạo &amp; đồng bộ màu sắc thương hiệu</span>
+                <span>Thiết kế bộ ảnh bìa chủ đạo &amp; đồng bộ màu sắc thương hiệu</span>
               </span>
               <em>Tùy chọn</em>
             </label>
@@ -446,11 +446,11 @@ $steps = [
         </div>
 
         <ul id="calcSummaryList" class="sum-list">
-          <li><span>Website Doanh Nghiệp</span><span>Đã chọn</span></li>
+          <li><span>Trang web Doanh nghiệp</span><span>Đã chọn</span></li>
           <li class="is-free"><span>Thông báo Telegram &amp; Zalo</span><span>Tặng kèm</span></li>
         </ul>
 
-        <p class="calc-note">Bao gồm giao diện PC + Mobile, quản trị tiếng Việt, SSL, Cloudflare và bảo hành 12 tháng.</p>
+        <p class="calc-note">Bao gồm giao diện máy tính + điện thoại, trang quản trị tiếng Việt, chứng chỉ bảo mật và bảo hành 12 tháng.</p>
 
         <button type="button" id="applyCalcQuoteBtn" class="btn btn-primary btn-block">Gửi cấu hình này nhận báo giá <span class="arrow">→</span></button>
       </div>
@@ -458,18 +458,18 @@ $steps = [
   </div>
 </section>
 
-<!-- 4. CONSULTATION DESK / ĐẶT THIẾT KẾ & SỬA WEB -->
+<!-- 4. CONSULTATION DESK / ĐẶT THIẾT KẾ & SỬA TRANG WEB -->
 <section id="bao-gia" class="sec">
   <div class="wrap">
     <div class="contact">
       <div class="reveal">
         <span class="eyebrow">04 — Liên hệ triển khai</span>
-        <h2 class="h2">Đặt làm web mới hoặc <em>gửi web cần sửa.</em></h2>
+        <h2 class="h2">Đặt làm trang mới hoặc <em>gửi trang cần sửa.</em></h2>
         <p class="lead">Kỹ sư SyncViet phản hồi trực tiếp trong 15 phút với phương án và báo giá cụ thể.</p>
 
         <ul class="ctl">
           <?php if ($hotlineObf !== ''): ?>
-            <li><span>Hotline trực tiếp</span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" style="font-weight:600;color:var(--accent)"><?= $e($hotlineMask) ?> (Bấm xem số)</button></li>
+            <li><span>Điện thoại trực tiếp</span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" style="font-weight:600;color:var(--accent)"><?= $e($hotlineMask) ?> (Bấm xem số)</button></li>
           <?php endif; ?>
           <?php if ($zaloObf !== ''): ?>
             <li><span>Zalo kỹ thuật 1–1</span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" style="font-weight:600;color:var(--accent)">Nhắn Zalo trực tiếp ↗</button></li>
@@ -478,23 +478,23 @@ $steps = [
             <li><span>Telegram</span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer">@<?= $e($telegram) ?> ↗</a></li>
           <?php endif; ?>
           <?php if ($email !== ''): ?>
-            <li><span>Email</span><a href="mailto:<?= $e($email) ?>"><?= $e($email) ?></a></li>
+            <li><span>Thư điện tử</span><a href="mailto:<?= $e($email) ?>"><?= $e($email) ?></a></li>
           <?php endif; ?>
         </ul>
 
         <div class="faq">
           <h3>Câu hỏi nhanh</h3>
           <details open>
-            <summary>Tôi có sẵn source / template muốn sửa lỗi hoặc chỉnh lại giao diện?</summary>
-            <p>SyncViet nhận sửa lỗi, làm mới UI/UX, tối ưu tốc độ và thêm tính năng cho cả source có sẵn (PHP, Laravel, React/Next, Astro, WordPress, HTML...).</p>
+            <summary>Tôi có sẵn mã nguồn hoặc mẫu giao diện muốn sửa lỗi, chỉnh sửa lại được không?</summary>
+            <p>SyncViet nhận khắc phục lỗi kỹ thuật, làm mới giao diện, tối ưu tốc độ tải và bổ sung tính năng cho mọi hệ thống trang web đang có sẵn.</p>
           </details>
           <details>
             <summary>Sau bàn giao tôi tự sửa nội dung, giá bán được không?</summary>
-            <p>Có sẵn trang quản trị tiếng Việt trực quan để bạn tự đăng sản phẩm, đổi ảnh, sửa giá dễ dàng kèm hướng dẫn 1–1.</p>
+            <p>Có sẵn trang quản trị tiếng Việt trực quan để bạn tự đăng sản phẩm, đổi ảnh, sửa nội dung dễ dàng kèm hướng dẫn 1–1.</p>
           </details>
           <details>
             <summary>Có tốn phí thuê bao hàng tháng cho SyncViet không?</summary>
-            <p>Không. Chi phí làm web là trọn gói 1 lần, bàn giao 100% mã nguồn chính chủ.</p>
+            <p>Không. Chi phí triển khai là trọn gói 1 lần, bàn giao 100% mã nguồn chính chủ.</p>
           </details>
         </div>
       </div>
@@ -523,24 +523,24 @@ $steps = [
           <div class="field-row">
             <div class="field">
               <label for="service_interest">Hạng mục cần làm</label>
-              <input id="service_interest" name="service_interest" type="text" maxlength="180" value="<?= $e($preselectedPackage !== '' ? $preselectedPackage : $preselectedDemo) ?>" placeholder="VD: Làm theo mẫu / Sửa web có sẵn" class="input">
+              <input id="service_interest" name="service_interest" type="text" maxlength="180" value="<?= $e($preselectedPackage !== '' ? $preselectedPackage : $preselectedDemo) ?>" placeholder="VD: Làm theo mẫu / Sửa trang có sẵn" class="input">
             </div>
             <div class="field">
               <label for="budget">Loại hình dự án</label>
               <select id="budget" name="budget" class="input">
                 <option value="">Chọn loại hình cần tư vấn</option>
-                <option value="Fix lỗi / Sửa giao diện web có sẵn">Fix lỗi / Sửa giao diện web có sẵn</option>
-                <option value="Landing Page chạy quảng cáo">Landing Page chạy quảng cáo</option>
-                <option value="Website Doanh nghiệp / Dịch vụ">Website Doanh nghiệp / Dịch vụ</option>
-                <option value="Website Bán hàng / Thương mại">Website Bán hàng / Thương mại</option>
-                <option value="Hệ thống Web / SaaS tùy biến">Hệ thống Web / SaaS tùy biến</option>
+                <option value="Sửa lỗi / Làm mới giao diện trang có sẵn">Sửa lỗi / Làm mới giao diện trang có sẵn</option>
+                <option value="Trang đích chạy quảng cáo">Trang đích chạy quảng cáo</option>
+                <option value="Trang doanh nghiệp / Dịch vụ">Trang doanh nghiệp / Dịch vụ</option>
+                <option value="Trang bán hàng / Thương mại">Trang bán hàng / Thương mại</option>
+                <option value="Hệ thống quản lý lập trình riêng">Hệ thống quản lý lập trình riêng</option>
               </select>
             </div>
           </div>
 
           <div class="field">
-            <label for="message">Ghi chú ngắn (hoặc dán link web cần sửa)</label>
-            <textarea id="message" name="message" rows="3" maxlength="2000" placeholder="Ngành nghề, mẫu bạn thích, hoặc link website / lỗi đang cần xử lý..." class="input"></textarea>
+            <label for="message">Ghi chú ngắn (hoặc dán đường dẫn trang cần sửa)</label>
+            <textarea id="message" name="message" rows="3" maxlength="2000" placeholder="Ngành nghề, mẫu bạn thích, hoặc đường dẫn trang web / lỗi đang cần xử lý..." class="input"></textarea>
           </div>
 
           <button type="submit" class="btn btn-primary btn-block">Gửi yêu cầu ngay <span class="arrow">→</span></button>
@@ -578,7 +578,7 @@ $steps = [
   </div>
 </section>
 
-<!-- 6. VISUAL TECHNICAL STANDARDS (TRIMMED & CRISP) -->
+<!-- 6. VISUAL TECHNICAL STANDARDS (100% VIETNAMESE) -->
 <section id="nang-luc" class="sec">
   <div class="wrap">
     <div class="sec-head reveal">
@@ -586,25 +586,25 @@ $steps = [
         <span class="eyebrow">06 — Chất lượng kỹ thuật</span>
         <h2 class="h2">Bốn tiêu chuẩn bàn giao <em>mặc định.</em></h2>
       </div>
-      <p class="lead">Tối ưu sẵn tốc độ, chuẩn Google và thông báo khách hàng tự động.</p>
+      <p class="lead">Tối ưu sẵn tốc độ tải, cấu trúc tìm kiếm Google và thông báo khách hàng tự động.</p>
     </div>
 
     <div class="specimens">
       <article class="specimen specimen-dark reveal">
         <div>
           <div class="specimen-top">
-            <span>01 · CORE WEB VITALS</span>
-            <span class="specimen-tag">99/100 Mobile</span>
+            <span>01 · TỐC ĐỘ TẢI TRANG</span>
+            <span class="specimen-tag">99/100 Di động</span>
           </div>
-          <h3>Tải dưới 1 giây trên 4G di động</h3>
-          <p>Mã nguồn gọn sạch, nén ảnh WebP tự động, không nhồi plugin thừa.</p>
+          <h3>Tải dưới 1 giây trên mạng 4G di động</h3>
+          <p>Mã nguồn gọn sạch, nén ảnh tự động, không nhồi tiện ích thừa.</p>
         </div>
         <div class="ui-box">
           <div class="vitals-row">
             <div class="vital-cell"><b>99</b><span>Hiệu năng</span></div>
-            <div class="vital-cell"><b>100</b><span>Chuẩn SEO</span></div>
-            <div class="vital-cell"><b>100</b><span>Thực hành</span></div>
-            <div class="vital-cell"><b>0.4s</b><span>Phản hồi</span></div>
+            <div class="vital-cell"><b>100</b><span>Tìm kiếm</span></div>
+            <div class="vital-cell"><b>100</b><span>Tiêu chuẩn</span></div>
+            <div class="vital-cell"><b>0,4s</b><span>Phản hồi</span></div>
           </div>
           <div class="bar-compare">
             <div class="bar-row">
@@ -612,7 +612,7 @@ $steps = [
               <div class="bar-track"><div class="bar-fill-fast"></div></div>
             </div>
             <div class="bar-row">
-              <div><span style="color:#A3A297">Theme kéo thả đại trà</span><span class="mono" style="color:#A3A297">4,10 giây</span></div>
+              <div><span style="color:#A3A297">Mẫu kéo thả đại trà</span><span class="mono" style="color:#A3A297">4,10 giây</span></div>
               <div class="bar-track"><div class="bar-fill-slow"></div></div>
             </div>
           </div>
@@ -622,20 +622,20 @@ $steps = [
       <article class="specimen reveal">
         <div>
           <div class="specimen-top">
-            <span>02 · GOOGLE SEO SCHEMA</span>
-            <span class="specimen-tag">JSON-LD</span>
+            <span>02 · TỐI ƯU TÌM KIẾM</span>
+            <span class="specimen-tag">Chuẩn Google</span>
           </div>
           <h3>Chuẩn cấu trúc tìm kiếm Google từ gốc</h3>
-          <p>Tự động xuất Sitemap XML, thẻ Meta và ảnh chia sẻ Zalo / Facebook.</p>
+          <p>Tự động xuất sơ đồ trang, thẻ tiêu đề và ảnh chia sẻ Zalo / Facebook.</p>
         </div>
         <div class="ui-box">
           <p class="serp-url">https://thuonghieucuaban.vn › san-pham</p>
-          <p class="serp-title">Thương Hiệu Chính Hãng — Bảng Giá &amp; Đặt Lịch Nhanh</p>
+          <p class="serp-title">Thương Hiệu Chính Hãng — Dịch Vụ &amp; Đặt Lịch Nhanh</p>
           <div class="serp-pills">
-            <span>sitemap.xml tự động</span>
-            <span>Schema JSON-LD</span>
-            <span>Open Graph Zalo/FB</span>
-            <span>GA4</span>
+            <span>Sơ đồ trang tự động</span>
+            <span>Dữ liệu có cấu trúc</span>
+            <span>Ảnh chia sẻ Zalo/FB</span>
+            <span>Đo lường truy cập</span>
           </div>
         </div>
       </article>
@@ -643,20 +643,20 @@ $steps = [
       <article class="specimen reveal">
         <div>
           <div class="specimen-top">
-            <span>03 · REALTIME WEBHOOK</span>
+            <span>03 · THÔNG BÁO TỨC THÌ</span>
             <span class="specimen-tag">Tích hợp sẵn</span>
           </div>
           <h3>Báo đơn &amp; khách mới về điện thoại trong 1 giây</h3>
-          <p>Đổ thông báo trực tiếp về Telegram / CRM ngay khi khách bấm gửi form.</p>
+          <p>Gửi thông báo trực tiếp về điện thoại ngay khi khách vừa bấm gửi biểu mẫu.</p>
         </div>
         <div class="ui-box">
           <div class="lead-head">
             <b>Khách hàng vừa đăng ký tư vấn</b>
-            <span>0.6s</span>
+            <span>0,6 giây</span>
           </div>
           <dl class="lead-grid">
             <dt>Khách hàng</dt><dd>Trần Quốc Bảo · <span class="mono">0908 ··· 868</span></dd>
-            <dt>Trạng thái</dt><dd style="color:#165B40">Đã báo Telegram tức thì</dd>
+            <dt>Trạng thái</dt><dd style="color:#165B40">Đã báo về điện thoại tức thì</dd>
           </dl>
         </div>
       </article>
@@ -664,17 +664,17 @@ $steps = [
       <article class="specimen reveal">
         <div>
           <div class="specimen-top">
-            <span>04 · ADMIN CMS TIẾNG VIỆT</span>
+            <span>04 · QUẢN TRỊ TIẾNG VIỆT</span>
             <span class="specimen-tag">Dễ dùng 100%</span>
           </div>
-          <h3>Quản trị trực quan trên cả PC &amp; điện thoại</h3>
-          <p>Tự đăng sản phẩm, đổi banner, cập nhật giá và viết bài chỉ trong 2 phút.</p>
+          <h3>Quản trị trực quan trên cả máy tính &amp; điện thoại</h3>
+          <p>Tự đăng sản phẩm, đổi ảnh bìa, cập nhật nội dung và viết bài chỉ trong 2 phút.</p>
         </div>
         <div class="ui-box">
           <div class="cms-list">
-            <div class="cms-row"><b>Quản lý Sản phẩm, Dự án &amp; Bảng giá</b><span class="cms-state">Trực quan</span></div>
-            <div class="cms-row"><b>Tự động nén ảnh sang chuẩn WebP</b><span class="cms-state">Đã bật</span></div>
-            <div class="cms-row"><b>Danh sách Khách hàng &amp; Đơn hàng</b><span class="cms-state">Realtime</span></div>
+            <div class="cms-row"><b>Quản lý Sản phẩm, Dự án &amp; Dịch vụ</b><span class="cms-state">Trực quan</span></div>
+            <div class="cms-row"><b>Tự động tối ưu dung lượng hình ảnh</b><span class="cms-state">Đã bật</span></div>
+            <div class="cms-row"><b>Danh sách Khách hàng &amp; Đơn hàng</b><span class="cms-state">Tức thời</span></div>
           </div>
         </div>
       </article>
@@ -689,7 +689,7 @@ $steps = [
     <div class="sec-head reveal">
       <div>
         <span class="eyebrow">07 — Kiến thức tham khảo</span>
-        <h2 class="h2">Kinh nghiệm làm web &amp; <em>tối ưu chuyển đổi.</em></h2>
+        <h2 class="h2">Kinh nghiệm làm trang web &amp; <em>tối ưu chuyển đổi.</em></h2>
       </div>
       <p class="lead"><a href="/bai-viet" class="link">Xem tất cả bài viết chuyên môn <span class="arrow">→</span></a></p>
     </div>
@@ -803,7 +803,7 @@ $steps = [
 
   // 3. Interactive Feature Configurator (no public pricing)
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let selectedType = { name: 'Website Doanh Nghiệp', days: 6, scale: 'Website Doanh nghiệp / Dịch vụ' };
+  let selectedType = { name: 'Trang web Doanh nghiệp', days: 6, scale: 'Trang doanh nghiệp / Dịch vụ' };
 
   function recalculateEstimate() {
     let days = selectedType.days;
@@ -831,7 +831,7 @@ $steps = [
     btn.addEventListener('click', () => {
       document.querySelectorAll('.calc-type').forEach((b) => b.classList.toggle('is-selected', b === btn));
       selectedType = {
-        name: btn.getAttribute('data-type') || 'Website Doanh Nghiệp',
+        name: btn.getAttribute('data-type') || 'Trang web Doanh nghiệp',
         days: Number(btn.getAttribute('data-days') || 6),
         scale: btn.getAttribute('data-scale') || '',
       };
@@ -869,7 +869,7 @@ $steps = [
   function selectQuoteDemo(demoTitle, demoSlug) {
     const input = document.getElementById('service_interest');
     const slugInput = document.getElementById('quoteDemoSlug');
-    if (input) input.value = 'Làm website theo mẫu: ' + demoTitle;
+    if (input) input.value = 'Làm trang web theo mẫu: ' + demoTitle;
     if (slugInput) slugInput.value = demoSlug;
     document.getElementById('bao-gia')?.scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => document.getElementById('full_name')?.focus({ preventScroll: true }), 600);
@@ -879,10 +879,10 @@ $steps = [
     const input = document.getElementById('service_interest');
     const budgetSelect = document.getElementById('budget');
     const msgInput = document.getElementById('message');
-    if (input) input.value = 'Fix lỗi / Sửa giao diện & nâng cấp web có sẵn';
-    if (budgetSelect) budgetSelect.value = 'Fix lỗi / Sửa giao diện web có sẵn';
+    if (input) input.value = 'Sửa lỗi / Làm mới giao diện & nâng cấp trang có sẵn';
+    if (budgetSelect) budgetSelect.value = 'Sửa lỗi / Làm mới giao diện trang có sẵn';
     if (msgInput && !msgInput.value) {
-      msgInput.placeholder = 'Dán link website hoặc loại source/template bạn đang có + lỗi hoặc phần giao diện cần sửa...';
+      msgInput.placeholder = 'Dán đường dẫn trang web hoặc mô tả hệ thống bạn đang có + lỗi hoặc phần giao diện cần sửa...';
     }
     document.getElementById('bao-gia')?.scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => document.getElementById('full_name')?.focus({ preventScroll: true }), 600);

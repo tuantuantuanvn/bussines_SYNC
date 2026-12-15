@@ -40,7 +40,7 @@ final class AdminController
         $password = (string) ($_POST['password'] ?? '');
 
         if (! Auth::attempt($email, $password)) {
-            Helpers::flash('error', 'Email hoặc mật khẩu không chính xác.');
+            Helpers::flash('error', 'Thư điện tử hoặc mật khẩu không chính xác.');
             Helpers::redirect('/admin/login');
         }
 
@@ -93,7 +93,7 @@ final class AdminController
         Helpers::syncInstalledLiveDemos($demos);
 
         $this->render('admin/demos', [
-            'pageTitle' => 'Quản lý Sản phẩm Demo',
+            'pageTitle' => 'Quản lý Kho mẫu giao diện',
             'activeMenu' => 'demos',
             'admin' => $admin,
             'demos' => $demos,
@@ -104,7 +104,7 @@ final class AdminController
     {
         $admin = Auth::requireAdmin();
         $this->render('admin/demo_form', [
-            'pageTitle' => 'Thêm Sản phẩm Demo mới',
+            'pageTitle' => 'Thêm Mẫu giao diện mới',
             'activeMenu' => 'demos',
             'admin' => $admin,
             'demo' => null,
@@ -151,7 +151,7 @@ final class AdminController
             $now,
         ]);
 
-        Helpers::flash('success', 'Đã đăng sản phẩm Demo mới thành công!'.($data['live_notice'] ?? ''));
+        Helpers::flash('success', 'Đã đăng mẫu giao diện mới thành công!'.($data['live_notice'] ?? ''));
         Helpers::redirect('/admin/demos');
     }
 
@@ -163,13 +163,13 @@ final class AdminController
         $demo = $stmt->fetch();
 
         if (! $demo) {
-            Helpers::flash('error', 'Không tìm thấy sản phẩm Demo.');
+            Helpers::flash('error', 'Không tìm thấy mẫu giao diện.');
             Helpers::redirect('/admin/demos');
         }
         Helpers::syncInstalledLiveDemo($demo);
 
         $this->render('admin/demo_form', [
-            'pageTitle' => 'Chỉnh sửa Sản phẩm Demo',
+            'pageTitle' => 'Chỉnh sửa Mẫu giao diện',
             'activeMenu' => 'demos',
             'admin' => $admin,
             'demo' => $demo,
@@ -185,7 +185,7 @@ final class AdminController
         $stmt->execute([$id]);
         $existing = $stmt->fetch();
         if (! $existing) {
-            Helpers::flash('error', 'Không tìm thấy sản phẩm Demo.');
+            Helpers::flash('error', 'Không tìm thấy mẫu giao diện.');
             Helpers::redirect('/admin/demos');
         }
 
@@ -222,7 +222,7 @@ final class AdminController
             $id,
         ]);
 
-        Helpers::flash('success', 'Đã lưu cập nhật sản phẩm Demo.'.($data['live_notice'] ?? ''));
+        Helpers::flash('success', 'Đã lưu cập nhật mẫu giao diện.'.($data['live_notice'] ?? ''));
         Helpers::redirect('/admin/demos');
     }
 
@@ -236,7 +236,7 @@ final class AdminController
         $delSlug = (string) ($row->fetchColumn() ?: '');
         Database::pdo()->prepare('DELETE FROM demos WHERE id = ?')->execute([$id]);
         Helpers::removeDemoPackage($delSlug);
-        Helpers::flash('success', 'Đã xóa sản phẩm Demo.');
+        Helpers::flash('success', 'Đã xóa mẫu giao diện.');
         Helpers::redirect('/admin/demos');
     }
 
@@ -248,7 +248,7 @@ final class AdminController
         Database::pdo()->prepare('UPDATE demos SET is_published = CASE WHEN is_published = 1 THEN 0 ELSE 1 END, updated_at = ? WHERE id = ?')
             ->execute([date('Y-m-d H:i:s'), $id]);
 
-        Helpers::flash('success', 'Đã đổi trạng thái hiển thị sản phẩm Demo.');
+        Helpers::flash('success', 'Đã đổi trạng thái hiển thị mẫu giao diện.');
         Helpers::redirect('/admin/demos');
     }
 
@@ -274,7 +274,7 @@ final class AdminController
         $sortOrder = (int) ($_POST['sort_order'] ?? 0);
 
         if ($title === '') {
-            return ['error' => 'Vui lòng nhập tên sản phẩm Demo.'];
+            return ['error' => 'Vui lòng nhập tên mẫu giao diện.'];
         }
         if (! array_key_exists($category, Helpers::demoCategories())) {
             $category = 'corporate';
@@ -294,12 +294,12 @@ final class AdminController
         if (! empty($_FILES['demo_zip']['name'])) {
             $pkg = Helpers::installDemoPackage($_FILES['demo_zip'], $slug);
             if (! $pkg['ok']) {
-                return ['error' => (string) ($pkg['error'] ?? 'Lỗi tải gói demo.')];
+                return ['error' => (string) ($pkg['error'] ?? 'Lỗi tải gói mã nguồn mẫu.')];
             }
             $liveUrl = (string) $pkg['url'];
             $liveNotice = sprintf(
-                ' Đã bung Live Demo [%s]: %d tệp (%.1f MB) tại %s',
-                (string) ($pkg['label'] ?? 'Auto'),
+                ' Đã bung bản chạy thử [%s]: %d tệp (%.1f MB) tại %s',
+                (string) ($pkg['label'] ?? 'Tự động'),
                 (int) ($pkg['files'] ?? 0),
                 ((int) ($pkg['size'] ?? 0)) / 1048576,
                 $liveUrl
@@ -463,7 +463,7 @@ final class AdminController
         $packages = Database::pdo()->query('SELECT * FROM packages ORDER BY sort_order ASC, id ASC')->fetchAll();
 
         $this->render('admin/packages', [
-            'pageTitle' => 'Quản lý Bảng giá dịch vụ',
+            'pageTitle' => 'Quản lý Các gói dịch vụ',
             'activeMenu' => 'packages',
             'admin' => $admin,
             'packages' => $packages,
@@ -537,7 +537,7 @@ final class AdminController
         $posts = Database::pdo()->query('SELECT * FROM posts ORDER BY id DESC')->fetchAll();
 
         $this->render('admin/posts', [
-            'pageTitle' => 'Quản lý Bài viết SEO',
+            'pageTitle' => 'Quản lý Bài viết chuyên môn',
             'activeMenu' => 'posts',
             'admin' => $admin,
             'posts' => $posts,
@@ -548,7 +548,7 @@ final class AdminController
     {
         $admin = Auth::requireAdmin();
         $this->render('admin/post_form', [
-            'pageTitle' => 'Viết bài Blog SEO mới',
+            'pageTitle' => 'Viết bài chuyên môn mới',
             'activeMenu' => 'posts',
             'admin' => $admin,
             'post' => null,
@@ -562,7 +562,7 @@ final class AdminController
 
         $title = trim((string) ($_POST['title'] ?? ''));
         $rawSlug = trim((string) ($_POST['slug'] ?? ''));
-        $category = trim((string) ($_POST['category'] ?? 'Kiến thức Web'));
+        $category = trim((string) ($_POST['category'] ?? 'Kiến thức Trang web'));
         $excerpt = trim((string) ($_POST['excerpt'] ?? ''));
         $content = trim((string) ($_POST['content'] ?? ''));
         $isPublished = isset($_POST['is_published']) ? 1 : 0;
@@ -593,7 +593,7 @@ final class AdminController
             VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
         ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $isPublished ? $now : null, $now, $now]);
 
-        Helpers::flash('success', 'Đã đăng bài viết mới! Link đã tự động có trong sitemap.xml.');
+        Helpers::flash('success', 'Đã đăng bài viết mới! Đường dẫn đã tự động thêm vào sơ đồ trang.');
         Helpers::redirect('/admin/posts');
     }
 
@@ -632,7 +632,7 @@ final class AdminController
 
         $title = trim((string) ($_POST['title'] ?? ''));
         $rawSlug = trim((string) ($_POST['slug'] ?? ''));
-        $category = trim((string) ($_POST['category'] ?? 'Kiến thức Web'));
+        $category = trim((string) ($_POST['category'] ?? 'Kiến thức Trang web'));
         $excerpt = trim((string) ($_POST['excerpt'] ?? ''));
         $content = trim((string) ($_POST['content'] ?? ''));
         $isPublished = isset($_POST['is_published']) ? 1 : 0;
@@ -681,7 +681,7 @@ final class AdminController
     {
         $admin = Auth::requireAdmin();
         $this->render('admin/settings', [
-            'pageTitle' => 'Cài đặt Website & Tích hợp',
+            'pageTitle' => 'Cài đặt Trang web & Tích hợp',
             'activeMenu' => 'settings',
             'admin' => $admin,
         ]);
@@ -713,7 +713,7 @@ final class AdminController
         }
 
         Settings::setMany($pairs);
-        Helpers::flash('success', 'Đã lưu toàn bộ cài đặt website.');
+        Helpers::flash('success', 'Đã lưu toàn bộ cài đặt trang web.');
         Helpers::redirect('/admin/settings');
     }
 
@@ -722,11 +722,11 @@ final class AdminController
         Auth::requireAdmin();
         $this->requireCsrf('/admin/settings');
 
-        $ok = Helpers::sendTelegramNotification("✅ <b>Kết nối Telegram Bot SyncViet thành công!</b>\nMọi yêu cầu báo giá mới từ khách hàng sẽ được gửi ngay tại đây.");
+        $ok = Helpers::sendTelegramNotification("✅ <b>Kết nối Telegram SyncViet thành công!</b>\nMọi yêu cầu báo giá mới từ khách hàng sẽ được gửi ngay tại đây.");
         if ($ok) {
             Helpers::flash('success', 'Đã gửi tin nhắn kiểm tra thành công! Hãy mở Telegram để xem.');
         } else {
-            Helpers::flash('error', 'Không gửi được Telegram. Vui lòng kiểm tra lại Bot Token & Chat ID đã lưu chưa.');
+            Helpers::flash('error', 'Không gửi được Telegram. Vui lòng kiểm tra lại mã kết nối & mã nhận tin đã lưu chưa.');
         }
         Helpers::redirect('/admin/settings');
     }

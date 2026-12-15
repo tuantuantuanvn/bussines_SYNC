@@ -25,12 +25,12 @@ $zalo = preg_replace('/[^\d]/', '', $settings['zalo'] ?? '') ?? '';
 $zaloObf = Helpers::obfuscateContact($zalo);
 
 $domainBySlug = [
-    'aura-commerce-web-ban-hang-thoi-trang' => 'aura-atelier.vn',
-    'nexahub-cho-san-pham-so-cong-cu-ai' => 'nexahub.cloud',
-    'lumina-dental-landing-page-nha-khoa-spa' => 'luminadental.vn',
-    'vesta-arch-website-kien-truc-noi-that' => 'vesta-arch.vn',
-    'skyline-realty-website-bat-dong-san' => 'skylinerealty.vn',
-    'bookflow-pro-he-thong-dat-lich-quan-ly' => 'app.bookflow.vn',
+    'aura-commerce-web-ban-hang-thoi-trang' => 'thoitrang-mau.vn',
+    'nexahub-cho-san-pham-so-cong-cu-ai' => 'sanphamso-mau.vn',
+    'lumina-dental-landing-page-nha-khoa-spa' => 'nhakhoa-mau.vn',
+    'vesta-arch-website-kien-truc-noi-that' => 'kientruc-mau.vn',
+    'skyline-realty-website-bat-dong-san' => 'batdongsan-mau.vn',
+    'bookflow-pro-he-thong-dat-lich-quan-ly' => 'datlich-mau.vn',
 ];
 $slug = (string) $demo['slug'];
 $previewDomain = $domainBySlug[$slug]
@@ -54,7 +54,7 @@ $previewDomain = $domainBySlug[$slug]
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
             <span><?= $e($previewDomain) ?></span>
           </div>
-          <span class="browser-badge">100% Responsive</span>
+          <span class="browser-badge">Tương thích mọi màn hình</span>
         </div>
         <div class="gallery-main-viewport">
           <?php if ($media['auto_live']): ?>
@@ -72,7 +72,7 @@ $previewDomain = $domainBySlug[$slug]
       <?php if ($media['auto_live'] && $allImages !== []): ?>
         <div class="thumbs">
           <button type="button" onclick="switchToLiveDemo(this)" class="thumb demo-thumb-btn is-active" style="display:flex;align-items:center;justify-content:center;background:#161916;color:#8AD4B2;font:600 11.5px var(--mono)">
-            Live .zip
+            Giao diện thật
           </button>
           <?php foreach ($allImages as $idx => $imgUrl): ?>
             <button type="button" onclick="switchDemoImg('<?= $e($imgUrl) ?>', this)" class="thumb demo-thumb-btn" aria-label="Ảnh xem trước <?= $idx + 1 ?>">
@@ -131,7 +131,7 @@ $previewDomain = $domainBySlug[$slug]
 
         <div class="btns">
           <?php if ($liveUrl !== ''): ?>
-            <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Mở bản chạy thử (PC &amp; Mobile) <span class="arrow">↗</span></a>
+            <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Mở bản chạy thử (Máy tính &amp; Điện thoại) <span class="arrow">↗</span></a>
           <?php endif; ?>
           <?php if ($zaloObf !== ''): ?>
             <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-ghost btn-block">Trao đổi mẫu này qua Zalo ↗</button>
@@ -140,14 +140,14 @@ $previewDomain = $domainBySlug[$slug]
       </div>
 
       <div class="orderbox">
-        <h2>Triển khai website theo mẫu này</h2>
+        <h2>Triển khai trang web theo mẫu này</h2>
         <p>Để lại số điện thoại hoặc Zalo — kỹ sư SyncViet sẽ tư vấn tùy biến nhận diện màu sắc và tính năng theo đúng thương hiệu của bạn.</p>
 
         <form method="POST" action="/lien-he" class="form">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
           <input type="hidden" name="return_to" value="/demo/<?= $e($slug) ?>">
           <input type="hidden" name="demo_slug" value="<?= $e($slug) ?>">
-          <input type="hidden" name="service_interest" value="Đặt làm mẫu Demo: <?= $e((string) $demo['title']) ?>">
+          <input type="hidden" name="service_interest" value="Đặt làm theo mẫu: <?= $e((string) $demo['title']) ?>">
           <div class="hidden" aria-hidden="true"><input type="text" name="website_hp" tabindex="-1"></div>
 
           <input type="text" name="full_name" required maxlength="140" placeholder="Họ tên của bạn *" class="input">

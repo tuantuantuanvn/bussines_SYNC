@@ -13,11 +13,11 @@ use SyncViet\Helpers;
 $e = static fn (?string $s): string => Helpers::e($s);
 $navItems = [
     ['key' => 'dashboard', 'label' => 'Tổng quan', 'href' => '/admin', 'badge' => 0],
-    ['key' => 'demos', 'label' => 'Sản phẩm Demo', 'href' => '/admin/demos', 'badge' => 0],
+    ['key' => 'demos', 'label' => 'Kho mẫu giao diện', 'href' => '/admin/demos', 'badge' => 0],
     ['key' => 'leads', 'label' => 'Khách báo giá', 'href' => '/admin/leads', 'badge' => $newLeadsBadge],
-    ['key' => 'packages', 'label' => 'Bảng giá dịch vụ', 'href' => '/admin/packages', 'badge' => 0],
-    ['key' => 'posts', 'label' => 'Bài viết SEO', 'href' => '/admin/posts', 'badge' => 0],
-    ['key' => 'settings', 'label' => 'Cài đặt & Telegram', 'href' => '/admin/settings', 'badge' => 0],
+    ['key' => 'packages', 'label' => 'Các gói dịch vụ', 'href' => '/admin/packages', 'badge' => 0],
+    ['key' => 'posts', 'label' => 'Bài viết chuyên môn', 'href' => '/admin/posts', 'badge' => 0],
+    ['key' => 'settings', 'label' => 'Cài đặt hệ thống', 'href' => '/admin/settings', 'badge' => 0],
 ];
 ?>
 <!DOCTYPE html>
@@ -26,7 +26,7 @@ $navItems = [
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title><?= $e($pageTitle ?? 'Quản trị') ?> — SyncViet Admin</title>
+  <title><?= $e($pageTitle ?? 'Quản trị') ?> — Quản trị SyncViet</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,7 +46,7 @@ $navItems = [
         <span class="flex size-8 items-center justify-center rounded-xl bg-indigo-600 text-white font-black text-sm">S</span>
         <div class="leading-tight">
           <span class="block text-sm font-extrabold text-slate-900"><?= $e($settings['site_name'] ?? 'SyncViet') ?></span>
-          <span class="block text-[10px] font-semibold text-indigo-600 uppercase">Admin Studio</span>
+          <span class="block text-[10px] font-semibold text-indigo-600 uppercase">Hệ thống quản trị</span>
         </div>
       </div>
 
@@ -84,7 +84,7 @@ $navItems = [
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <a href="/admin/demos/create" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition">
-            <span>+ Đăng Demo mới</span>
+            <span>+ Đăng mẫu mới</span>
           </a>
         </div>
       </header>

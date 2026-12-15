@@ -7,9 +7,9 @@ use SyncViet\Helpers;
 $e = static fn (?string $s): string => Helpers::e($s);
 ?>
 <div class="flex flex-wrap items-center justify-between gap-3">
-  <p class="text-sm text-slate-600">Tổng cộng <strong><?= count($demos) ?></strong> sản phẩm Demo. Khách hàng có thể lọc, xem ảnh và đặt làm theo từng mẫu.</p>
+  <p class="text-sm text-slate-600">Tổng cộng <strong><?= count($demos) ?></strong> mẫu giao diện. Khách hàng có thể lọc, chạy thử và đặt làm theo từng mẫu.</p>
   <a href="/admin/demos/create" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition">
-    + Đăng sản phẩm Demo mới
+    + Đăng mẫu giao diện mới
   </a>
 </div>
 
@@ -28,7 +28,7 @@ $e = static fn (?string $s): string => Helpers::e($s);
             <?= $e(Helpers::demoCategoryLabel((string) $demo['category'])) ?>
           </span>
           <?php if ($media['auto_live']): ?>
-            <span class="rounded-full bg-emerald-600/90 px-2.5 py-0.5 text-[11px] font-bold text-white">Ảnh Auto (.zip)</span>
+            <span class="rounded-full bg-emerald-600/90 px-2.5 py-0.5 text-[11px] font-bold text-white">Ảnh tự động</span>
           <?php endif; ?>
           <?php if (! empty($demo['is_featured'])): ?>
             <span class="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-slate-950">Nổi bật</span>
@@ -54,7 +54,7 @@ $e = static fn (?string $s): string => Helpers::e($s);
               <?= ! empty($demo['is_published']) ? 'Ẩn' : 'Hiện' ?>
             </button>
           </form>
-          <form method="POST" action="/admin/demos/<?= (int) $demo['id'] ?>/delete" onsubmit="return confirm('Xóa vĩnh viễn sản phẩm Demo này?')" class="ms-auto">
+          <form method="POST" action="/admin/demos/<?= (int) $demo['id'] ?>/delete" onsubmit="return confirm('Xóa vĩnh viễn mẫu giao diện này?')" class="ms-auto">
             <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
             <button type="submit" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">Xóa</button>
           </form>

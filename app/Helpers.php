@@ -174,10 +174,10 @@ final class Helpers
     public static function demoCategories(): array
     {
         return [
-            'landing' => 'Landing Page',
-            'ecommerce' => 'Web Bán Hàng',
-            'corporate' => 'Web Doanh Nghiệp',
-            'saas' => 'Hệ Thống / SaaS',
+            'landing' => 'Trang đích quảng cáo',
+            'ecommerce' => 'Trang bán hàng',
+            'corporate' => 'Trang doanh nghiệp',
+            'saas' => 'Hệ thống quản lý',
         ];
     }
 
@@ -185,7 +185,7 @@ final class Helpers
     {
         $map = self::demoCategories();
 
-        return $map[$code] ?? 'Website Mẫu';
+        return $map[$code] ?? 'Giao diện mẫu';
     }
 
     /**
@@ -197,7 +197,7 @@ final class Helpers
             'new' => ['label' => 'Mới nhận', 'badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200'],
             'contacted' => ['label' => 'Đang tư vấn', 'badge' => 'bg-amber-50 text-amber-700 border-amber-200'],
             'won' => ['label' => 'Đã chốt đơn', 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
-            'cancelled' => ['label' => 'Hủy / Spam', 'badge' => 'bg-slate-100 text-slate-600 border-slate-200'],
+            'cancelled' => ['label' => 'Đã hủy / Rác', 'badge' => 'bg-slate-100 text-slate-600 border-slate-200'],
         ];
     }
 
@@ -305,7 +305,7 @@ final class Helpers
         $destName = $filenameBase.'.'.$ext;
         $destPath = $uploadDir.'/'.$destName;
         if (! move_uploaded_file($tmpPath, $destPath)) {
-            return ['ok' => false, 'error' => 'Không thể lưu ảnh vào thư mục uploads.'];
+            return ['ok' => false, 'error' => 'Không thể lưu ảnh tải lên.'];
         }
 
         return ['ok' => true, 'url' => '/uploads/'.$safeFolder.'/'.$destName];
@@ -1964,7 +1964,108 @@ PHP;
 
     public static function scrubPublicPriceText(string $text): string
     {
-        return preg_replace('/\s*\(\d[\d,.\s–-]*triệu\)/iu', '', $text) ?? $text;
+        $out = preg_replace('/\s*\(\d[\d,.\s–-]*triệu\)/iu', '', $text) ?? $text;
+
+        return self::vietnamizePublicText($out);
+    }
+
+    /**
+     * Replace common English tech/marketing loanwords in seeded DB content with natural Vietnamese equivalents on public UI.
+     */
+    public static function vietnamizePublicText(string $text): string
+    {
+        if ($text === '') {
+            return '';
+        }
+        $replacements = [
+            '/\bAura Commerce\b/iu' => 'Mẫu Thời Trang',
+            '/\bNexaHub\b/iu' => 'Chợ Sản Phẩm Số',
+            '/\bLumina Dental\b/iu' => 'Nha Khoa & Thẩm Mỹ',
+            '/\bVesta Arch\b/iu' => 'Kiến Trúc & Nội Thất',
+            '/\bSkyline Realty\b/iu' => 'Sàn Bất Động Sản',
+            '/\bBookFlow Pro\b/iu' => 'Đặt Lịch & Quản Lý',
+            '/\bBookFlow\b/iu' => 'Đặt Lịch Trực Tuyến',
+            '/Laravel\s*·\s*Vue\s*·\s*SaaS/iu' => 'Lập trình theo yêu cầu',
+            '/\bStudio\b/iu' => 'Đơn vị',
+            '/\bLanding Page\b/iu' => 'Trang đích',
+            '/\bWebsite\b/u' => 'Trang web',
+            '/\bwebsite\b/u' => 'trang web',
+            '/(?<!Trang )(?<!trang )\bWeb\b/u' => 'Trang web',
+            '/(?<!Trang )(?<!trang )\bweb\b/u' => 'trang web',
+            '/\bchạy quảng cáo Google Ads\s*\/\s*Facebook Ads\b/iu' => 'chạy quảng cáo Google / Facebook',
+            '/\bChạy Ads\b/iu' => 'Chạy quảng cáo',
+            '/\bthầu Ads\b/iu' => 'quảng cáo',
+            '/\bGoogle Ads\b/iu' => 'Quảng cáo Google',
+            '/\bFacebook Ads\b/iu' => 'Quảng cáo Facebook',
+            '/\bAds\b/u' => 'quảng cáo',
+            '/\bUX\/UI\b/iu' => 'giao diện',
+            '/\bUI\/UX\b/iu' => 'giao diện',
+            '/\bPC\b/u' => 'Máy tính',
+            '/\bMobile\b/iu' => 'Điện thoại',
+            '/\bsmartphone\b/iu' => 'điện thoại',
+            '/\bchuẩn Responsive\b/iu' => 'tương thích mọi màn hình',
+            '/\bResponsive\b/iu' => 'đa màn hình',
+            '/\bAdmin\b/iu' => 'Quản trị',
+            '/\bDashboard\b/iu' => 'Bảng điều khiển',
+            '/\bBlog\b/iu' => 'Bài viết',
+            '/\bflash sale\b/iu' => 'khuyến mãi giờ vàng',
+            '/\bảnh gallery\b/iu' => 'ảnh dự án',
+            '/\bgallery\b/iu' => 'thư viện ảnh',
+            '/\bfull màn hình \(Lightbox\)/iu' => 'toàn màn hình',
+            '/\bLightbox\b/iu' => 'phóng to',
+            '/\btypography\b/iu' => 'kiểu chữ',
+            '/\bhotline\b/iu' => 'điện thoại',
+            '/\bEmail\b/u' => 'Thư điện tử',
+            '/\bemail\b/u' => 'thư điện tử',
+            '/\bChecklist\b/u' => 'Danh mục',
+            '/\bchecklist\b/u' => 'danh mục',
+            '/\bstartup\b/iu' => 'doanh nghiệp mới',
+            '/\bshop\b/iu' => 'cửa hàng',
+            '/\bonline\b/iu' => 'trực tuyến',
+            '/\btest thị trường\b/iu' => 'thử nghiệm thị trường',
+            '/\buser\b/iu' => 'người dùng',
+            '/\bsức khỏe server\b/iu' => 'tình trạng máy chủ',
+            '/\bshared hosting hoặc VPS\b/iu' => 'máy chủ lưu trữ hoặc máy chủ riêng',
+            '/\bhosting\b/iu' => 'máy chủ lưu trữ',
+            '/\bCSRF,\s*XSS,\s*Rate Limit,\s*Backup tự động\b/iu' => 'chống giả mạo, chống tấn công, chống quá tải, sao lưu tự động',
+            '/\bBackup\b/iu' => 'Sao lưu',
+            '/\bRate Limit\b/iu' => 'Chống quá tải',
+            '/\bPro\b/u' => 'Chuyên sâu',
+            '/\bDemo\b/iu' => 'Mẫu',
+            '/\bAI\/SaaS\b/iu' => 'trực tuyến',
+            '/\bhệ thống\s+SaaS\b/iu' => 'hệ thống quản lý trực tuyến',
+            '/\bSaaS\b/iu' => 'nền tảng trực tuyến',
+            '/\bHero\b/u' => 'Phần mở đầu',
+            '/\bForm\b/u' => 'Biểu mẫu',
+            '/\bform\b/u' => 'biểu mẫu',
+            '/\blên top\b/iu' => 'lên thứ hạng đầu',
+            '/\bFile\b/u' => 'Tệp',
+            '/\bfile\b/u' => 'tệp',
+            '/\blink\b/iu' => 'đường dẫn',
+            '/\bbot Google\b/iu' => 'bộ tìm kiếm Google',
+            '/\bMeta Title và Meta Description\b/iu' => 'thẻ tiêu đề và thẻ mô tả tìm kiếm',
+            '/\bthuộc tính Alt\b/iu' => 'thẻ mô tả ảnh',
+            '/\bchuyển hướng tên miền chuẩn \(Canonical\)/iu' => 'chuyển hướng tên miền chính',
+            '/\bJSON-LD Schema\b/iu' => 'Dữ liệu chuẩn tìm kiếm',
+            '/\bSchema SEO\b/iu' => 'Dữ liệu tìm kiếm',
+            '/\bSEO XML\b/iu' => 'Sơ đồ trang tự động',
+            '/\bSitemap XML\b/iu' => 'Sơ đồ trang',
+            '/\bSitemap\b/iu' => 'Sơ đồ trang',
+            '/\bSchema\b/iu' => 'Dữ liệu cấu trúc',
+            '/\bSSL\b/u' => 'bảo mật kết nối',
+            '/\bCloudflare CDN\b/iu' => 'mạng tăng tốc tải trang',
+            '/\bMeta Pixel\b/iu' => 'Đo lường quảng cáo',
+            '/\bPixel\b/u' => 'mã đo lường quảng cáo',
+            '/\bTailwind CSS\b/iu' => 'Giao diện chuẩn mới',
+            '/\bOpen Graph\b/iu' => 'Chia sẻ mạng xã hội',
+            '/\bREST API\b/iu' => 'Kết nối dữ liệu',
+            '/\btối ưu SEO\b/iu' => 'tối ưu tìm kiếm',
+            '/\bSEO Google\b/iu' => 'tìm kiếm Google',
+            '/\bchuẩn SEO\b/iu' => 'tối ưu tìm kiếm',
+            '/\bSEO\b/u' => 'Tối ưu tìm kiếm',
+        ];
+
+        return preg_replace(array_keys($replacements), array_values($replacements), $text) ?? $text;
     }
 
     public static function maskPhone(string $phone): string

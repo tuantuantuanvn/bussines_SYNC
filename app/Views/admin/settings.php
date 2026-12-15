@@ -11,7 +11,7 @@ $e = static fn (?string $s): string => Helpers::e($s);
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
 
     <div>
-      <h2 class="text-base font-extrabold text-slate-900">1. Thông tin Thương hiệu &amp; Hero Trang chủ</h2>
+      <h2 class="text-base font-extrabold text-slate-900">1. Thông tin Thương hiệu &amp; Mở đầu Trang chủ</h2>
       <div class="mt-4 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -19,20 +19,20 @@ $e = static fn (?string $s): string => Helpers::e($s);
             <input type="text" name="site_name" value="<?= $e($settings['site_name'] ?? 'SyncViet') ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Slogan ngắn</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Khẩu hiệu ngắn</label>
             <input type="text" name="site_tagline" value="<?= $e($settings['site_tagline'] ?? '') ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
           </div>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Tiêu đề Hero (H1 Trang chủ)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tiêu đề chính Trang chủ</label>
           <input type="text" name="hero_title" value="<?= $e($settings['hero_title'] ?? '') ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả Hero</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả mở đầu Trang chủ</label>
           <textarea name="hero_subtitle" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"><?= $e($settings['hero_subtitle'] ?? '') ?></textarea>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả SEO trang chủ (Meta Description)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả tìm kiếm trang chủ</label>
           <textarea name="site_description" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"><?= $e($settings['site_description'] ?? '') ?></textarea>
         </div>
       </div>
@@ -41,10 +41,10 @@ $e = static fn (?string $s): string => Helpers::e($s);
     <hr class="border-slate-100">
 
     <div>
-      <h2 class="text-base font-extrabold text-slate-900">2. Thông tin Liên hệ (hiển thị trên Header, Footer &amp; Nút nổi)</h2>
+      <h2 class="text-base font-extrabold text-slate-900">2. Thông tin Liên hệ (hiển thị đầu trang, chân trang &amp; nút nổi)</h2>
       <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Hotline</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Số điện thoại</label>
           <input type="text" name="hotline" value="<?= $e($settings['hotline'] ?? '') ?>" placeholder="0569 012 134" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
@@ -52,11 +52,11 @@ $e = static fn (?string $s): string => Helpers::e($s);
           <input type="text" name="zalo" value="<?= $e($settings['zalo'] ?? '') ?>" placeholder="0569012134" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Username Telegram (không cần @)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tài khoản Telegram (không cần @)</label>
           <input type="text" name="telegram" value="<?= $e($settings['telegram'] ?? '') ?>" placeholder="sptranvn" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Email liên hệ</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Thư điện tử liên hệ</label>
           <input type="email" name="email" value="<?= $e($settings['email'] ?? '') ?>" placeholder="contact@syncviet.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
@@ -73,23 +73,23 @@ $e = static fn (?string $s): string => Helpers::e($s);
     <hr class="border-slate-100">
 
     <div>
-      <h2 class="text-base font-extrabold text-slate-900">3. Telegram Bot (Báo đơn mới) &amp; Google SEO / GA4</h2>
+      <h2 class="text-base font-extrabold text-slate-900">3. Kết nối Telegram (Báo đơn mới) &amp; Đo lường Google</h2>
       <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Telegram Bot Token</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mã kết nối máy chủ Telegram</label>
           <input type="text" name="telegram_bot_token" value="<?= $e($settings['telegram_bot_token'] ?? '') ?>" placeholder="123456:ABC-DEF..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Telegram Chat ID nhận tin</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mã nhận tin Telegram</label>
           <input type="text" name="telegram_chat_id" value="<?= $e($settings['telegram_chat_id'] ?? '') ?>" placeholder="VD: 6123456789" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Google Analytics 4 ID</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mã đo lường Google Analytics 4</label>
           <input type="text" name="ga4_measurement_id" value="<?= $e($settings['ga4_measurement_id'] ?? '') ?>" placeholder="G-XXXXXXXXXX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Mã xác minh Google Search Console</label>
-          <input type="text" name="gsc_verification_meta" value="<?= $e($settings['gsc_verification_meta'] ?? '') ?>" placeholder="Chuỗi content của thẻ meta google-site-verification" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mã xác minh tìm kiếm Google</label>
+          <input type="text" name="gsc_verification_meta" value="<?= $e($settings['gsc_verification_meta'] ?? '') ?>" placeholder="Mã xác minh trang web trên Google" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
       </div>
     </div>
@@ -103,11 +103,11 @@ $e = static fn (?string $s): string => Helpers::e($s);
   <div class="lg:col-span-4 space-y-5">
     <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
       <h3 class="text-sm font-extrabold text-slate-900">Kiểm tra thông báo Telegram</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">Sau khi nhập Bot Token &amp; Chat ID ở cột trái rồi bấm <strong>Lưu</strong>, nhấn nút dưới để kiểm tra tin nhắn báo đơn mới gửi về Telegram của bạn.</p>
+      <p class="text-xs text-slate-600 leading-relaxed">Sau khi nhập mã kết nối &amp; mã nhận tin ở cột trái rồi bấm <strong>Lưu</strong>, nhấn nút dưới để kiểm tra tin nhắn báo đơn mới gửi về Telegram của bạn.</p>
       <form method="POST" action="/admin/settings/test-telegram">
         <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
         <button type="submit" class="w-full rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-700 cursor-pointer">
-          Gửi tin nhắn Test Telegram
+          Gửi tin nhắn kiểm tra Telegram
         </button>
       </form>
     </div>

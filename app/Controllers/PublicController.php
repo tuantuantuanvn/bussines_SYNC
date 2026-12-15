@@ -15,9 +15,26 @@ final class PublicController
         $pdo = Database::pdo();
         $demos = $pdo->query('SELECT * FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT 12')->fetchAll();
         Helpers::syncInstalledLiveDemos($demos);
+        foreach ($demos as &$d) {
+            $d['title'] = Helpers::vietnamizePublicText((string) ($d['title'] ?? ''));
+            $d['tagline'] = Helpers::vietnamizePublicText((string) ($d['tagline'] ?? ''));
+            $d['summary'] = Helpers::vietnamizePublicText((string) ($d['summary'] ?? ''));
+        }
+        unset($d);
         $packages = $pdo->query('SELECT * FROM packages WHERE is_active = 1 ORDER BY sort_order ASC, id ASC')->fetchAll();
+        foreach ($packages as &$pkg) {
+            $pkg['name'] = Helpers::vietnamizePublicText((string) ($pkg['name'] ?? ''));
+            $pkg['badge'] = Helpers::vietnamizePublicText((string) ($pkg['badge'] ?? ''));
+            $pkg['billing_note'] = Helpers::vietnamizePublicText((string) ($pkg['billing_note'] ?? ''));
+            $pkg['description'] = Helpers::vietnamizePublicText((string) ($pkg['description'] ?? ''));
+            $feats = Helpers::decodeStringList((string) ($pkg['features_json'] ?? ''));
+            $pkg['features_json'] = json_encode(array_map([Helpers::class, 'vietnamizePublicText'], $feats), JSON_UNESCAPED_UNICODE);
+        }
+        unset($pkg);
         $posts = $pdo->query('SELECT * FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 3')->fetchAll();
         foreach ($posts as &$p) {
+            $p['title'] = Helpers::vietnamizePublicText((string) ($p['title'] ?? ''));
+            $p['category'] = Helpers::vietnamizePublicText((string) ($p['category'] ?? ''));
             $p['excerpt'] = Helpers::scrubPublicPriceText((string) ($p['excerpt'] ?? ''));
         }
         unset($p);
@@ -25,8 +42,8 @@ final class PublicController
         $totalDemos = (int) $pdo->query('SELECT COUNT(*) FROM demos WHERE is_published = 1')->fetchColumn();
 
         $this->render('public/home', [
-            'seoTitle' => Settings::get('site_name', 'SyncViet').' — '.Settings::get('site_tagline', 'Thiết kế Website Chuyên Nghiệp'),
-            'seoDesc' => Settings::get('site_description'),
+            'seoTitle' => Settings::get('site_name', 'SyncViet').' — '.Helpers::vietnamizePublicText(Settings::get('site_tagline', 'Thiết kế Trang web Chuyên Nghiệp')),
+            'seoDesc' => Helpers::vietnamizePublicText(Settings::get('site_description')),
             'canonical' => Helpers::baseUrl().'/',
             'activeNav' => 'home',
             'demos' => $demos,
@@ -77,10 +94,16 @@ final class PublicController
         $stmt->execute($params);
         $demos = $stmt->fetchAll();
         Helpers::syncInstalledLiveDemos($demos);
+        foreach ($demos as &$d) {
+            $d['title'] = Helpers::vietnamizePublicText((string) ($d['title'] ?? ''));
+            $d['tagline'] = Helpers::vietnamizePublicText((string) ($d['tagline'] ?? ''));
+            $d['summary'] = Helpers::vietnamizePublicText((string) ($d['summary'] ?? ''));
+        }
+        unset($d);
 
         $this->render('public/demos', [
-            'seoTitle' => 'Kho Sản Phẩm Demo Website — '.Settings::get('site_name', 'SyncViet'),
-            'seoDesc' => 'Khám phá kho mẫu website bán hàng, landing page, doanh nghiệp và hệ thống SaaS thực tế được thiết kế bởi SyncViet.',
+            'seoTitle' => 'Kho Giao Diện Mẫu Thực Tế — '.Settings::get('site_name', 'SyncViet'),
+            'seoDesc' => 'Khám phá kho mẫu trang web bán hàng, trang đích quảng cáo, doanh nghiệp và hệ thống quản lý thực tế được thiết kế bởi SyncViet.',
             'canonical' => Helpers::baseUrl().'/demo',
             'activeNav' => 'demos',
             'demos' => $demos,
@@ -105,6 +128,13 @@ final class PublicController
             return;
         }
         Helpers::syncInstalledLiveDemo($demo);
+        $demo['title'] = Helpers::vietnamizePublicText((string) ($demo['title'] ?? ''));
+        $demo['tagline'] = Helpers::vietnamizePublicText((string) ($demo['tagline'] ?? ''));
+        $demo['summary'] = Helpers::vietnamizePublicText((string) ($demo['summary'] ?? ''));
+        $demo['description'] = Helpers::vietnamizePublicText((string) ($demo['description'] ?? ''));
+        $demo['tech_stack'] = Helpers::vietnamizePublicText((string) ($demo['tech_stack'] ?? ''));
+        $demoFeats = Helpers::decodeStringList((string) ($demo['features_json'] ?? ''));
+        $demo['features_json'] = json_encode(array_map([Helpers::class, 'vietnamizePublicText'], $demoFeats), JSON_UNESCAPED_UNICODE);
 
         // Increment view counter cleanly
         $pdo->prepare('UPDATE demos SET views_count = views_count + 1 WHERE id = ?')->execute([(int) $demo['id']]);
@@ -114,11 +144,15 @@ final class PublicController
         $relatedStmt->execute([(int) $demo['id'], (string) $demo['category']]);
         $related = $relatedStmt->fetchAll();
         Helpers::syncInstalledLiveDemos($related);
+        foreach ($related as &$r) {
+            $r['title'] = Helpers::vietnamizePublicText((string) ($r['title'] ?? ''));
+        }
+        unset($r);
 
         $media = Helpers::demoMedia($demo);
 
         $this->render('public/demo_show', [
-            'seoTitle' => (string) $demo['title'].' — Demo '.Settings::get('site_name', 'SyncViet'),
+            'seoTitle' => (string) $demo['title'].' — Mẫu giao diện '.Settings::get('site_name', 'SyncViet'),
             'seoDesc' => (string) $demo['summary'],
             'seoImage' => $media['og_img'],
             'canonical' => Helpers::baseUrl().'/demo/'.(string) $demo['slug'],
@@ -162,13 +196,15 @@ final class PublicController
 
         $posts = $pdo->query("SELECT * FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT {$perPage} OFFSET {$offset}")->fetchAll();
         foreach ($posts as &$p) {
+            $p['title'] = Helpers::vietnamizePublicText((string) ($p['title'] ?? ''));
+            $p['category'] = Helpers::vietnamizePublicText((string) ($p['category'] ?? ''));
             $p['excerpt'] = Helpers::scrubPublicPriceText((string) ($p['excerpt'] ?? ''));
         }
         unset($p);
 
         $this->render('public/blog', [
-            'seoTitle' => 'Kiến thức Thiết kế Website & SEO — '.Settings::get('site_name', 'SyncViet'),
-            'seoDesc' => 'Chia sẻ kinh nghiệm xây dựng website bán hàng, tối ưu tốc độ tải trang, SEO Google và chuyển đổi quảng cáo hiệu quả.',
+            'seoTitle' => 'Kiến thức Thiết kế Trang web & Tối ưu tìm kiếm — '.Settings::get('site_name', 'SyncViet'),
+            'seoDesc' => 'Chia sẻ kinh nghiệm xây dựng trang web bán hàng, tối ưu tốc độ tải trang, tìm kiếm Google và chuyển đổi quảng cáo hiệu quả.',
             'canonical' => Helpers::baseUrl().'/bai-viet',
             'activeNav' => 'blog',
             'posts' => $posts,
@@ -191,6 +227,8 @@ final class PublicController
             return;
         }
 
+        $post['title'] = Helpers::vietnamizePublicText((string) ($post['title'] ?? ''));
+        $post['category'] = Helpers::vietnamizePublicText((string) ($post['category'] ?? ''));
         $post['excerpt'] = Helpers::scrubPublicPriceText((string) ($post['excerpt'] ?? ''));
         $post['content'] = Helpers::scrubPublicPriceText((string) ($post['content'] ?? ''));
 
@@ -200,6 +238,11 @@ final class PublicController
         $recentStmt = $pdo->prepare('SELECT * FROM posts WHERE is_published = 1 AND id != ? ORDER BY published_at DESC, id DESC LIMIT 3');
         $recentStmt->execute([(int) $post['id']]);
         $recent = $recentStmt->fetchAll();
+        foreach ($recent as &$rp) {
+            $rp['title'] = Helpers::vietnamizePublicText((string) ($rp['title'] ?? ''));
+            $rp['category'] = Helpers::vietnamizePublicText((string) ($rp['category'] ?? ''));
+        }
+        unset($rp);
 
         $this->render('public/post_show', [
             'seoTitle' => (string) $post['title'].' — '.Settings::get('site_name', 'SyncViet'),
@@ -255,7 +298,7 @@ final class PublicController
         }
 
         if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            Helpers::flash('error', 'Địa chỉ Email chưa đúng định dạng.');
+            Helpers::flash('error', 'Địa chỉ thư điện tử chưa đúng định dạng.');
             Helpers::redirect($backUrl);
         }
 
@@ -287,13 +330,13 @@ final class PublicController
             '• <b>SĐT / Zalo:</b> <code>'.Helpers::e($phone).'</code>',
         ];
         if ($email !== '') {
-            $tgLines[] = '• <b>Email:</b> '.Helpers::e($email);
+            $tgLines[] = '• <b>Thư điện tử:</b> '.Helpers::e($email);
         }
         if ($service !== '') {
             $tgLines[] = '• <b>Quan tâm:</b> '.Helpers::e($service);
         }
         if ($demoSlug !== '') {
-            $tgLines[] = '• <b>Mẫu Demo:</b> '.Helpers::e($demoSlug);
+            $tgLines[] = '• <b>Mẫu giao diện:</b> '.Helpers::e($demoSlug);
         }
         if ($budget !== '') {
             $tgLines[] = '• <b>Ngân sách:</b> '.Helpers::e($budget);

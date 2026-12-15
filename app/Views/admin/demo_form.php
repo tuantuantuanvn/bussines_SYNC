@@ -18,8 +18,8 @@ $categories = Helpers::demoCategories();
     <!-- Left Main Fields -->
     <div class="lg:col-span-8 space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1.5">Tên sản phẩm Demo <span class="text-rose-600">*</span></label>
-        <input type="text" name="title" required value="<?= $e((string) ($demo['title'] ?? '')) ?>" placeholder="VD: Aura Commerce — Website Bán Hàng Thời Trang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Tên mẫu giao diện <span class="text-rose-600">*</span></label>
+        <input type="text" name="title" required value="<?= $e((string) ($demo['title'] ?? '')) ?>" placeholder="VD: Mẫu Trang bán hàng Thời trang &amp; Phụ kiện" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -32,29 +32,29 @@ $categories = Helpers::demoCategories();
           </select>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn Slug (bỏ trống tự tạo)</label>
-          <input type="text" name="slug" value="<?= $e((string) ($demo['slug'] ?? '')) ?>" placeholder="web-ban-hang-thoi-trang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn tĩnh (bỏ trống tự tạo)</label>
+          <input type="text" name="slug" value="<?= $e((string) ($demo['slug'] ?? '')) ?>" placeholder="trang-ban-hang-thoi-trang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
         </div>
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1.5">Câu giới thiệu ngắn (Tagline)</label>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Câu giới thiệu ngắn</label>
         <input type="text" name="tagline" value="<?= $e((string) ($demo['tagline'] ?? '')) ?>" placeholder="Giao diện bán lẻ hiện đại, tối ưu 100% trên điện thoại..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1.5">Tóm tắt SEO (hiển thị trên Google)</label>
-        <textarea name="summary" rows="2" placeholder="Mô tả ngắn gọn 1–2 câu về sản phẩm mẫu này..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"><?= $e((string) ($demo['summary'] ?? '')) ?></textarea>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Tóm tắt tìm kiếm (hiển thị trên Google)</label>
+        <textarea name="summary" rows="2" placeholder="Mô tả ngắn gọn 1–2 câu về mẫu giao diện này..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"><?= $e((string) ($demo['summary'] ?? '')) ?></textarea>
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1.5">Mô tả chi tiết sản phẩm Demo</label>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Mô tả chi tiết mẫu giao diện</label>
         <textarea name="description" rows="5" placeholder="Giới thiệu chi tiết bố cục, trải nghiệm người dùng, lợi ích cho khách hàng..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"><?= $e((string) ($demo['description'] ?? '')) ?></textarea>
       </div>
 
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1.5">Danh sách tính năng nổi bật (mỗi dòng 1 tính năng)</label>
-        <textarea name="features_text" rows="5" placeholder="Giao diện chuẩn Mobile & PC&#10;Tích hợp thanh toán VietQR & Zalo&#10;Tối ưu SEO Google tự động xuất Sitemap" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"><?= $e($featuresText) ?></textarea>
+        <textarea name="features_text" rows="5" placeholder="Giao diện tương thích Điện thoại & Máy tính&#10;Tích hợp thanh toán VietQR & Zalo&#10;Tối ưu tìm kiếm Google tự động xuất sơ đồ trang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"><?= $e($featuresText) ?></textarea>
       </div>
 
       <!-- Gallery Multiple Screenshots -->
@@ -67,7 +67,7 @@ $categories = Helpers::demoCategories();
           <div class="mt-3 grid grid-cols-3 sm:grid-cols-4 gap-3">
             <?php foreach ($gallery as $gUrl): ?>
               <label class="relative block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1 cursor-pointer">
-                <img src="<?= $e($gUrl) ?>" alt="Gallery" class="aspect-[16/10] w-full rounded-lg object-cover">
+                <img src="<?= $e($gUrl) ?>" alt="Ảnh thư viện" class="aspect-[16/10] w-full rounded-lg object-cover">
                 <div class="mt-1 flex items-center gap-1.5 px-1 text-[11px] font-medium text-slate-700">
                   <input type="checkbox" name="keep_gallery[]" value="<?= $e($gUrl) ?>" checked>
                   <span>Giữ ảnh này</span>
@@ -82,7 +82,7 @@ $categories = Helpers::demoCategories();
     <!-- Right Sidebar Settings -->
     <div class="lg:col-span-4 space-y-5">
       <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-        <h3 class="text-sm font-extrabold text-slate-900">Ảnh đại diện &amp; Link xem thử</h3>
+        <h3 class="text-sm font-extrabold text-slate-900">Ảnh đại diện &amp; Đường dẫn chạy thử</h3>
 
         <?php
           $media = $isEdit ? Helpers::demoMedia($demo) : ['auto_live' => false, 'live_url' => '', 'img' => '', 'has_custom_thumb' => false];
@@ -100,10 +100,10 @@ $categories = Helpers::demoCategories();
             <?php if ($media['auto_live']): ?>
               <?= Helpers::renderLiveShot($media['live_url'], true) ?>
               <span class="absolute bottom-2 left-2 z-10 rounded-lg bg-emerald-600/95 px-2.5 py-1 text-[11px] font-bold text-white shadow">
-                Đang hiển thị tự động theo file .zip
+                Đang hiển thị tự động theo tệp .zip
               </span>
             <?php else: ?>
-              <img src="<?= $e($media['img']) ?>" alt="Preview" class="w-full h-full object-cover">
+              <img src="<?= $e($media['img']) ?>" alt="Xem trước" class="w-full h-full object-cover">
             <?php endif; ?>
           </div>
         <?php endif; ?>
@@ -112,12 +112,12 @@ $categories = Helpers::demoCategories();
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Tải ảnh đại diện riêng từ máy (tùy chọn — khuyên dùng 16:10)</label>
           <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
           <p class="mt-1 text-[11px] text-slate-500">
-            <strong>Mặc định để trống:</strong> hệ thống tự động hiển thị giao diện thực tế từ file <code>.zip</code> bạn tải lên. Nếu bạn tải ảnh riêng tại đây, hệ thống sẽ ưu tiên lấy ảnh của bạn.
+            <strong>Mặc định để trống:</strong> hệ thống tự động hiển thị giao diện thực tế từ tệp <code>.zip</code> bạn tải lên. Nếu bạn tải ảnh riêng tại đây, hệ thống sẽ ưu tiên lấy ảnh của bạn.
           </p>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Hoặc dán link ảnh thủ công (để trống = Auto theo .zip)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Hoặc dán đường dẫn ảnh thủ công (để trống = Tự động theo .zip)</label>
           <input type="text" name="thumbnail_url" value="<?= $e($manualThumbValue) ?>" placeholder="Để trống để tự động lấy giao diện từ gói .zip..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-600 focus:outline-none">
           <?php if ($isEdit && $media['has_custom_thumb'] && str_starts_with($media['live_url'], '/live/')): ?>
             <label class="mt-2 flex items-center gap-2 text-[11px] font-semibold text-indigo-700 cursor-pointer">
@@ -128,17 +128,17 @@ $categories = Helpers::demoCategories();
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Link Live Demo trực tiếp (tùy chọn)</label>
-          <input type="text" name="live_url" value="<?= $e((string) ($demo['live_url'] ?? '')) ?>" placeholder="https://... hoặc để trống nếu upload zip bên dưới" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn chạy thử trực tiếp (tùy chọn)</label>
+          <input type="text" name="live_url" value="<?= $e((string) ($demo['live_url'] ?? '')) ?>" placeholder="https://... hoặc để trống nếu tải tệp .zip bên dưới" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
           <div class="mt-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/60 p-3">
-            <label class="block text-xs font-bold text-emerald-900 mb-1.5">Upload nguyên dự án (.zip — hỗ trợ đa ngôn ngữ &amp; framework)</label>
+            <label class="block text-xs font-bold text-emerald-900 mb-1.5">Tải nguyên gói dự án (.zip — hỗ trợ đa ngôn ngữ &amp; nền tảng)</label>
             <input type="file" name="demo_zip" accept=".zip,application/zip" class="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
-            <p class="mt-1.5 text-[11px] leading-relaxed text-emerald-900/80">Hỗ trợ mọi loại source (tối đa 150 MB, tự bỏ qua <code>node_modules</code> &amp; <code>.git</code>): <strong>Astro / Vite / React / Vue / Next</strong> (nếu chưa có <code>dist/</code>, hệ thống <strong>tự chạy npm install &amp; npm run build trên server</strong> rồi xóa <code>node_modules</code> chỉ giữ bản giao diện nhẹ — lưu ý chờ ~20–45 giây khi bấm Lưu), <strong>PHP, Laravel/MVC</strong>, <strong>HTML/CSS/JS</strong>. Tự bung ra <code>/live/&lt;slug&gt;/</code>.</p>
+            <p class="mt-1.5 text-[11px] leading-relaxed text-emerald-900/80">Hỗ trợ mọi loại mã nguồn (tối đa 150 MB): hệ thống tự động cài đặt &amp; biên dịch trên máy chủ rồi dọn sạch thư mục tạm, chỉ giữ bản giao diện nhẹ tại <code>/live/&lt;đường-dẫn&gt;/</code>.</p>
             <?php if (! empty($demo['live_url']) && str_starts_with((string) $demo['live_url'], '/live/')): ?>
-              <label class="mt-2 flex items-center gap-2 text-[11px] font-semibold text-red-700"><input type="checkbox" name="remove_live_package" value="1"> Gỡ bản demo live hiện tại (<?= $e((string) $demo['live_url']) ?>)</label>
+              <label class="mt-2 flex items-center gap-2 text-[11px] font-semibold text-red-700"><input type="checkbox" name="remove_live_package" value="1"> Gỡ bản chạy thử hiện tại (<?= $e((string) $demo['live_url']) ?>)</label>
             <?php endif; ?>
           </div>
-          <p class="mt-1 text-[11px] text-slate-500">Nếu điền link, khách sẽ có thêm nút <strong>Live Demo</strong> mở khung xem thử Desktop / Tablet / Mobile.</p>
+          <p class="mt-1 text-[11px] text-slate-500">Khi có bản chạy thử, khách sẽ thấy nút <strong>Chạy thử</strong> mở khung trải nghiệm Máy tính / Máy tính bảng / Điện thoại.</p>
         </div>
       </div>
 
@@ -157,7 +157,7 @@ $categories = Helpers::demoCategories();
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Công nghệ (cách nhau dấu phẩy)</label>
-          <input type="text" name="tech_stack" value="<?= $e((string) ($demo['tech_stack'] ?? 'PHP 8.4, Tailwind CSS, MySQL, SEO')) ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <input type="text" name="tech_stack" value="<?= $e((string) ($demo['tech_stack'] ?? 'PHP 8.4, MySQL, Tối ưu tìm kiếm')) ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
 
         <div>
@@ -178,7 +178,7 @@ $categories = Helpers::demoCategories();
         <div class="pt-2 flex gap-2">
           <a href="/admin/demos" class="flex-1 rounded-xl border border-slate-300 py-2.5 text-center text-xs font-bold text-slate-700 hover:bg-slate-50">Hủy</a>
           <button id="demoSubmitBtn" type="submit" class="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer">
-            <?= $isEdit ? 'Lưu thay đổi' : 'Đăng Demo ngay' ?>
+            <?= $isEdit ? 'Lưu thay đổi' : 'Đăng mẫu ngay' ?>
           </button>
         </div>
       </div>
@@ -198,7 +198,7 @@ $categories = Helpers::demoCategories();
     <h3 class="text-base font-extrabold text-slate-900">Đang tải lên &amp; biên dịch dự án (.zip)...</h3>
     <p class="text-xs leading-relaxed text-slate-600">
       Hệ thống đang giải nén, cài đặt gói phụ thuộc &amp; biên dịch giao diện tĩnh trên máy chủ (Astro / React / Vite / PHP) rồi tự động dọn sạch <code>node_modules</code>.
-      Quá trình này thường mất <strong>15 – 50 giây</strong>, vui lòng giữ nguyên tab này.
+      Quá trình này thường mất <strong>15 – 50 giây</strong>, vui lòng giữ nguyên trang này.
     </p>
     <div class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-slate-700">
       <span>Thời gian xử lý:</span>

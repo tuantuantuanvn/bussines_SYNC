@@ -7,9 +7,9 @@ use SyncViet\Helpers;
 $e = static fn (?string $s): string => Helpers::e($s);
 ?>
 <div class="flex flex-wrap items-center justify-between gap-3">
-  <p class="text-sm text-slate-600">Tổng cộng <strong><?= count($posts) ?></strong> bài viết SEO. Mỗi bài xuất bản đều tự động thêm vào <code>/sitemap.xml</code>.</p>
+  <p class="text-sm text-slate-600">Tổng cộng <strong><?= count($posts) ?></strong> bài viết chuyên môn. Mỗi bài xuất bản đều tự động thêm vào sơ đồ trang.</p>
   <a href="/admin/posts/create" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition">
-    + Viết bài Blog mới
+    + Viết bài mới
   </a>
 </div>
 
@@ -23,7 +23,7 @@ $e = static fn (?string $s): string => Helpers::e($s);
               <?= ! empty($post['is_published']) ? 'Đã đăng' : 'Nháp' ?>
             </span>
             <span class="font-semibold text-indigo-600"><?= $e((string) $post['category']) ?></span>
-            <span class="text-slate-400">&middot; <?= (int) $post['views_count'] ?> view</span>
+            <span class="text-slate-400">&middot; <?= (int) $post['views_count'] ?> lượt xem</span>
           </div>
           <h3 class="mt-1 text-sm font-bold text-slate-900"><?= $e((string) $post['title']) ?></h3>
           <p class="text-xs text-slate-500 truncate"><?= $e((string) $post['excerpt']) ?></p>

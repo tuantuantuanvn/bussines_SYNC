@@ -18,17 +18,17 @@ $statuses = Helpers::leadStatuses();
   <div class="rounded-2xl border border-slate-200 bg-white p-5">
     <p class="text-xs font-semibold text-slate-500">Khách đã chốt đơn</p>
     <p class="mt-2 text-3xl font-extrabold text-emerald-600"><?= $stats['won_leads'] ?></p>
-    <p class="mt-1 text-xs text-slate-500">Cập nhật thủ công trong Leads</p>
+    <p class="mt-1 text-xs text-slate-500">Cập nhật thủ công trong mục Khách báo giá</p>
   </div>
   <div class="rounded-2xl border border-slate-200 bg-white p-5">
-    <p class="text-xs font-semibold text-slate-500">Sản phẩm Demo đang hiện</p>
+    <p class="text-xs font-semibold text-slate-500">Mẫu giao diện đang hiện</p>
     <p class="mt-2 text-3xl font-extrabold text-slate-900"><?= $stats['published_demos'] ?> / <?= $stats['total_demos'] ?></p>
-    <p class="mt-1 text-xs text-slate-500"><?= number_format($stats['demo_views']) ?> tổng lượt xem Demo</p>
+    <p class="mt-1 text-xs text-slate-500"><?= number_format($stats['demo_views']) ?> tổng lượt xem mẫu</p>
   </div>
   <div class="rounded-2xl border border-slate-200 bg-white p-5">
-    <p class="text-xs font-semibold text-slate-500">Bài viết Blog SEO</p>
+    <p class="text-xs font-semibold text-slate-500">Bài viết chuyên môn</p>
     <p class="mt-2 text-3xl font-extrabold text-slate-900"><?= $stats['total_posts'] ?></p>
-    <p class="mt-1 text-xs text-slate-500">Tự động cập nhật vào sitemap.xml</p>
+    <p class="mt-1 text-xs text-slate-500">Tự động cập nhật vào sơ đồ trang</p>
   </div>
 </div>
 
@@ -67,7 +67,7 @@ $statuses = Helpers::leadStatuses();
   <!-- Top Viewed Demos -->
   <div class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white overflow-hidden">
     <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-      <h2 class="text-sm font-extrabold text-slate-900">Sản phẩm Demo được xem nhiều</h2>
+      <h2 class="text-sm font-extrabold text-slate-900">Mẫu giao diện được xem nhiều</h2>
       <a href="/admin/demos" class="text-xs font-bold text-indigo-600 hover:underline">Quản lý →</a>
     </div>
     <div class="divide-y divide-slate-100">
@@ -79,7 +79,7 @@ $statuses = Helpers::leadStatuses();
             </a>
             <p class="text-xs text-slate-500"><?= $e(Helpers::demoCategoryLabel((string) $d['category'])) ?></p>
           </div>
-          <span class="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700"><?= (int) $d['views_count'] ?> view</span>
+          <span class="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700"><?= (int) $d['views_count'] ?> lượt xem</span>
         </div>
       <?php endforeach; ?>
     </div>

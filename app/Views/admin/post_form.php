@@ -22,7 +22,7 @@ $action = $isEdit ? '/admin/posts/'.(int) $post['id'].'/update' : '/admin/posts/
       <input type="text" name="category" value="<?= $e((string) ($post['category'] ?? 'Kinh nghiệm thiết kế')) ?>" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
     </div>
     <div>
-      <label class="block text-xs font-bold text-slate-700 mb-1.5">Slug URL (bỏ trống tự tạo)</label>
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn tĩnh (bỏ trống tự tạo)</label>
       <input type="text" name="slug" value="<?= $e((string) ($post['slug'] ?? '')) ?>" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
     </div>
   </div>
@@ -39,7 +39,7 @@ $action = $isEdit ? '/admin/posts/'.(int) $post['id'].'/update' : '/admin/posts/
   </div>
 
   <div>
-    <label class="block text-xs font-bold text-slate-700 mb-1.5">Đoạn tóm tắt SEO (Meta Description)</label>
+    <label class="block text-xs font-bold text-slate-700 mb-1.5">Đoạn tóm tắt tìm kiếm</label>
     <textarea name="excerpt" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"><?= $e((string) ($post['excerpt'] ?? '')) ?></textarea>
   </div>
 

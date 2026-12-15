@@ -76,7 +76,7 @@ $nav = $activeNav ?? '';
         '@type' => 'ProfessionalService',
         'name' => $siteName,
         'url' => $baseUrl,
-        'description' => $settings['site_description'] ?? '',
+        'description' => Helpers::vietnamizePublicText((string) ($settings['site_description'] ?? '')),
         'email' => $email,
         'areaServed' => 'VN',
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>
@@ -113,13 +113,13 @@ $nav = $activeNav ?? '';
         </span>
         <span class="logo-text">
           <b><?= $e($siteName) ?></b>
-          <i>Web Engineering</i>
+          <i>Thiết kế &amp; Lập trình</i>
         </span>
       </a>
 
       <nav class="nav" aria-label="Điều hướng chính">
         <a href="/demo" class="<?= $nav === 'demos' ? 'is-active' : '' ?>">Kho mẫu</a>
-        <a href="/#sua-web">Sửa &amp; nâng cấp web</a>
+        <a href="/#sua-web">Sửa &amp; nâng cấp</a>
         <a href="/#bang-gia">Gói dịch vụ</a>
         <a href="/#uoc-tinh-chi-phi">Chọn cấu hình</a>
         <a href="/#quy-trinh">Quy trình</a>
@@ -128,10 +128,10 @@ $nav = $activeNav ?? '';
 
       <div class="hdr-cta">
         <?php if ($hotlineObf !== ''): ?>
-          <button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" class="hdr-tel" title="Bấm để xem số Hotline"><?= $e($hotlineMask) ?></button>
+          <button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" class="hdr-tel" title="Bấm để xem số điện thoại"><?= $e($hotlineMask) ?></button>
         <?php endif; ?>
         <a href="/#bao-gia" class="btn btn-primary btn-sm">Nhận báo giá <span class="arrow">→</span></a>
-        <button type="button" id="mobileMenuBtn" class="burger" aria-label="Mở menu" aria-expanded="false" aria-controls="mobileMenu">
+        <button type="button" id="mobileMenuBtn" class="burger" aria-label="Mở trình đơn" aria-expanded="false" aria-controls="mobileMenu">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
         </button>
       </div>
@@ -140,12 +140,12 @@ $nav = $activeNav ?? '';
 
     <div id="mobileMenu" class="mnav">
       <div class="wrap">
-        <a href="/demo"><span>Kho mẫu website</span><span>→</span></a>
-        <a href="/#sua-web"><span>Sửa lỗi &amp; nâng cấp web có sẵn</span><span>→</span></a>
+        <a href="/demo"><span>Kho giao diện mẫu</span><span>→</span></a>
+        <a href="/#sua-web"><span>Sửa lỗi &amp; nâng cấp trang có sẵn</span><span>→</span></a>
         <a href="/#bang-gia"><span>Các gói dịch vụ</span><span>→</span></a>
         <a href="/#uoc-tinh-chi-phi"><span>Chọn cấu hình tính năng</span><span>→</span></a>
         <a href="/#quy-trinh"><span>Quy trình 4 bước</span><span>→</span></a>
-        <a href="/bai-viet"><span>Kiến thức web &amp; SEO</span><span>→</span></a>
+        <a href="/bai-viet"><span>Kiến thức &amp; kinh nghiệm</span><span>→</span></a>
         <a href="/#bao-gia" class="btn btn-primary btn-block">Nhận báo giá miễn phí</a>
       </div>
     </div>
@@ -164,11 +164,11 @@ $nav = $activeNav ?? '';
 
   <footer class="ftr">
     <div class="wrap">
-      <h2 class="ftr-cta">Xây dựng một website chỉn chu để khách hàng <em>tin tưởng</em> ngay lần đầu ghé thăm.</h2>
+      <h2 class="ftr-cta">Xây dựng một trang web chỉn chu để khách hàng <em>tin tưởng</em> ngay lần đầu ghé thăm.</h2>
       <div class="ftr-actions">
         <a href="/#bao-gia" class="btn btn-light">Nhận báo giá <span class="arrow">→</span></a>
         <?php if ($zaloObf !== ''): ?>
-          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Chat qua Zalo ↗</button>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light">Nhắn qua Zalo ↗</button>
         <?php endif; ?>
       </div>
 
@@ -183,10 +183,10 @@ $nav = $activeNav ?? '';
             </span>
             <span class="logo-text">
               <b><?= $e($siteName) ?></b>
-              <i>Web Engineering</i>
+              <i>Thiết kế &amp; Lập trình</i>
             </span>
           </a>
-          <p class="ftr-about"><?= $e($settings['site_description'] ?? '') ?></p>
+          <p class="ftr-about"><?= $e(Helpers::vietnamizePublicText((string) ($settings['site_description'] ?? ''))) ?></p>
           <p class="ftr-about">
             <?= $e($settings['address'] ?? 'TP. Hồ Chí Minh, Việt Nam') ?><br>
             Giờ hỗ trợ: <?= $e($settings['working_hours'] ?? '08:00 – 22:00 (Thứ 2 – Chủ Nhật)') ?>
@@ -196,10 +196,10 @@ $nav = $activeNav ?? '';
         <div>
           <h4>Danh mục</h4>
           <ul>
-            <li><a href="/demo">Kho mẫu website</a></li>
-            <li><a href="/#sua-web">Sửa &amp; nâng cấp web có sẵn</a></li>
+            <li><a href="/demo">Kho giao diện mẫu</a></li>
+            <li><a href="/#sua-web">Sửa &amp; nâng cấp trang có sẵn</a></li>
             <li><a href="/#bang-gia">Các gói dịch vụ</a></li>
-            <li><a href="/#uoc-tinh-chi-phi">Chọn cấu hình web</a></li>
+            <li><a href="/#uoc-tinh-chi-phi">Chọn cấu hình tính năng</a></li>
             <li><a href="/#bao-gia">Liên hệ nhận báo giá</a></li>
             <li><a href="/#quy-trinh">Quy trình triển khai</a></li>
             <li><a href="/bai-viet">Bài viết chuyên môn</a></li>
@@ -210,7 +210,7 @@ $nav = $activeNav ?? '';
           <h4>Kênh làm việc 1–1</h4>
           <ul>
             <?php if ($hotlineObf !== ''): ?>
-              <li class="row"><span>Hotline</span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" title="Bấm để xem số"><b><?= $e($hotlineMask) ?></b></button></li>
+              <li class="row"><span>Điện thoại</span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" title="Bấm để xem số"><b><?= $e($hotlineMask) ?></b></button></li>
             <?php endif; ?>
             <?php if ($zaloObf !== ''): ?>
               <li class="row"><span>Zalo kỹ thuật</span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>"><b>Nhắn Zalo 1–1 ↗</b></button></li>
@@ -219,17 +219,17 @@ $nav = $activeNav ?? '';
               <li class="row"><span>Telegram</span><a href="https://t.me/<?= $e($telegram) ?>" target="_blank" rel="noopener noreferrer"><b>@<?= $e($telegram) ?> ↗</b></a></li>
             <?php endif; ?>
             <?php if ($email !== ''): ?>
-              <li class="row"><span>Email</span><a href="mailto:<?= $e($email) ?>"><b><?= $e($email) ?></b></a></li>
+              <li class="row"><span>Thư điện tử</span><a href="mailto:<?= $e($email) ?>"><b><?= $e($email) ?></b></a></li>
             <?php endif; ?>
           </ul>
         </div>
       </div>
 
       <div class="ftr-bot">
-        <p>&copy; <?= date('Y') ?> <?= $e($siteName) ?> Studio. Thiết kế &amp; phát triển hệ thống website theo tiêu chuẩn riêng.</p>
+        <p>&copy; <?= date('Y') ?> <?= $e($siteName) ?>. Thiết kế &amp; phát triển hệ thống trang web theo tiêu chuẩn riêng.</p>
         <div>
-          <a href="/sitemap.xml">Sitemap XML</a>
-          <a href="/robots.txt">Robots.txt</a>
+          <a href="/sitemap.xml">Sơ đồ trang</a>
+          <a href="/robots.txt">Chỉ mục tìm kiếm</a>
           <a href="/admin">Cổng quản trị</a>
         </div>
       </div>
@@ -338,37 +338,7 @@ $nav = $activeNav ?? '';
               activeShots = Math.max(0, activeShots - 1);
               setTimeout(pumpShots, 60);
             };
-            // Anti-scraper click-to-reveal Hotline & JS-only Zalo opener (zero plaintext phone numbers in HTML)
-      function decodeContact(b64) {
-        try { return atob(b64).split('').reverse().join(''); } catch (_) { return ''; }
-      }
-      function formatPhone(d) {
-        return d.length === 10 ? d.slice(0, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7) : d;
-      }
-      document.addEventListener('click', function (ev) {
-        var zBtn = ev.target.closest('[data-sv-zalo]');
-        if (zBtn) {
-          var zd = decodeContact(zBtn.getAttribute('data-sv-zalo') || '');
-          if (zd) window.open('https://zalo.me/' + zd, '_blank', 'noopener,noreferrer');
-          return;
-        }
-        var tBtn = ev.target.closest('[data-sv-tel]');
-        if (tBtn) {
-          var td = decodeContact(tBtn.getAttribute('data-sv-tel') || '');
-          if (!td) return;
-          if (tBtn.dataset.revealed === '1') {
-            window.location.href = 'tel:' + td;
-          } else {
-            tBtn.dataset.revealed = '1';
-            var formatted = formatPhone(td);
-            var bold = tBtn.querySelector('b');
-            if (bold) bold.textContent = formatted;
-            else tBtn.textContent = formatted;
-            tBtn.title = 'Bấm lần nữa để gọi ' + formatted;
-          }
-        }
-      });
-    })();
+          })();
           if (ifr) {
             ifr.addEventListener('load', done, { once: true });
             ifr.addEventListener('error', done, { once: true });

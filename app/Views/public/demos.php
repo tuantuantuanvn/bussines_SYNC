@@ -18,25 +18,25 @@ $assetImg = static function (string $url): string {
 };
 
 $domainBySlug = [
-    'aura-commerce-web-ban-hang-thoi-trang' => 'aura-atelier.vn',
-    'nexahub-cho-san-pham-so-cong-cu-ai' => 'nexahub.cloud',
-    'lumina-dental-landing-page-nha-khoa-spa' => 'luminadental.vn',
-    'vesta-arch-website-kien-truc-noi-that' => 'vesta-arch.vn',
-    'skyline-realty-website-bat-dong-san' => 'skylinerealty.vn',
-    'bookflow-pro-he-thong-dat-lich-quan-ly' => 'app.bookflow.vn',
+    'aura-commerce-web-ban-hang-thoi-trang' => 'thoitrang-mau.vn',
+    'nexahub-cho-san-pham-so-cong-cu-ai' => 'sanphamso-mau.vn',
+    'lumina-dental-landing-page-nha-khoa-spa' => 'nhakhoa-mau.vn',
+    'vesta-arch-website-kien-truc-noi-that' => 'kientruc-mau.vn',
+    'skyline-realty-website-bat-dong-san' => 'batdongsan-mau.vn',
+    'bookflow-pro-he-thong-dat-lich-quan-ly' => 'datlich-mau.vn',
 ];
 $domainByCategory = [
-    'ecommerce' => 'aura-atelier.vn',
-    'saas' => 'nexahub.cloud',
-    'landing' => 'luminadental.vn',
-    'corporate' => 'vesta-arch.vn',
+    'ecommerce' => 'thoitrang-mau.vn',
+    'saas' => 'sanphamso-mau.vn',
+    'landing' => 'nhakhoa-mau.vn',
+    'corporate' => 'kientruc-mau.vn',
 ];
 ?>
 <section class="page-head">
   <div class="wrap">
     <span class="eyebrow">Kho mẫu thực tế</span>
     <h1 class="h1">Hệ thống giao diện mẫu cho <em>từng ngành</em> kinh doanh.</h1>
-    <p class="lead">Hiện có <strong><?= (int) $total ?> mẫu giao diện</strong> đã chuẩn hóa tốc độ và cấu trúc SEO. Nhấn vào từng mẫu để xem chi tiết tính năng, phóng to giao diện hoặc yêu cầu tùy biến theo thương hiệu riêng.</p>
+    <p class="lead">Hiện có <strong><?= (int) $total ?> mẫu giao diện</strong> đã chuẩn hóa tốc độ và cấu trúc tìm kiếm. Nhấn vào từng mẫu để xem chi tiết tính năng, chạy thử trực tiếp hoặc yêu cầu tùy biến theo thương hiệu riêng.</p>
 
     <div class="toolbar">
       <div class="chips">
@@ -50,7 +50,7 @@ $domainByCategory = [
         <?php if ($category !== 'all'): ?>
           <input type="hidden" name="cat" value="<?= $e($category) ?>">
         <?php endif; ?>
-        <input type="search" name="q" value="<?= $e($q) ?>" placeholder="Tìm theo ngành hàng..." class="input" aria-label="Tìm mẫu website">
+        <input type="search" name="q" value="<?= $e($q) ?>" placeholder="Tìm theo ngành hàng..." class="input" aria-label="Tìm mẫu trang web">
         <button type="submit" class="btn btn-primary">Tìm</button>
       </form>
     </div>
@@ -111,7 +111,7 @@ $domainByCategory = [
                   <div class="demo-actions">
                     <a href="/demo/<?= $e($slug) ?>" class="primary-act">Chi tiết →</a>
                     <?php if ($liveUrl !== ''): ?>
-                      <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer">Live ↗</a>
+                      <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer">Chạy thử ↗</a>
                     <?php endif; ?>
                   </div>
                 </div>

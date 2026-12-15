@@ -7,7 +7,7 @@ use SyncViet\Helpers;
 $e = static fn (?string $s): string => Helpers::e($s);
 ?>
 <div class="space-y-6">
-  <p class="text-sm text-slate-600">Chỉnh sửa trực tiếp bảng giá hiển thị trên Trang chủ <code>syncviet.com</code>.</p>
+  <p class="text-sm text-slate-600">Chỉnh sửa trực tiếp các gói dịch vụ hiển thị trên Trang chủ <code>syncviet.com</code>.</p>
 
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
     <?php foreach ($packages as $pkg): ?>
@@ -36,7 +36,7 @@ $e = static fn (?string $s): string => Helpers::e($s);
             <input type="text" name="name" required value="<?= $e((string) $pkg['name']) ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nhãn phụ (Badge)</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nhãn phụ nổi bật</label>
             <input type="text" name="badge" value="<?= $e((string) ($pkg['badge'] ?? '')) ?>" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
           </div>
         </div>
@@ -84,8 +84,8 @@ $e = static fn (?string $s): string => Helpers::e($s);
     <input type="hidden" name="is_active" value="1">
     <h3 class="text-sm font-extrabold text-indigo-900">+ Thêm gói dịch vụ mới</h3>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <input type="text" name="name" required placeholder="Tên gói (VD: Gói Chăm Sóc Web)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
-      <input type="text" name="price_display" required placeholder="Giá (VD: 500.000 ₫ / tháng)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+      <input type="text" name="name" required placeholder="Tên gói (VD: Gói Chăm Sóc Trang Web)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+      <input type="text" name="price_display" required placeholder="Nhãn báo giá (VD: Liên hệ báo giá)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
       <input type="text" name="billing_note" placeholder="Ghi chú (VD: Bảo trì hàng tháng)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
     </div>
     <textarea name="description" rows="2" placeholder="Mô tả ngắn gói dịch vụ..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"></textarea>
