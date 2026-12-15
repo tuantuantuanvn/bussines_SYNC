@@ -374,6 +374,211 @@ final class Helpers
         return $scheme.'://'.$host;
     }
 
+    // ---------- Live demo packages (static sites uploaded as .zip) ----------
+
+    private const DEMO_MAX_ZIP = 40 * 1024 * 1024;        // 40 MB zip
+    private const DEMO_MAX_UNPACKED = 120 * 1024 * 1024;  // 120 MB extracted
+    private const DEMO_MAX_FILES = 3000;
+    private const DEMO_ALLOWED_EXT = [
+        'html', 'htm', 'css', 'js', 'mjs', 'json', 'txt', 'xml', 'map', 'webmanifest',
+        'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico',
+        'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp4', 'webm', 'mp3', 'ogg', 'pdf',
+    ];
+
+    public static function liveDemoDir(string $slug): string
+    {
+        return SYNCVIET_PUBLIC.'/live/'.$slug;
+    }
+
+    private static function rrmdir(string $dir): void
+    {
+        if (! is_dir($dir)) {
+            return;
+        }
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($it as $f) {
+            $f->isDir() && ! $f->isLink() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+        }
+        @rmdir($dir);
+    }
+
+    public static function removeDemoPackage(string $slug): void
+    {
+        if ($slug !== '' && preg_match('/^[a-z0-9-]+$/', $slug)) {
+            self::rrmdir(self::liveDemoDir($slug));
+        }
+    }
+
+    public static function renameDemoPackage(string $oldSlug, string $newSlug): void
+    {
+        if ($oldSlug === $newSlug || ! preg_match('/^[a-z0-9-]+$/', $oldSlug.$newSlug)) {
+            return;
+        }
+        $from = self::liveDemoDir($oldSlug);
+        $to = self::liveDemoDir($newSlug);
+        if (is_dir($from) && ! is_dir($to)) {
+            @rename($from, $to);
+        }
+    }
+
+    /**
+     * Safely unpack a static-site .zip into public_html/live/<slug>/.
+     *
+     * @return array{ok: bool, error?: string, url?: string, files?: int, size?: int, skipped?: int}
+     */
+    public static function installDemoPackage(array $file, string $slug): array
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            return ['ok' => false, 'error' => 'Máy chủ chưa bật PHP ZipArchive.'];
+        }
+        if (! preg_match('/^[a-z0-9-]+$/', $slug)) {
+            return ['ok' => false, 'error' => 'Slug không hợp lệ.'];
+        }
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || ! is_uploaded_file((string) $file['tmp_name'])) {
+            return ['ok' => false, 'error' => 'Tải file zip thất bại (có thể vượt giới hạn upload của hosting).'];
+        }
+        if ((int) $file['size'] > self::DEMO_MAX_ZIP) {
+            return ['ok' => false, 'error' => 'File zip quá lớn (tối đa '.(self::DEMO_MAX_ZIP / 1048576).' MB).'];
+        }
+        if (strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION)) !== 'zip') {
+            return ['ok' => false, 'error' => 'Chỉ chấp nhận file .zip'];
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open((string) $file['tmp_name']) !== true) {
+            return ['ok' => false, 'error' => 'Không đọc được file zip (file lỗi hoặc đặt mật khẩu).'];
+        }
+
+        // 1) Validate every entry before writing anything
+        $entries = [];
+        $total = 0;
+        $skipped = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $st = $zip->statIndex($i);
+            if ($st === false) {
+                continue;
+            }
+            $name = str_replace('\\', '/', (string) $st['name']);
+            if ($name === '' || str_starts_with($name, '__MACOSX/') || str_ends_with($name, '/')) {
+                continue;
+            }
+            if (str_starts_with($name, '/') || preg_match('#(^|/)\.\.(/|$)#', $name) || preg_match('#^[A-Za-z]:#', $name)) {
+                $zip->close();
+
+                return ['ok' => false, 'error' => 'Zip chứa đường dẫn không an toàn.'];
+            }
+            $base = basename($name);
+            if ($base[0] === '.' || $base === 'Thumbs.db') {
+                $skipped++;
+                continue;
+            }
+            $ext = strtolower(pathinfo($base, PATHINFO_EXTENSION));
+            if (in_array($ext, ['php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'pl', 'py', 'sh', 'cgi', 'asp', 'aspx', 'jsp', 'sql', 'env'], true)) {
+                $zip->close();
+
+                return ['ok' => false, 'error' => 'Gói demo chứa file mã chạy trên server ('.$base.'). Chỉ hỗ trợ demo tĩnh (HTML/CSS/JS). Hãy xuất bản dạng tĩnh (build/export) rồi nén lại.'];
+            }
+            if (! in_array($ext, self::DEMO_ALLOWED_EXT, true)) {
+                $skipped++;
+                continue;
+            }
+            $total += (int) $st['size'];
+            $entries[] = ['i' => $i, 'name' => $name, 'size' => (int) $st['size']];
+            if (count($entries) > self::DEMO_MAX_FILES || $total > self::DEMO_MAX_UNPACKED) {
+                $zip->close();
+
+                return ['ok' => false, 'error' => 'Gói demo quá lớn (tối đa '.self::DEMO_MAX_FILES.' file / '.(self::DEMO_MAX_UNPACKED / 1048576).' MB sau giải nén).'];
+            }
+        }
+
+        // 2) Locate site root = shallowest index.html
+        $root = null;
+        $best = PHP_INT_MAX;
+        foreach ($entries as $en) {
+            if (strtolower(basename($en['name'])) === 'index.html') {
+                $depth = substr_count($en['name'], '/');
+                if ($depth < $best) {
+                    $best = $depth;
+                    $root = $depth === 0 ? '' : substr($en['name'], 0, strrpos($en['name'], '/') + 1);
+                }
+            }
+        }
+        if ($root === null) {
+            $zip->close();
+
+            return ['ok' => false, 'error' => 'Không tìm thấy index.html trong file zip.'];
+        }
+
+        // 3) Extract into a temp dir, then swap atomically
+        $liveRoot = SYNCVIET_PUBLIC.'/live';
+        if (! is_dir($liveRoot) && ! @mkdir($liveRoot, 0755, true)) {
+            $zip->close();
+
+            return ['ok' => false, 'error' => 'Không tạo được thư mục /live (kiểm tra quyền ghi).'];
+        }
+        $tmp = $liveRoot.'/.tmp-'.$slug.'-'.bin2hex(random_bytes(4));
+        @mkdir($tmp, 0755, true);
+
+        $written = 0;
+        $bytes = 0;
+        foreach ($entries as $en) {
+            if ($root !== '' && ! str_starts_with($en['name'], $root)) {
+                continue;
+            }
+            $rel = substr($en['name'], strlen($root));
+            $dest = $tmp.'/'.$rel;
+            $dir = dirname($dest);
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+            $in = $zip->getStream($en['name']);
+            $out = $in ? @fopen($dest, 'wb') : false;
+            if (! $in || ! $out) {
+                if ($in) {
+                    fclose($in);
+                }
+                $zip->close();
+                self::rrmdir($tmp);
+
+                return ['ok' => false, 'error' => 'Lỗi khi giải nén '.$rel];
+            }
+            while (! feof($in)) {
+                $chunk = fread($in, 65536);
+                if ($chunk === false) {
+                    break;
+                }
+                $bytes += strlen($chunk);
+                if ($bytes > self::DEMO_MAX_UNPACKED) {
+                    fclose($in);
+                    fclose($out);
+                    $zip->close();
+                    self::rrmdir($tmp);
+
+                    return ['ok' => false, 'error' => 'Gói demo vượt dung lượng cho phép sau giải nén.'];
+                }
+                fwrite($out, $chunk);
+            }
+            fclose($in);
+            fclose($out);
+            @chmod($dest, 0644);
+            $written++;
+        }
+        $zip->close();
+
+        $final = self::liveDemoDir($slug);
+        self::rrmdir($final);
+        if (! @rename($tmp, $final)) {
+            self::rrmdir($tmp);
+
+            return ['ok' => false, 'error' => 'Không thể đưa gói demo vào /live/'.$slug.'.'];
+        }
+
+        return ['ok' => true, 'url' => '/live/'.$slug.'/', 'files' => $written, 'size' => $bytes, 'skipped' => $skipped];
+    }
+
     public static function sanitizeUrl(?string $url): string
     {
         $trimmed = trim((string) ($url ?? ''));

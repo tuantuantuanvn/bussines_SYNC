@@ -229,7 +229,11 @@ final class AdminController
         Auth::requireAdmin();
         $this->requireCsrf('/admin/demos');
 
+        $row = Database::pdo()->prepare('SELECT slug FROM demos WHERE id = ?');
+        $row->execute([$id]);
+        $delSlug = (string) ($row->fetchColumn() ?: '');
         Database::pdo()->prepare('DELETE FROM demos WHERE id = ?')->execute([$id]);
+        Helpers::removeDemoPackage($delSlug);
         Helpers::flash('success', 'Đã xóa sản phẩm Demo.');
         Helpers::redirect('/admin/demos');
     }
@@ -282,6 +286,27 @@ final class AdminController
 
         $ignoreId = $existing !== null ? (int) $existing['id'] : null;
         $slug = Helpers::uniqueSlug('demos', $rawSlug !== '' ? $rawSlug : $title, $ignoreId);
+
+        // Handle live demo package (.zip static site) -> /live/<slug>/
+        if (! empty($_FILES['demo_zip']['name'])) {
+            $pkg = Helpers::installDemoPackage($_FILES['demo_zip'], $slug);
+            if (! $pkg['ok']) {
+                return ['error' => (string) ($pkg['error'] ?? 'Lỗi tải gói demo.')];
+            }
+            $liveUrl = (string) $pkg['url'];
+        } elseif ($existing !== null) {
+            $oldSlug = (string) ($existing['slug'] ?? '');
+            if ($oldSlug !== '' && $oldSlug !== $slug && str_starts_with((string) ($existing['live_url'] ?? ''), '/live/'.$oldSlug.'/')) {
+                Helpers::renameDemoPackage($oldSlug, $slug);
+                $liveUrl = '/live/'.$slug.'/';
+            }
+        }
+        if (! empty($_POST['remove_live_package']) && $existing !== null) {
+            Helpers::removeDemoPackage((string) ($existing['slug'] ?? ''));
+            if (str_starts_with($liveUrl, '/live/')) {
+                $liveUrl = '';
+            }
+        }
 
         // Handle thumbnail upload or manual URL
         $thumbUrl = trim((string) ($_POST['thumbnail_url'] ?? ($existing['thumbnail_url'] ?? '')));
