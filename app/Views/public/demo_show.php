@@ -95,7 +95,7 @@ $previewDomain = $domainBySlug[$slug]
       <div class="detail-card detail-desc">
         <h2>Mô tả kiến trúc &amp; giải pháp</h2>
         <div class="copy">
-          <?php foreach (preg_split('/\R{2,}/', trim((string) ($demo['description'] ?: $demo['summary']))) ?: [] as $para): ?>
+          <?php foreach (preg_split('/(?:\r\n|\r|\n){2,}/', trim((string) ($demo['description'] ?: $demo['summary']))) ?: [] as $para): ?>
             <p><?= nl2br($e(trim($para))) ?></p>
           <?php endforeach; ?>
         </div>

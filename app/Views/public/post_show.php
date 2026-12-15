@@ -39,7 +39,7 @@ $assetImg = static function (string $url): string {
     <?php endif; ?>
 
     <div class="prose">
-      <?php foreach (preg_split('/\R{2,}/', trim((string) $post['content'])) ?: [] as $block): ?>
+      <?php foreach (preg_split('/(?:\r\n|\r|\n){2,}/', trim((string) $post['content'])) ?: [] as $block): ?>
         <p><?= nl2br($e(trim($block))) ?></p>
       <?php endforeach; ?>
     </div>

@@ -372,8 +372,8 @@ final class AdminController
         }
 
         $features = [];
-        foreach (preg_split('/\R/', $featuresText) ?: [] as $line) {
-            $clean = trim(ltrim(trim($line), '-•*'));
+        foreach (preg_split('/\r\n|\r|\n/', $featuresText) ?: [] as $line) {
+            $clean = trim(preg_replace('/^[\s\-•*]+/u', '', trim($line)) ?? '');
             if ($clean !== '') {
                 $features[] = $clean;
             }
@@ -387,7 +387,7 @@ final class AdminController
             'tagline' => mb_substr($tagline, 0, 255),
             'summary' => $summary,
             'description' => $description,
-            'features_json' => json_encode($features, JSON_UNESCAPED_UNICODE),
+            'features_json' => json_encode($features, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]',
             'tech_stack' => mb_substr($techStack, 0, 255),
             'price_label' => mb_substr($priceLabel, 0, 100),
             'delivery_time' => mb_substr($deliveryTime, 0, 80),
@@ -492,13 +492,13 @@ final class AdminController
         }
 
         $features = [];
-        foreach (preg_split('/\R/', $featuresText) ?: [] as $line) {
-            $clean = trim(ltrim(trim($line), '-•*'));
+        foreach (preg_split('/\r\n|\r|\n/', $featuresText) ?: [] as $line) {
+            $clean = trim(preg_replace('/^[\s\-•*]+/u', '', trim($line)) ?? '');
             if ($clean !== '') {
                 $features[] = $clean;
             }
         }
-        $featuresJson = json_encode($features, JSON_UNESCAPED_UNICODE);
+        $featuresJson = json_encode($features, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]';
         $now = date('Y-m-d H:i:s');
 
         if ($id > 0) {
