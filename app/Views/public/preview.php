@@ -18,12 +18,12 @@ $demoTitle = Helpers::vietnamizePublicText((string) ($demo['title'] ?? ''));
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=6">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=16">
+  <link rel="stylesheet" href="/assets/site.css?v=18">
 </head>
 <body class="pv">
   <header class="pv-bar">
     <div class="l">
-      <a href="/demo/<?= $e((string) $demo['slug']) ?>" class="pv-link">← Chi tiết mẫu</a>
+      <a href="/demo/<?= $e((string) $demo['slug']) ?>" class="pv-link">← Chi tiết<span class="pv-hide-m">&nbsp;mẫu</span></a>
       <span class="pv-title"><?= $e($demoTitle) ?></span>
     </div>
 
@@ -34,8 +34,8 @@ $demoTitle = Helpers::vietnamizePublicText((string) ($demo['title'] ?? ''));
     </div>
 
     <div class="r">
-      <a href="<?= $e($liveUrl) ?>" target="_blank" rel="noopener noreferrer" class="pv-link">Mở cửa sổ mới ↗</a>
-      <a href="/?demo=<?= urlencode((string) $demo['slug']) ?>#bao-gia" class="pv-link is-solid">Đặt làm mẫu này</a>
+      <a href="<?= $e($liveUrl) ?>" target="_blank" rel="noopener noreferrer" class="pv-link">Mở<span class="pv-hide-m">&nbsp;cửa sổ</span>&nbsp;mới ↗</a>
+      <a href="/?demo=<?= urlencode((string) $demo['slug']) ?>#bao-gia" class="pv-link is-solid">Đặt<span class="pv-hide-m">&nbsp;làm</span>&nbsp;mẫu này</a>
     </div>
   </header>
 
