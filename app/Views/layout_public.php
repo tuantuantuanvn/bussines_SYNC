@@ -24,7 +24,7 @@ $ga4 = trim($settings['ga4_measurement_id'] ?? '');
 $gscMeta = trim($settings['gsc_verification_meta'] ?? '');
 $seoImg = isset($seoImage) && is_string($seoImage) && $seoImage !== ''
     ? (str_starts_with($seoImage, 'http') ? $seoImage : $baseUrl.$seoImage)
-    : $baseUrl.'/assets/demos/demo-ecommerce.png?v=5';
+    : $baseUrl.'/assets/og-share.png?v=1';
 $nav = $activeNav ?? '';
 ?>
 <!DOCTYPE html>
@@ -50,10 +50,15 @@ $nav = $activeNav ?? '';
   <meta property="og:description" content="<?= $e($seoDesc ?? '') ?>">
   <meta property="og:url" content="<?= $e($canonical ?? $baseUrl.'/') ?>">
   <meta property="og:image" content="<?= $e($seoImg) ?>">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#F7F6F2">
+  <meta name="twitter:image" content="<?= $e($seoImg) ?>">
+  <meta name="theme-color" content="#1B2638">
 
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=6">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -106,9 +111,9 @@ $nav = $activeNav ?? '';
     <div class="wrap hdr-in">
       <a href="/" class="logo" aria-label="<?= $e($siteName) ?> — Trang chủ">
         <span class="logo-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 40 40" fill="none">
-            <path d="M33 6H15A8 8 0 0 0 15 22H17.5L23 16.5H15A2.5 2.5 0 0 1 15 11.5H27.5Z" fill="currentColor"/>
-            <path d="M7 34H25A8 8 0 0 0 25 18H22.5L17 23.5H25A2.5 2.5 0 0 1 25 28.5H12.5Z" fill="#8AD4B2"/>
+          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+            <path d="M22 15H48L43 23H26.5L23.5 27.5H39.5L34.5 35.5H15L22 15Z" fill="#FFFFFF"/>
+            <path d="M42 49H16L21 41H37.5L40.5 36.5H24.5L29.5 28.5H49L42 49Z" fill="#6EE7B7"/>
           </svg>
         </span>
         <span class="logo-text">
@@ -176,9 +181,9 @@ $nav = $activeNav ?? '';
         <div>
           <a href="/" class="logo">
             <span class="logo-mark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 40 40" fill="none">
-                <path d="M33 6H15A8 8 0 0 0 15 22H17.5L23 16.5H15A2.5 2.5 0 0 1 15 11.5H27.5Z" fill="currentColor"/>
-                <path d="M7 34H25A8 8 0 0 0 25 18H22.5L17 23.5H25A2.5 2.5 0 0 1 25 28.5H12.5Z" fill="#165B40"/>
+              <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+                <path d="M22 15H48L43 23H26.5L23.5 27.5H39.5L34.5 35.5H15L22 15Z" fill="#1B2638"/>
+                <path d="M42 49H16L21 41H37.5L40.5 36.5H24.5L29.5 28.5H49L42 49Z" fill="#165B40"/>
               </svg>
             </span>
             <span class="logo-text">

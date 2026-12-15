@@ -1,5 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#14130F"/>
-  <path d="M46 14H26A10 10 0 0 0 26 34H29.5L36.5 27H26A3 3 0 0 1 26 21H39Z" fill="#F6F4EE"/>
-  <path d="M18 50H38A10 10 0 0 0 38 30H34.5L27.5 37H38A3 3 0 0 1 38 43H25Z" fill="#9ED0B6"/>
+  <defs>
+    <linearGradient id="svBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#24344D"/>
+      <stop offset="100%" stop-color="#131D2B"/>
+    </linearGradient>
+    <linearGradient id="svMint" x1="16" y1="30" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#22C58B"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#svBg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#3B5070" stroke-opacity="0.55" stroke-width="1.5"/>
+  <!-- Upper geometric Sync-S ribbon (White) -->
+  <path d="M22 15H48L43 23H26.5L23.5 27.5H39.5L34.5 35.5H15L22 15Z" fill="#FFFFFF"/>
+  <!-- Lower interlocking Sync-S ribbon (Emerald Mint) -->
+  <path d="M42 49H16L21 41H37.5L40.5 36.5H24.5L29.5 28.5H49L42 49Z" fill="url(#svMint)"/>
 </svg>

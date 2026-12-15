@@ -27,7 +27,9 @@ $navItems = [
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title><?= $e($pageTitle ?? 'Quản trị') ?> — Quản trị SyncViet</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=6">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -43,7 +45,7 @@ $navItems = [
     <!-- Sidebar (Desktop) -->
     <aside class="hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div class="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-        <span class="flex size-8 items-center justify-center rounded-xl bg-indigo-600 text-white font-black text-sm">S</span>
+        <img src="/favicon.svg?v=6" alt="SyncViet" width="32" height="32" class="size-8 rounded-lg">
         <div class="leading-tight">
           <span class="block text-sm font-extrabold text-slate-900"><?= $e($settings['site_name'] ?? 'SyncViet') ?></span>
           <span class="block text-[10px] font-semibold text-indigo-600 uppercase">Hệ thống quản trị</span>
