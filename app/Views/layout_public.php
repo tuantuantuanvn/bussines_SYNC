@@ -116,11 +116,11 @@ $nav = $activeNav ?? '';
       </a>
 
       <nav class="nav" aria-label="Điều hướng chính">
-        <a href="/#nang-luc">Tiêu chuẩn kỹ thuật</a>
         <a href="/demo" class="<?= $nav === 'demos' ? 'is-active' : '' ?>">Kho mẫu</a>
-        <a href="/#uoc-tinh-chi-phi">Dự toán</a>
         <a href="/#bang-gia">Bảng giá</a>
+        <a href="/#uoc-tinh-chi-phi">Dự toán</a>
         <a href="/#quy-trinh">Quy trình</a>
+        <a href="/#nang-luc">Tiêu chuẩn</a>
         <a href="/bai-viet" class="<?= $nav === 'blog' ? 'is-active' : '' ?>">Kiến thức</a>
       </nav>
 
@@ -138,11 +138,11 @@ $nav = $activeNav ?? '';
 
     <div id="mobileMenu" class="mnav">
       <div class="wrap">
-        <a href="/#nang-luc"><span>Tiêu chuẩn kỹ thuật</span><span>→</span></a>
         <a href="/demo"><span>Kho mẫu website</span><span>→</span></a>
-        <a href="/#uoc-tinh-chi-phi"><span>Dự toán chi phí</span><span>→</span></a>
         <a href="/#bang-gia"><span>Bảng giá trọn gói</span><span>→</span></a>
+        <a href="/#uoc-tinh-chi-phi"><span>Dự toán chi phí</span><span>→</span></a>
         <a href="/#quy-trinh"><span>Quy trình &amp; cam kết</span><span>→</span></a>
+        <a href="/#nang-luc"><span>Tiêu chuẩn kỹ thuật</span><span>→</span></a>
         <a href="/bai-viet"><span>Kiến thức web &amp; SEO</span><span>→</span></a>
         <a href="/#bao-gia" class="btn btn-primary btn-block">Nhận báo giá miễn phí</a>
       </div>
@@ -194,11 +194,12 @@ $nav = $activeNav ?? '';
         <div>
           <h4>Danh mục</h4>
           <ul>
-            <li><a href="/#nang-luc">Tiêu chuẩn kỹ thuật</a></li>
             <li><a href="/demo">Kho mẫu website</a></li>
+            <li><a href="/#bang-gia">Bảng giá trọn gói</a></li>
             <li><a href="/#uoc-tinh-chi-phi">Bảng tính dự toán</a></li>
-            <li><a href="/#bang-gia">Bảng giá niêm yết</a></li>
+            <li><a href="/#bao-gia">Đặt thiết kế &amp; báo giá</a></li>
             <li><a href="/#quy-trinh">Quy trình &amp; cam kết</a></li>
+            <li><a href="/#nang-luc">Tiêu chuẩn kỹ thuật</a></li>
             <li><a href="/bai-viet">Bài viết chuyên môn</a></li>
           </ul>
         </div>

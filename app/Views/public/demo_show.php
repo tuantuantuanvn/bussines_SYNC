@@ -32,7 +32,8 @@ $domainBySlug = [
     'bookflow-pro-he-thong-dat-lich-quan-ly' => 'app.bookflow.vn',
 ];
 $slug = (string) $demo['slug'];
-$previewDomain = $domainBySlug[$slug] ?? 'preview.syncviet.com';
+$previewDomain = $domainBySlug[$slug]
+    ?? (str_starts_with($liveUrl, '/live/') ? 'syncviet.com'.$liveUrl : mb_strimwidth($slug.'.syncviet.com', 0, 32, '…'));
 ?>
 <div class="crumbs">
   <div class="wrap">
@@ -167,11 +168,13 @@ $previewDomain = $domainBySlug[$slug] ?? 'preview.syncviet.com';
           <?php
             $relSlug = (string) $item['slug'];
             $relMedia = Helpers::demoMedia($item);
+            $relDomain = $domainBySlug[$relSlug]
+                ?? (str_starts_with($relMedia['live_url'], '/live/') ? mb_strimwidth('syncviet.com/live/'.$relSlug, 0, 30, '…') : mb_strimwidth($relSlug.'.syncviet.com', 0, 28, '…'));
           ?>
           <article class="demo">
             <div class="demo-chrome">
               <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span><?= $e($domainBySlug[$relSlug] ?? 'preview.syncviet.com') ?></span>
+              <span><?= $e($relDomain) ?></span>
             </div>
             <a href="/demo/<?= $e($relSlug) ?>" class="demo-thumb">
               <?php if ($relMedia['auto_live']): ?>

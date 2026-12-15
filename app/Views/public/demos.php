@@ -77,7 +77,8 @@ $domainByCategory = [
             $liveUrl = $media['live_url'];
             $catCode = (string) ($demo['category'] ?? 'corporate');
             $slug = (string) $demo['slug'];
-            $cardDomain = $domainBySlug[$slug] ?? ($domainByCategory[$catCode] ?? 'preview.syncviet.com');
+            $cardDomain = $domainBySlug[$slug]
+                ?? (str_starts_with($liveUrl, '/live/') ? mb_strimwidth('syncviet.com/live/'.$slug, 0, 30, '…') : mb_strimwidth($slug.'.syncviet.com', 0, 28, '…'));
           ?>
           <article class="demo">
             <div class="demo-chrome">
