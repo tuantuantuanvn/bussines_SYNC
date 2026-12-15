@@ -131,9 +131,9 @@ $categories = Helpers::demoCategories();
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn chạy thử trực tiếp (tùy chọn)</label>
           <input type="text" name="live_url" value="<?= $e((string) ($demo['live_url'] ?? '')) ?>" placeholder="https://... hoặc để trống nếu tải tệp .zip bên dưới" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
           <div class="mt-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/60 p-3">
-            <label class="block text-xs font-bold text-emerald-900 mb-1.5">Tải nguyên gói dự án (.zip — hỗ trợ đa ngôn ngữ &amp; nền tảng)</label>
-            <input type="file" name="demo_zip" accept=".zip,application/zip" class="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
-            <p class="mt-1.5 text-[11px] leading-relaxed text-emerald-900/80">Hỗ trợ mọi loại mã nguồn (tối đa 150 MB): hệ thống tự động cài đặt &amp; biên dịch trên máy chủ rồi dọn sạch thư mục tạm, chỉ giữ bản giao diện nhẹ tại <code>/live/&lt;đường-dẫn&gt;/</code>.</p>
+            <label class="block text-xs font-bold text-emerald-900 mb-1.5">Tải gói dự án (.zip) hoặc tệp đơn (.tsx, .jsx, .html)</label>
+            <input type="file" name="demo_zip" accept=".zip,.tsx,.jsx,.html,.htm,application/zip" class="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
+            <p class="mt-1.5 text-[11px] leading-relaxed text-emerald-900/80">Hỗ trợ cả tệp đơn React (<code>.tsx</code> / <code>.jsx</code>), <code>.html</code> hoặc nguyên gói dự án <code>.zip</code> (tối đa 150 MB): hệ thống tự động dựng bản chạy thử tại <code>/live/&lt;đường-dẫn&gt;/</code>.</p>
             <?php if (! empty($demo['live_url']) && str_starts_with((string) $demo['live_url'], '/live/')): ?>
               <label class="mt-2 flex items-center gap-2 text-[11px] font-semibold text-red-700"><input type="checkbox" name="remove_live_package" value="1"> Gỡ bản chạy thử hiện tại (<?= $e((string) $demo['live_url']) ?>)</label>
             <?php endif; ?>

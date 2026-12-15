@@ -1382,20 +1382,66 @@ PHP;
      */
     public static function installDemoPackage(array $file, string $slug): array
     {
-        if (! class_exists(\ZipArchive::class)) {
-            return ['ok' => false, 'error' => 'Máy chủ chưa bật PHP ZipArchive.'];
-        }
         if (! preg_match('/^[a-z0-9-]+$/', $slug)) {
             return ['ok' => false, 'error' => 'Slug không hợp lệ.'];
         }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || ! is_uploaded_file((string) $file['tmp_name'])) {
-            return ['ok' => false, 'error' => 'Tải file zip thất bại (kiểm tra giới hạn upload_max_filesize / post_max_size trên hosting).'];
+            return ['ok' => false, 'error' => 'Tải tệp thất bại (kiểm tra giới hạn upload_max_filesize / post_max_size trên hosting).'];
         }
         if ((int) $file['size'] > self::DEMO_MAX_ZIP) {
-            return ['ok' => false, 'error' => 'File zip quá lớn (tối đa '.(self::DEMO_MAX_ZIP / 1048576).' MB).'];
+            return ['ok' => false, 'error' => 'Tệp quá lớn (tối đa '.(self::DEMO_MAX_ZIP / 1048576).' MB).'];
         }
-        if (strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION)) !== 'zip') {
-            return ['ok' => false, 'error' => 'Chỉ chấp nhận định dạng .zip'];
+
+        $uploadExt = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+
+        // Direct single-file upload support: .tsx / .jsx (React) or .html / .htm (Static) without needing to zip!
+        if (in_array($uploadExt, ['tsx', 'jsx', 'html', 'htm'], true)) {
+            $liveRoot = SYNCVIET_PUBLIC.'/live';
+            if (! is_dir($liveRoot) && ! @mkdir($liveRoot, 0755, true)) {
+                return ['ok' => false, 'error' => 'Không tạo được thư mục /live (kiểm tra quyền ghi).'];
+            }
+            $rawCode = (string) @file_get_contents((string) $file['tmp_name']);
+            if (trim($rawCode) === '') {
+                return ['ok' => false, 'error' => 'Tệp tải lên bị rỗng.'];
+            }
+            $tmpPub = $liveRoot.'/.tmp-'.$slug.'-'.bin2hex(random_bytes(4));
+            @mkdir($tmpPub, 0755, true);
+            $baseHref = '/live/'.$slug.'/';
+            if (in_array($uploadExt, ['tsx', 'jsx'], true)) {
+                $entryFile = 'app.'.$uploadExt;
+                file_put_contents($tmpPub.'/'.$entryFile, $rawCode);
+                file_put_contents($tmpPub.'/index.html', self::buildReactSingleRunnerHtml($entryFile, $rawCode, $slug));
+                $singleLabel = 'React Live ('.$uploadExt.')';
+                $singleMode = 'react_single';
+            } else {
+                file_put_contents($tmpPub.'/index.html', $rawCode);
+                $singleLabel = 'HTML Tĩnh';
+                $singleMode = 'web_root';
+            }
+            self::rrmdir(self::liveAppDir($slug));
+            $finalPub = self::liveDemoDir($slug);
+            self::rrmdir($finalPub);
+            if (! @rename($tmpPub, $finalPub)) {
+                self::rrmdir($tmpPub);
+
+                return ['ok' => false, 'error' => 'Không thể kích hoạt thư mục /live/'.$slug.'.'];
+            }
+
+            return [
+                'ok' => true,
+                'url' => $baseHref,
+                'files' => $singleMode === 'react_single' ? 2 : 1,
+                'size' => strlen($rawCode),
+                'mode' => $singleMode,
+                'label' => $singleLabel,
+            ];
+        }
+
+        if ($uploadExt !== 'zip') {
+            return ['ok' => false, 'error' => 'Chỉ chấp nhận định dạng .zip, .tsx, .jsx hoặc .html'];
+        }
+        if (! class_exists(\ZipArchive::class)) {
+            return ['ok' => false, 'error' => 'Máy chủ chưa bật PHP ZipArchive.'];
         }
 
         $zip = new \ZipArchive();
@@ -1580,6 +1626,27 @@ PHP;
             }
         }
 
+        // Tier E2: Standalone React .tsx / .jsx component (no package.json & no index.html — e.g. single-file React landing page)
+        if ($mode === 'explorer') {
+            $reactCandidates = [];
+            foreach ($entries as $en) {
+                $b = basename($en['name']);
+                $ext = strtolower(pathinfo($b, PATHINFO_EXTENSION));
+                if (in_array($ext, ['tsx', 'jsx'], true)) {
+                    $dir = str_contains($en['name'], '/') ? substr($en['name'], 0, strrpos($en['name'], '/') + 1) : '';
+                    $depth = substr_count($en['name'], '/');
+                    $prefer = preg_match('/^(app|index|main|page|home|landing)/i', $b) ? 0 : 5;
+                    $reactCandidates[$depth * 10 + $prefer] = [$dir, $b];
+                }
+            }
+            if ($reactCandidates !== []) {
+                ksort($reactCandidates);
+                [$rootPrefix, $customEntryFile] = reset($reactCandidates);
+                $mode = 'react_single';
+                $modeLabel = 'React Live ('.$customEntryFile.')';
+            }
+        }
+
         // Tier F: Universal Source Explorer fallback
         if ($mode === 'explorer') {
             $topDirs = [];
@@ -1722,6 +1789,10 @@ PHP;
             self::rewriteExtractedSubfolderPaths($tmpPub, $baseHref);
             $safeTarget = addslashes($customEntryFile);
             file_put_contents($tmpPub.'/index.php', "<?php header('Location: ./{$safeTarget}'); exit;\n");
+        } elseif ($mode === 'react_single') {
+            $entryPath = $tmpPub.'/'.$customEntryFile;
+            $rawReact = is_file($entryPath) ? (string) file_get_contents($entryPath) : '';
+            file_put_contents($tmpPub.'/index.html', self::buildReactSingleRunnerHtml($customEntryFile, $rawReact, $slug));
         } elseif ($mode === 'flask_template') {
             $tplPath = $tmpPub.'/'.$customEntryFile;
             $tpl = is_file($tplPath) ? (string) file_get_contents($tplPath) : '';
@@ -1764,6 +1835,124 @@ PHP;
             'mode' => $mode,
             'label' => $modeLabel,
         ];
+    }
+
+    /**
+     * Build a zero-server-overhead instant React + TypeScript + Tailwind live runner (index.html)
+     * for standalone .tsx / .jsx demo files (automatically resolves react, lucide-react, framer-motion, etc. via esm.sh).
+     */
+    private static function buildReactSingleRunnerHtml(string $entryFile, string $sourceCode, string $slug): string
+    {
+        $imports = [
+            'react' => 'https://esm.sh/react@18.3.1',
+            'react-dom' => 'https://esm.sh/react-dom@18.3.1',
+            'react-dom/client' => 'https://esm.sh/react-dom@18.3.1/client',
+            'react/jsx-runtime' => 'https://esm.sh/react@18.3.1/jsx-runtime',
+        ];
+
+        // Auto-discover any third-party npm packages imported in the .tsx/.jsx file (e.g. lucide-react, framer-motion, recharts, clsx...)
+        if (preg_match_all('/(?:import|export)\s+(?:[^;\'"]+?\s+from\s+)?[\'"]([a-zA-Z0-9@][a-zA-Z0-9._\/-]*)[\'"]/', $sourceCode, $m)) {
+            foreach (array_unique($m[1]) as $pkg) {
+                if (isset($imports[$pkg]) || str_starts_with($pkg, '.') || str_starts_with($pkg, '/')) {
+                    continue;
+                }
+                $imports[$pkg] = 'https://esm.sh/'.$pkg.'?external=react,react-dom&deps=react@18.3.1,react-dom@18.3.1';
+            }
+        }
+
+        $importMapJson = json_encode(['imports' => $imports], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '{}';
+        $entryJson = json_encode('./'.ltrim($entryFile, './'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '"./app.tsx"';
+        $fileNameJson = json_encode(basename($entryFile), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '"app.tsx"';
+        $title = htmlspecialchars(ucwords(str_replace('-', ' ', $slug)), ENT_QUOTES, 'UTF-8');
+
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{$title} — Bản chạy thử SyncViet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+  <script type="importmap">
+{$importMapJson}
+  </script>
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    #sv-react-boot {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      font-family: system-ui, -apple-system, sans-serif; color: #334155; background: #F7F6F2;
+    }
+    .sv-spin {
+      width: 28px; height: 28px; border: 3px solid #CBD5E1; border-top-color: #165B40;
+      border-radius: 50%; animation: svSpin .75s linear infinite;
+    }
+    @keyframes svSpin { to { transform: rotate(360deg); } }
+    #sv-react-err {
+      max-width: 720px; margin: 40px auto; padding: 20px 24px; border-radius: 12px;
+      background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div id="sv-react-boot">
+      <div class="sv-spin"></div>
+      <div style="font-size:13.5px;font-weight:600">Đang khởi chạy giao diện mẫu...</div>
+    </div>
+  </div>
+  <script type="module">
+    import React from 'react';
+    import { createRoot } from 'react-dom/client';
+
+    window.React = React;
+
+    async function boot() {
+      const rootEl = document.getElementById('root');
+      try {
+        const res = await fetch({$entryJson});
+        if (!res.ok) throw new Error('Không tải được tệp nguồn (' + res.status + ')');
+        const source = await res.text();
+        if (!window.Babel) throw new Error('Không tải được trình biên dịch giao diện (Babel).');
+
+        const compiled = window.Babel.transform(source, {
+          filename: {$fileNameJson},
+          presets: [
+            ['react', { runtime: 'classic' }],
+            ['typescript', { isTSX: true, allExtensions: true }]
+          ],
+          sourceType: 'module'
+        });
+
+        const blob = new Blob([compiled.code], { type: 'text/javascript;charset=utf-8' });
+        const modUrl = URL.createObjectURL(blob);
+        const mod = await import(modUrl);
+        URL.revokeObjectURL(modUrl);
+
+        let App = mod.default;
+        if (typeof App !== 'function') {
+          for (const key of Object.keys(mod)) {
+            if (typeof mod[key] === 'function' && /^[A-Z]/.test(key)) {
+              App = mod[key];
+              break;
+            }
+          }
+        }
+        if (typeof App !== 'function') {
+          throw new Error('Không tìm thấy thành phần giao diện mặc định (export default) trong tệp React.');
+        }
+
+        createRoot(rootEl).render(React.createElement(App));
+      } catch (err) {
+        console.error(err);
+        rootEl.innerHTML = '<div id="sv-react-err"><strong>Lỗi khởi chạy bản mẫu React:</strong>\\n\\n' + String(err && err.message ? err.message : err) + '</div>';
+      }
+    }
+    boot();
+  </script>
+</body>
+</html>
+HTML;
     }
 
     /**
