@@ -53,8 +53,12 @@ $hasActiveFilter = ($fbActive !== '' && $fbActive !== 'all') || $fbSearchValue !
   data-sv-unit="<?= $e($fbUnitLabel) ?>"
 >
   <div class="sv-filter-row">
-    <!-- Single-line scrollable category rail (clean on mobile, segmented on desktop) -->
+    <!-- Single-line scrollable category rail with clickable < > scroll chevrons -->
     <div class="sv-filter-rail-wrap">
+      <button type="button" class="sv-rail-nav is-prev" data-sv-rail-dir="-1" aria-label="Xem danh mục trước">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+
       <div class="sv-filter-rail" role="tablist" aria-label="Lọc theo danh mục">
         <?php foreach ($fbItems as $item): ?>
           <?php
@@ -91,6 +95,10 @@ $hasActiveFilter = ($fbActive !== '' && $fbActive !== 'all') || $fbSearchValue !
           <?php endif; ?>
         <?php endforeach; ?>
       </div>
+
+      <button type="button" class="sv-rail-nav is-next" data-sv-rail-dir="1" aria-label="Xem thêm danh mục">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
     </div>
 
     <?php if ($fbSearchEnabled): ?>
@@ -146,33 +154,6 @@ $hasActiveFilter = ($fbActive !== '' && $fbActive !== 'all') || $fbSearchValue !
           </div>
         <?php endif; ?>
       </div>
-    <?php endif; ?>
-  </div>
-
-  <!-- Compact live status & quick action bar -->
-  <div class="sv-filter-sub">
-    <div class="sv-filter-status">
-      <span class="sv-filter-dot" aria-hidden="true"></span>
-      <span data-sv-status-text>
-        <?php if ($fbSearchValue !== ''): ?>
-          Tìm thấy <strong><?= $fbTotalCount ?></strong> <?= $e($fbUnitLabel) ?> cho “<strong><?= $e($fbSearchValue) ?></strong>”
-        <?php else: ?>
-          Đang hiển thị <strong><?= $fbTotalCount ?></strong> <?= $e($fbUnitLabel) ?>
-        <?php endif; ?>
-      </span>
-
-      <?php if ($fbMode === 'server' && $hasActiveFilter): ?>
-        <a href="<?= $e($fbResetUrl) ?>" class="sv-filter-reset">Xóa bộ lọc ✕</a>
-      <?php elseif ($fbMode === 'client'): ?>
-        <button type="button" data-sv-reset class="sv-filter-reset hidden">Xóa bộ lọc ✕</button>
-      <?php endif; ?>
-    </div>
-
-    <?php if ($fbActionLink !== null): ?>
-      <a href="<?= $e((string) ($fbActionLink['href'] ?? '#')) ?>" class="sv-filter-link">
-        <span><?= $e((string) ($fbActionLink['label'] ?? '')) ?></span>
-        <span class="arrow">→</span>
-      </a>
     <?php endif; ?>
   </div>
 </div>

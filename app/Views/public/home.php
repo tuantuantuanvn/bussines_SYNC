@@ -313,13 +313,9 @@ $steps = [
           'items' => $homeFilterItems,
           'active' => 'all',
           'searchEnabled' => true,
-          'searchPlaceholder' => 'Tìm nhanh mẫu theo ngành (spa, nội thất, nha khoa...)',
+          'searchPlaceholder' => 'Tìm theo ngành (spa, nội thất...)',
           'totalCount' => count($demos),
           'unitLabel' => 'mẫu giao diện',
-          'actionLink' => [
-              'href' => '/demo',
-              'label' => 'Mở toàn bộ kho mẫu ('.(int) $totalDemos.')',
-          ],
       ];
       require SYNCVIET_APP.'/Views/components/filter_bar.php';
     ?>
@@ -390,7 +386,7 @@ $steps = [
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
-        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-sv-reset]')?.click()" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-filter-key=\'all\']')?.click();var si=document.querySelector('#homeDemoFilter [data-sv-search-input]');if(si){si.value='';si.dispatchEvent(new Event('input'));}" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>
@@ -439,7 +435,7 @@ $steps = [
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
-        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-sv-reset]')?.click()" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-filter-key=\'all\']')?.click();var si=document.querySelector('#homeDemoFilter [data-sv-search-input]');if(si){si.value='';si.dispatchEvent(new Event('input'));}" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>
@@ -731,7 +727,7 @@ $steps = [
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
-        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-sv-reset]')?.click()" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-filter-key=\'all\']')?.click();var si=document.querySelector('#homeDemoFilter [data-sv-search-input]');if(si){si.value='';si.dispatchEvent(new Event('input'));}" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>
@@ -875,7 +871,7 @@ $steps = [
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
-        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-sv-reset]')?.click()" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-filter-key=\'all\']')?.click();var si=document.querySelector('#homeDemoFilter [data-sv-search-input]');if(si){si.value='';si.dispatchEvent(new Event('input'));}" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>

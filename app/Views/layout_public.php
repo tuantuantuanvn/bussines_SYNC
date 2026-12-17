@@ -72,7 +72,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=25">
+  <link rel="stylesheet" href="/assets/site.css?v=26">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -463,10 +463,35 @@ $nav = $activeNav ?? '';
       document.querySelectorAll('[data-sv-filter]').forEach(function (bar) {
         var mode = bar.getAttribute('data-sv-filter') || 'client';
         var rail = bar.querySelector('.sv-filter-rail');
+        var prevNav = bar.querySelector('.sv-rail-nav.is-prev');
+        var nextNav = bar.querySelector('.sv-rail-nav.is-next');
         var activeTab = bar.querySelector('.sv-ftab.is-active');
-        if (rail && activeTab && rail.scrollWidth > rail.clientWidth) {
-          var targetScroll = activeTab.offsetLeft - (rail.clientWidth - activeTab.clientWidth) / 2;
-          rail.scrollLeft = Math.max(0, targetScroll);
+
+        function syncRailArrows() {
+          if (!rail) return;
+          var maxScroll = rail.scrollWidth - rail.clientWidth;
+          if (prevNav) prevNav.classList.toggle('is-show', rail.scrollLeft > 4);
+          if (nextNav) nextNav.classList.toggle('is-show', maxScroll > 4 && rail.scrollLeft < maxScroll - 4);
+        }
+
+        if (rail) {
+          if (activeTab && rail.scrollWidth > rail.clientWidth) {
+            var targetScroll = activeTab.offsetLeft - (rail.clientWidth - activeTab.clientWidth) / 2;
+            rail.scrollLeft = Math.max(0, targetScroll);
+          }
+          syncRailArrows();
+          rail.addEventListener('scroll', syncRailArrows, { passive: true });
+          window.addEventListener('resize', syncRailArrows, { passive: true });
+          if (prevNav) {
+            prevNav.addEventListener('click', function () {
+              rail.scrollBy({ left: -Math.max(150, Math.round(rail.clientWidth * 0.65)), behavior: 'smooth' });
+            });
+          }
+          if (nextNav) {
+            nextNav.addEventListener('click', function () {
+              rail.scrollBy({ left: Math.max(150, Math.round(rail.clientWidth * 0.65)), behavior: 'smooth' });
+            });
+          }
         }
         if (mode !== 'client') return;
 
