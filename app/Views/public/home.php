@@ -289,15 +289,40 @@ $steps = [
       <p class="lead">Tùy biến 100% màu sắc, bố cục và tính năng theo thương hiệu riêng của bạn.</p>
     </div>
 
-    <div class="filter-bar reveal">
-      <div class="chips" id="demoFilterBar">
-        <button type="button" data-filter="all" class="chip demo-filter-btn is-active">Tất cả (<?= count($demos) ?>)</button>
-        <?php foreach ($categories as $code => $label): ?>
-          <button type="button" data-filter="<?= $e($code) ?>" class="chip demo-filter-btn"><?= $e($label) ?></button>
-        <?php endforeach; ?>
-      </div>
-      <a href="/demo" class="link">Mở toàn bộ kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
-    </div>
+    <?php
+      $homeCatCounts = [];
+      foreach ($demos as $dm) {
+          $c = (string) ($dm['category'] ?? 'corporate');
+          $homeCatCounts[$c] = ($homeCatCounts[$c] ?? 0) + 1;
+      }
+      $homeFilterItems = [
+          ['key' => 'all', 'label' => 'Tất cả', 'count' => count($demos)],
+      ];
+      foreach ($categories as $code => $label) {
+          $homeFilterItems[] = [
+              'key' => $code,
+              'label' => $label,
+              'count' => (int) ($homeCatCounts[$code] ?? 0),
+          ];
+      }
+      $filterBar = [
+          'id' => 'homeDemoFilter',
+          'mode' => 'client',
+          'target' => '#demoCardsGrid .demo-card',
+          'emptyId' => 'homeDemoEmpty',
+          'items' => $homeFilterItems,
+          'active' => 'all',
+          'searchEnabled' => true,
+          'searchPlaceholder' => 'Tìm nhanh mẫu theo ngành (spa, nội thất, nha khoa...)',
+          'totalCount' => count($demos),
+          'unitLabel' => 'mẫu giao diện',
+          'actionLink' => [
+              'href' => '/demo',
+              'label' => 'Mở toàn bộ kho mẫu ('.(int) $totalDemos.')',
+          ],
+      ];
+      require SYNCVIET_APP.'/Views/components/filter_bar.php';
+    ?>
 
     <div class="demo-grid" id="demoCardsGrid">
       <?php foreach ($demos as $demo): ?>
@@ -308,8 +333,14 @@ $steps = [
           $catCode = (string) ($demo['category'] ?? 'corporate');
           $slug = (string) $demo['slug'];
           $cardDomain = $resolveDemoDomain($slug, $liveUrl);
+          $searchHaystack = mb_strtolower(trim(
+              (string) ($demo['title'] ?? '').' '.
+              (string) ($demo['tagline'] ?? '').' '.
+              (string) ($demo['summary'] ?? '').' '.
+              Helpers::demoCategoryLabel($catCode)
+          ), 'UTF-8');
         ?>
-        <article data-category="<?= $e($catCode) ?>" class="demo demo-card reveal">
+        <article data-category="<?= $e($catCode) ?>" data-search="<?= $e($searchHaystack) ?>" class="demo demo-card reveal">
           <div class="demo-chrome">
             <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span class="demo-chrome-url"><?= $e($cardDomain) ?></span>
@@ -354,6 +385,15 @@ $steps = [
         </article>
       <?php endforeach; ?>
     </div>
+
+    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:18px">
+      <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
+      <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
+      <div class="row">
+        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-sv-reset]')?.click()" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -393,6 +433,15 @@ $steps = [
           <button type="button" onclick="selectQuotePackage('<?= $e(addslashes((string) $pkg['name'])) ?>')" class="btn btn-block <?= $isPopular ? 'btn-light' : 'btn-primary' ?>">Nhận báo giá gói này <span class="arrow">→</span></button>
         </div>
       <?php endforeach; ?>
+    </div>
+
+    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:18px">
+      <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
+      <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
+      <div class="row">
+        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-sv-reset]')?.click()" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
+      </div>
     </div>
   </div>
 </section>
@@ -677,6 +726,15 @@ $steps = [
         </div>
       <?php endforeach; ?>
     </div>
+
+    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:18px">
+      <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
+      <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
+      <div class="row">
+        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-sv-reset]')?.click()" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -812,6 +870,15 @@ $steps = [
         </article>
       <?php endforeach; ?>
     </div>
+
+    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:18px">
+      <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
+      <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
+      <div class="row">
+        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-sv-reset]')?.click()" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
+      </div>
+    </div>
   </div>
 </section>
 <?php endif; ?>
@@ -927,16 +994,7 @@ $steps = [
   }
   restartStageProgress();
 
-  // 2. Demo category filter
-  document.querySelectorAll('.demo-filter-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const cat = btn.getAttribute('data-filter');
-      document.querySelectorAll('.demo-filter-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
-      document.querySelectorAll('.demo-card').forEach((card) => {
-        card.classList.toggle('hidden', cat !== 'all' && card.getAttribute('data-category') !== cat);
-      });
-    });
-  });
+  // 2. Demo filter is handled automatically by the shared [data-sv-filter] controller in layout_public.php
 
   // 3. Interactive Feature Configurator (no public pricing)
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

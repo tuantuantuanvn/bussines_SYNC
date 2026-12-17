@@ -72,7 +72,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=24">
+  <link rel="stylesheet" href="/assets/site.css?v=25">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -449,6 +449,107 @@ $nav = $activeNav ?? '';
       // Stagger child reveal transitions naturally
       document.querySelectorAll('.demo-grid .reveal, .pkgs .reveal, .steps .reveal, .specimens .reveal, .posts .reveal').forEach(function (el, idx) {
         el.style.transitionDelay = ((idx % 4) * 55) + 'ms';
+      });
+
+      // Shared Reusable Filter Toolbar Controller ([data-sv-filter])
+      function normalizeVi(str) {
+        return String(str || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd')
+          .trim();
+      }
+      document.querySelectorAll('[data-sv-filter]').forEach(function (bar) {
+        var mode = bar.getAttribute('data-sv-filter') || 'client';
+        var rail = bar.querySelector('.sv-filter-rail');
+        var activeTab = bar.querySelector('.sv-ftab.is-active');
+        if (rail && activeTab && rail.scrollWidth > rail.clientWidth) {
+          var targetScroll = activeTab.offsetLeft - (rail.clientWidth - activeTab.clientWidth) / 2;
+          rail.scrollLeft = Math.max(0, targetScroll);
+        }
+        if (mode !== 'client') return;
+
+        var targetSel = bar.getAttribute('data-sv-target') || '';
+        var emptyId = bar.getAttribute('data-sv-empty') || '';
+        var unit = bar.getAttribute('data-sv-unit') || 'mục';
+        var cards = targetSel ? Array.prototype.slice.call(document.querySelectorAll(targetSel)) : [];
+        var tabs = bar.querySelectorAll('.sv-ftab[data-filter-key]');
+        var searchInput = bar.querySelector('[data-sv-search-input]');
+        var clearBtn = bar.querySelector('[data-sv-search-clear]');
+        var resetBtn = bar.querySelector('[data-sv-reset]');
+        var statusText = bar.querySelector('[data-sv-status-text]');
+        var emptyEl = emptyId ? document.getElementById(emptyId) : null;
+        var currentCat = 'all';
+
+        function applyClientFilter() {
+          var rawQ = searchInput ? searchInput.value.trim() : '';
+          var normQ = normalizeVi(rawQ);
+          var visible = 0;
+
+          cards.forEach(function (card) {
+            var cardCat = card.getAttribute('data-category') || '';
+            var cardHay = normalizeVi(card.getAttribute('data-search') || card.textContent || '');
+            var matchCat = currentCat === 'all' || cardCat === currentCat;
+            var matchQ = !normQ || cardHay.indexOf(normQ) !== -1;
+            var show = matchCat && matchQ;
+            card.classList.toggle('hidden', !show);
+            if (show) {
+              visible++;
+              card.classList.add('is-visible');
+            }
+          });
+
+          if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
+          if (resetBtn) resetBtn.classList.toggle('hidden', currentCat === 'all' && !rawQ);
+          if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
+          if (statusText) {
+            if (rawQ) {
+              statusText.innerHTML = 'Tìm thấy <strong>' + visible + '</strong> ' + unit + ' cho “<strong>' + rawQ.replace(/[<>&"]/g, '') + '</strong>”';
+            } else {
+              statusText.innerHTML = 'Đang hiển thị <strong>' + visible + '</strong> ' + unit;
+            }
+          }
+        }
+
+        tabs.forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            currentCat = tab.getAttribute('data-filter-key') || 'all';
+            tabs.forEach(function (t) {
+              var on = t === tab;
+              t.classList.toggle('is-active', on);
+              t.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            if (rail && rail.scrollWidth > rail.clientWidth) {
+              var left = tab.offsetLeft - (rail.clientWidth - tab.clientWidth) / 2;
+              rail.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+            }
+            applyClientFilter();
+          });
+        });
+
+        if (searchInput) {
+          searchInput.addEventListener('input', applyClientFilter);
+        }
+        if (clearBtn) {
+          clearBtn.addEventListener('click', function () {
+            if (searchInput) { searchInput.value = ''; searchInput.focus(); }
+            applyClientFilter();
+          });
+        }
+        if (resetBtn) {
+          resetBtn.addEventListener('click', function () {
+            currentCat = 'all';
+            if (searchInput) searchInput.value = '';
+            tabs.forEach(function (t) {
+              var isAll = (t.getAttribute('data-filter-key') === 'all');
+              t.classList.toggle('is-active', isAll);
+              t.setAttribute('aria-selected', isAll ? 'true' : 'false');
+            });
+            if (rail) rail.scrollTo({ left: 0, behavior: 'smooth' });
+            applyClientFilter();
+          });
+        }
       });
 
       // Prevent accidental pinch-zoom & double-tap zoom on mobile (especially iOS Safari)

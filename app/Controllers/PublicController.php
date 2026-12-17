@@ -103,6 +103,15 @@ final class PublicController
         }
         unset($d);
 
+        $catCounts = ['all' => 0];
+        $catRows = $pdo->query('SELECT category, COUNT(*) AS cnt FROM demos WHERE is_published = 1 GROUP BY category')->fetchAll();
+        foreach ($catRows as $cr) {
+            $cKey = (string) ($cr['category'] ?? '');
+            $cNum = (int) ($cr['cnt'] ?? 0);
+            $catCounts[$cKey] = $cNum;
+            $catCounts['all'] += $cNum;
+        }
+
         $this->render('public/demos', [
             'seoPage' => 'demos',
             'seoTitle' => 'Kho Giao Diện Mẫu Thực Tế — '.Settings::get('site_name', 'SyncViet'),
@@ -111,6 +120,7 @@ final class PublicController
             'activeNav' => 'demos',
             'demos' => $demos,
             'category' => $category,
+            'categoryCounts' => $catCounts,
             'q' => $q,
             'page' => $page,
             'lastPage' => $lastPage,
@@ -191,15 +201,52 @@ final class PublicController
     public function blog(): void
     {
         $pdo = Database::pdo();
+        $category = trim((string) ($_GET['cat'] ?? 'all'));
+        $q = trim((string) ($_GET['q'] ?? ''));
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 9;
 
-        $total = (int) $pdo->query('SELECT COUNT(*) FROM posts WHERE is_published = 1')->fetchColumn();
+        // Collect all published categories with counts
+        $rawCats = $pdo->query('SELECT category, COUNT(*) AS cnt FROM posts WHERE is_published = 1 GROUP BY category ORDER BY cnt DESC, category ASC')->fetchAll();
+        $catCounts = ['all' => 0];
+        $blogCategories = [];
+        foreach ($rawCats as $cr) {
+            $rawName = trim((string) ($cr['category'] ?? ''));
+            $cnt = (int) ($cr['cnt'] ?? 0);
+            $catCounts['all'] += $cnt;
+            if ($rawName !== '') {
+                $blogCategories[$rawName] = Helpers::vietnamizePublicText($rawName);
+                $catCounts[$rawName] = $cnt;
+            }
+        }
+
+        $where = ['is_published = 1'];
+        $params = [];
+        if ($category !== '' && $category !== 'all' && isset($blogCategories[$category])) {
+            $where[] = 'category = ?';
+            $params[] = $category;
+        } else {
+            $category = 'all';
+        }
+        if ($q !== '') {
+            $where[] = '(title LIKE ? OR excerpt LIKE ? OR category LIKE ?)';
+            $like = '%'.$q.'%';
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        $whereSql = implode(' AND ', $where);
+        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM posts WHERE {$whereSql}");
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
         $lastPage = max(1, (int) ceil($total / $perPage));
         $page = min($page, $lastPage);
         $offset = ($page - 1) * $perPage;
 
-        $posts = $pdo->query("SELECT * FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT {$perPage} OFFSET {$offset}")->fetchAll();
+        $stmt = $pdo->prepare("SELECT * FROM posts WHERE {$whereSql} ORDER BY published_at DESC, id DESC LIMIT {$perPage} OFFSET {$offset}");
+        $stmt->execute($params);
+        $posts = $stmt->fetchAll();
         foreach ($posts as &$p) {
             $p['title'] = Helpers::vietnamizePublicText((string) ($p['title'] ?? ''));
             $p['category'] = Helpers::vietnamizePublicText((string) ($p['category'] ?? ''));
@@ -214,6 +261,10 @@ final class PublicController
             'canonical' => Helpers::baseUrl().'/bai-viet',
             'activeNav' => 'blog',
             'posts' => $posts,
+            'category' => $category,
+            'blogCategories' => $blogCategories,
+            'categoryCounts' => $catCounts,
+            'q' => $q,
             'page' => $page,
             'lastPage' => $lastPage,
             'total' => $total,

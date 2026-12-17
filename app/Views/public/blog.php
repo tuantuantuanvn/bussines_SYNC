@@ -1,5 +1,9 @@
 <?php
 /** @var list<array<string, mixed>> $posts */
+/** @var string $category */
+/** @var array<string, string> $blogCategories */
+/** @var array<string, int> $categoryCounts */
+/** @var string $q */
 /** @var int $page */
 /** @var int $lastPage */
 /** @var int $total */
@@ -7,6 +11,10 @@
 use SyncViet\Helpers;
 
 $e = static fn (?string $s): string => Helpers::e($s);
+$category = $category ?? 'all';
+$blogCategories = is_array($blogCategories ?? null) ? $blogCategories : [];
+$categoryCounts = is_array($categoryCounts ?? null) ? $categoryCounts : [];
+$q = trim((string) ($q ?? ''));
 $assetImg = static function (string $url): string {
     if (str_starts_with($url, '/assets/demos/')) {
         return explode('?', $url, 2)[0].'?v=5';
@@ -19,6 +27,39 @@ $assetImg = static function (string $url): string {
     <span class="eyebrow">Góc chuyên môn</span>
     <h1 class="h1">Kinh nghiệm thiết kế trang web, tìm kiếm &amp; <em>tối ưu chuyển đổi.</em></h1>
     <p class="lead">Chia sẻ thực tế về kiến trúc trang web tốc độ cao, danh mục tối ưu tìm kiếm Google và cách xây dựng trang đích thuyết phục khách hàng doanh nghiệp.</p>
+
+    <?php
+      $blogFilterItems = [
+          [
+              'key' => 'all',
+              'label' => 'Tất cả bài viết',
+              'count' => isset($categoryCounts['all']) ? (int) $categoryCounts['all'] : (int) $total,
+              'href' => '/bai-viet'.($q !== '' ? '?q='.urlencode($q) : ''),
+          ],
+      ];
+      foreach ($blogCategories as $rawCat => $labelCat) {
+          $blogFilterItems[] = [
+              'key' => $rawCat,
+              'label' => $labelCat,
+              'count' => (int) ($categoryCounts[$rawCat] ?? 0),
+              'href' => '/bai-viet?cat='.urlencode($rawCat).($q !== '' ? '&q='.urlencode($q) : ''),
+          ];
+      }
+      $filterBar = [
+          'id' => 'blogFilter',
+          'mode' => 'server',
+          'items' => $blogFilterItems,
+          'active' => $category,
+          'searchEnabled' => true,
+          'searchAction' => '/bai-viet',
+          'searchValue' => $q,
+          'searchPlaceholder' => 'Tìm bài viết chuyên môn...',
+          'totalCount' => (int) $total,
+          'unitLabel' => 'bài viết',
+          'resetUrl' => '/bai-viet',
+      ];
+      require SYNCVIET_APP.'/Views/components/filter_bar.php';
+    ?>
   </div>
 </section>
 
@@ -26,8 +67,13 @@ $assetImg = static function (string $url): string {
   <div class="wrap">
     <?php if ($posts === []): ?>
       <div class="empty">
-        <b>Chưa có bài viết nào được xuất bản</b>
-        <p>Nội dung chuyên môn đang được biên tập — vui lòng quay lại sau.</p>
+        <b>Chưa tìm thấy bài viết phù hợp</b>
+        <p><?= ($q !== '' || $category !== 'all') ? 'Hãy thử từ khóa khác hoặc bấm nút bên dưới để xem toàn bộ bài viết.' : 'Nội dung chuyên môn đang được biên tập — vui lòng quay lại sau.' ?></p>
+        <?php if ($q !== '' || $category !== 'all'): ?>
+          <div class="row">
+            <a href="/bai-viet" class="btn btn-ghost">Xem tất cả bài viết</a>
+          </div>
+        <?php endif; ?>
       </div>
     <?php else: ?>
       <div class="posts">
@@ -50,7 +96,14 @@ $assetImg = static function (string $url): string {
       <?php if ($lastPage > 1): ?>
         <nav class="pager" aria-label="Phân trang">
           <?php for ($p = 1; $p <= $lastPage; $p++): ?>
-            <a href="/bai-viet<?= $p > 1 ? '?page='.$p : '' ?>" class="<?= $p === $page ? 'is-active' : '' ?>"><?= $p ?></a>
+            <?php
+              $bqs = http_build_query(array_filter([
+                  'cat' => $category !== 'all' ? $category : null,
+                  'q' => $q !== '' ? $q : null,
+                  'page' => $p > 1 ? $p : null,
+              ]));
+            ?>
+            <a href="/bai-viet<?= $bqs !== '' ? '?'.$bqs : '' ?>" class="<?= $p === $page ? 'is-active' : '' ?>"><?= $p ?></a>
           <?php endfor; ?>
         </nav>
       <?php endif; ?>

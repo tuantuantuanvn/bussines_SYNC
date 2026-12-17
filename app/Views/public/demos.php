@@ -38,22 +38,39 @@ $domainByCategory = [
     <h1 class="h1">Hệ thống giao diện mẫu cho <em>từng ngành</em> kinh doanh.</h1>
     <p class="lead">Hiện có <strong><?= (int) $total ?> mẫu giao diện</strong> đã chuẩn hóa tốc độ và cấu trúc tìm kiếm. Nhấn vào từng mẫu để xem chi tiết tính năng, chạy thử trực tiếp hoặc yêu cầu tùy biến theo thương hiệu riêng.</p>
 
-    <div class="toolbar">
-      <div class="chips">
-        <a href="/demo<?= $q !== '' ? '?q='.urlencode($q) : '' ?>" class="chip <?= $category === 'all' ? 'is-active' : '' ?>">Tất cả</a>
-        <?php foreach ($categories as $code => $label): ?>
-          <a href="/demo?cat=<?= $e($code) ?><?= $q !== '' ? '&q='.urlencode($q) : '' ?>" class="chip <?= $category === $code ? 'is-active' : '' ?>"><?= $e($label) ?></a>
-        <?php endforeach; ?>
-      </div>
-
-      <form method="GET" action="/demo" class="search">
-        <?php if ($category !== 'all'): ?>
-          <input type="hidden" name="cat" value="<?= $e($category) ?>">
-        <?php endif; ?>
-        <input type="search" name="q" value="<?= $e($q) ?>" placeholder="Tìm theo ngành hàng..." class="input" aria-label="Tìm mẫu trang web">
-        <button type="submit" class="btn btn-primary">Tìm</button>
-      </form>
-    </div>
+    <?php
+      $catCounts = isset($categoryCounts) && is_array($categoryCounts) ? $categoryCounts : [];
+      $demoFilterItems = [
+          [
+              'key' => 'all',
+              'label' => 'Tất cả',
+              'count' => isset($catCounts['all']) ? (int) $catCounts['all'] : null,
+              'href' => '/demo'.($q !== '' ? '?q='.urlencode($q) : ''),
+          ],
+      ];
+      foreach ($categories as $code => $label) {
+          $demoFilterItems[] = [
+              'key' => $code,
+              'label' => $label,
+              'count' => isset($catCounts[$code]) ? (int) $catCounts[$code] : 0,
+              'href' => '/demo?cat='.urlencode($code).($q !== '' ? '&q='.urlencode($q) : ''),
+          ];
+      }
+      $filterBar = [
+          'id' => 'catalogDemoFilter',
+          'mode' => 'server',
+          'items' => $demoFilterItems,
+          'active' => $category,
+          'searchEnabled' => true,
+          'searchAction' => '/demo',
+          'searchValue' => $q,
+          'searchPlaceholder' => 'Tìm theo ngành hàng, tính năng...',
+          'totalCount' => (int) $total,
+          'unitLabel' => 'mẫu giao diện',
+          'resetUrl' => '/demo',
+      ];
+      require SYNCVIET_APP.'/Views/components/filter_bar.php';
+    ?>
   </div>
 </section>
 
