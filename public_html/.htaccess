@@ -11,13 +11,13 @@ Options -Indexes
     # Protect hidden files (.env, .htaccess, .git, etc.)
     RewriteRule "(^|/)\." - [F,L]
 
+    # Flag live demo sandboxes, preview shells & cron endpoint as noindex before serving static files
+    RewriteRule ^(live|preview|cron)(/|$) - [E=NOINDEX_ROUTE:1]
+
     # Serve existing static files directly
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
-
-    # Flag live demo sandboxes, preview shells & cron endpoint as noindex (LiteSpeed & Apache safe)
-    RewriteRule ^(live|preview|cron)(/|$) - [E=NOINDEX_ROUTE:1]
 
     # Route all requests to front controller
     RewriteRule ^ index.php [L]
