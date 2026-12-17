@@ -794,6 +794,9 @@ final class AdminController
                     Helpers::flash('error', 'Mã Google Analytics 4 không hợp lệ (định dạng chuẩn: G-XXXXXXXXXX).');
                     Helpers::redirect('/admin/settings');
                 }
+                if (in_array($key, ['gsc_verification_meta', 'bing_verification_meta', 'coccoc_verification_meta'], true)) {
+                    $val = Seo::cleanVerificationToken($val);
+                }
                 $pairs[$key] = $val;
             }
         }
@@ -905,9 +908,9 @@ final class AdminController
         Settings::setMany([
             'indexnow_enabled' => isset($_POST['indexnow_enabled']) ? '1' : '0',
             'seo_auto_ping_on_save' => isset($_POST['seo_auto_ping_on_save']) ? '1' : '0',
-            'gsc_verification_meta' => trim((string) ($_POST['gsc_verification_meta'] ?? '')),
-            'bing_verification_meta' => trim((string) ($_POST['bing_verification_meta'] ?? '')),
-            'coccoc_verification_meta' => trim((string) ($_POST['coccoc_verification_meta'] ?? '')),
+            'gsc_verification_meta' => Seo::cleanVerificationToken((string) ($_POST['gsc_verification_meta'] ?? '')),
+            'bing_verification_meta' => Seo::cleanVerificationToken((string) ($_POST['bing_verification_meta'] ?? '')),
+            'coccoc_verification_meta' => Seo::cleanVerificationToken((string) ($_POST['coccoc_verification_meta'] ?? '')),
         ]);
 
         Helpers::flash('success', 'Đã lưu cài đặt SEO & mã xác minh công cụ tìm kiếm.');

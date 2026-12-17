@@ -93,11 +93,27 @@ final class Seo
         if (! array_key_exists('seo_auto_ping_on_save', $all)) {
             $defaults['seo_auto_ping_on_save'] = '1';
         }
+        if (trim($all['gsc_verification_meta'] ?? '') === '') {
+            $defaults['gsc_verification_meta'] = 'K0fGB2ft4W_9FniJaULteXKeyLgLqb-GS3Tq6SH9PNw';
+        }
         if ($defaults !== []) {
             Settings::setMany($defaults);
         }
 
         self::$schemaEnsured = true;
+    }
+
+    public static function cleanVerificationToken(?string $raw): string
+    {
+        $val = trim((string) ($raw ?? ''));
+        if ($val === '') {
+            return '';
+        }
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $val, $m)) {
+            return trim($m[1]);
+        }
+
+        return trim($val, "\"' \t\r\n");
     }
 
     public static function indexNowKey(): string

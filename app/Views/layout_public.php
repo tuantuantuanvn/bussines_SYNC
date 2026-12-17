@@ -9,6 +9,7 @@
 /** @var string $baseUrl */
 
 use SyncViet\Helpers;
+use SyncViet\Seo;
 
 $e = static fn (?string $s): string => Helpers::e($s);
 $siteName = $settings['site_name'] ?? 'SyncViet';
@@ -21,9 +22,9 @@ $zaloObf = Helpers::obfuscateContact($zalo);
 $telegram = ltrim(trim($settings['telegram'] ?? ''), '@');
 $email = trim($settings['email'] ?? '');
 $ga4 = trim($settings['ga4_measurement_id'] ?? '');
-$gscMeta = trim($settings['gsc_verification_meta'] ?? '');
-$bingMeta = trim($settings['bing_verification_meta'] ?? '');
-$coccocMeta = trim($settings['coccoc_verification_meta'] ?? '');
+$gscMeta = Seo::cleanVerificationToken($settings['gsc_verification_meta'] ?? '') ?: 'K0fGB2ft4W_9FniJaULteXKeyLgLqb-GS3Tq6SH9PNw';
+$bingMeta = Seo::cleanVerificationToken($settings['bing_verification_meta'] ?? '');
+$coccocMeta = Seo::cleanVerificationToken($settings['coccoc_verification_meta'] ?? '');
 $seoImg = isset($seoImage) && is_string($seoImage) && $seoImage !== ''
     ? (str_starts_with($seoImage, 'http') ? $seoImage : $baseUrl.$seoImage)
     : $baseUrl.'/assets/og-share.png?v=1';
