@@ -194,6 +194,7 @@ final class Database
                 is_published TINYINT(1) NOT NULL DEFAULT 1,
                 views_count INT NOT NULL DEFAULT 0,
                 published_at DATETIME NULL,
+                scheduled_at DATETIME NULL,
                 created_at DATETIME NOT NULL,
                 updated_at DATETIME NOT NULL
             ){$engine}
@@ -223,6 +224,30 @@ final class Database
                 bucket_key VARCHAR(160) NOT NULL PRIMARY KEY,
                 hits INT NOT NULL DEFAULT 1,
                 reset_at INT NOT NULL
+            ){$engine}
+        ");
+
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS seo_indexnow_log (
+                id {$idCol},
+                url VARCHAR(500) NOT NULL,
+                url_hash CHAR(64) NOT NULL UNIQUE,
+                engine VARCHAR(40) NOT NULL DEFAULT 'indexnow',
+                http_status INT NOT NULL DEFAULT 0,
+                status VARCHAR(20) NOT NULL DEFAULT 'pending',
+                response_note VARCHAR(255) NULL,
+                content_updated_at DATETIME NULL,
+                pinged_at DATETIME NOT NULL
+            ){$engine}
+        ");
+
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS seo_runs (
+                id {$idCol},
+                task VARCHAR(40) NOT NULL,
+                summary VARCHAR(500) NOT NULL,
+                details_json {$textLong} NULL,
+                created_at DATETIME NOT NULL
             ){$engine}
         ");
 

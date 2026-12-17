@@ -6,6 +6,7 @@ namespace SyncViet\Controllers;
 
 use SyncViet\Database;
 use SyncViet\Helpers;
+use SyncViet\Seo;
 use SyncViet\Settings;
 
 final class PublicController
@@ -42,6 +43,7 @@ final class PublicController
         $totalDemos = (int) $pdo->query('SELECT COUNT(*) FROM demos WHERE is_published = 1')->fetchColumn();
 
         $this->render('public/home', [
+            'seoPage' => 'home',
             'seoTitle' => Settings::get('site_name', 'SyncViet').' — '.Helpers::vietnamizePublicText(Settings::get('site_tagline', 'Thiết kế Trang web Chuyên Nghiệp')),
             'seoDesc' => Helpers::vietnamizePublicText(Settings::get('site_description')),
             'canonical' => Helpers::baseUrl().'/',
@@ -102,6 +104,7 @@ final class PublicController
         unset($d);
 
         $this->render('public/demos', [
+            'seoPage' => 'demos',
             'seoTitle' => 'Kho Giao Diện Mẫu Thực Tế — '.Settings::get('site_name', 'SyncViet'),
             'seoDesc' => 'Khám phá kho mẫu trang web bán hàng, trang đích quảng cáo, doanh nghiệp và hệ thống quản lý thực tế được thiết kế bởi SyncViet.',
             'canonical' => Helpers::baseUrl().'/demo',
@@ -152,6 +155,7 @@ final class PublicController
         $media = Helpers::demoMedia($demo);
 
         $this->render('public/demo_show', [
+            'seoPage' => 'demo_show',
             'seoTitle' => (string) $demo['title'].' — Mẫu giao diện '.Settings::get('site_name', 'SyncViet'),
             'seoDesc' => (string) $demo['summary'],
             'seoImage' => $media['og_img'],
@@ -179,6 +183,7 @@ final class PublicController
             return;
         }
 
+        header('X-Robots-Tag: noindex, nofollow');
         $settings = Settings::all();
         require SYNCVIET_APP.'/Views/public/preview.php';
     }
@@ -203,6 +208,7 @@ final class PublicController
         unset($p);
 
         $this->render('public/blog', [
+            'seoPage' => 'blog',
             'seoTitle' => 'Kiến thức Thiết kế Trang web & Tối ưu tìm kiếm — '.Settings::get('site_name', 'SyncViet'),
             'seoDesc' => 'Chia sẻ kinh nghiệm xây dựng trang web bán hàng, tối ưu tốc độ tải trang, tìm kiếm Google và chuyển đổi quảng cáo hiệu quả.',
             'canonical' => Helpers::baseUrl().'/bai-viet',
@@ -245,6 +251,7 @@ final class PublicController
         unset($rp);
 
         $this->render('public/post_show', [
+            'seoPage' => 'post_show',
             'seoTitle' => (string) $post['title'].' — '.Settings::get('site_name', 'SyncViet'),
             'seoDesc' => (string) $post['excerpt'],
             'seoImage' => (string) ($post['cover_url'] ?? ''),
@@ -354,60 +361,223 @@ final class PublicController
 
     public function sitemap(): void
     {
-        $base = Helpers::baseUrl();
-        $pdo = Database::pdo();
-        $demos = $pdo->query('SELECT slug, updated_at FROM demos WHERE is_published = 1 ORDER BY id DESC')->fetchAll();
-        $posts = $pdo->query('SELECT slug, updated_at FROM posts WHERE is_published = 1 ORDER BY id DESC')->fetchAll();
+        $items = Seo::collectSiteUrls();
 
         header('Content-Type: application/xml; charset=UTF-8');
+        header('Cache-Control: public, max-age=1800');
         echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
-        echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+        echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
 
-        $staticUrls = [
-            ['loc' => $base.'/', 'priority' => '1.0', 'freq' => 'daily'],
-            ['loc' => $base.'/demo', 'priority' => '0.9', 'freq' => 'daily'],
-            ['loc' => $base.'/bai-viet', 'priority' => '0.8', 'freq' => 'weekly'],
-        ];
-        foreach ($staticUrls as $u) {
+        foreach ($items as $item) {
+            $type = $item['type'];
+            [$freq, $priority] = match ($type) {
+                'home' => ['daily', '1.0'],
+                'demos' => ['daily', '0.9'],
+                'demo' => ['weekly', '0.85'],
+                'blog' => ['weekly', '0.8'],
+                'post' => ['monthly', '0.75'],
+                default => ['weekly', '0.6'],
+            };
+            $lastmod = date('c', strtotime($item['updated_at']) ?: time());
             echo "  <url>\n";
-            echo '    <loc>'.Helpers::e($u['loc'])."</loc>\n";
-            echo '    <changefreq>'.$u['freq']."</changefreq>\n";
-            echo '    <priority>'.$u['priority']."</priority>\n";
-            echo "  </url>\n";
-        }
-
-        foreach ($demos as $d) {
-            $lastmod = date('Y-m-d', strtotime((string) $d['updated_at']) ?: time());
-            echo "  <url>\n";
-            echo '    <loc>'.Helpers::e($base.'/demo/'.$d['slug'])."</loc>\n";
+            echo '    <loc>'.Helpers::e($item['url'])."</loc>\n";
             echo "    <lastmod>{$lastmod}</lastmod>\n";
-            echo "    <changefreq>weekly</changefreq>\n";
-            echo "    <priority>0.85</priority>\n";
-            echo "  </url>\n";
-        }
-
-        foreach ($posts as $p) {
-            $lastmod = date('Y-m-d', strtotime((string) $p['updated_at']) ?: time());
-            echo "  <url>\n";
-            echo '    <loc>'.Helpers::e($base.'/bai-viet/'.$p['slug'])."</loc>\n";
-            echo "    <lastmod>{$lastmod}</lastmod>\n";
-            echo "    <changefreq>monthly</changefreq>\n";
-            echo "    <priority>0.75</priority>\n";
+            echo "    <changefreq>{$freq}</changefreq>\n";
+            echo "    <priority>{$priority}</priority>\n";
+            if ($item['image'] !== '') {
+                echo "    <image:image>\n";
+                echo '      <image:loc>'.Helpers::e($item['image'])."</image:loc>\n";
+                if ($item['title'] !== '') {
+                    echo '      <image:title>'.Helpers::e($item['title'])."</image:title>\n";
+                }
+                echo "    </image:image>\n";
+            }
             echo "  </url>\n";
         }
 
         echo "</urlset>\n";
     }
 
+    public function feed(): void
+    {
+        $base = Helpers::baseUrl();
+        $siteName = Settings::get('site_name', 'SyncViet');
+        $siteDesc = Helpers::vietnamizePublicText(Settings::get('site_description', ''));
+        $posts = Database::pdo()->query('SELECT title, slug, category, excerpt, cover_url, published_at, created_at FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 20')->fetchAll();
+
+        $latestTs = time();
+        if ($posts !== []) {
+            $latestTs = strtotime((string) ($posts[0]['published_at'] ?: $posts[0]['created_at'])) ?: time();
+        }
+
+        header('Content-Type: application/rss+xml; charset=UTF-8');
+        header('Cache-Control: public, max-age=1800');
+        echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+        echo '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">'."\n";
+        echo "  <channel>\n";
+        echo '    <title>'.Helpers::e($siteName.' — Kiến thức & Kinh nghiệm')."</title>\n";
+        echo '    <link>'.Helpers::e($base.'/bai-viet')."</link>\n";
+        echo '    <description>'.Helpers::e($siteDesc)."</description>\n";
+        echo "    <language>vi-VN</language>\n";
+        echo '    <lastBuildDate>'.date(DATE_RSS, $latestTs)."</lastBuildDate>\n";
+        echo '    <atom:link href="'.Helpers::e($base.'/feed.xml').'" rel="self" type="application/rss+xml" />'."\n";
+
+        foreach ($posts as $p) {
+            $link = $base.'/bai-viet/'.(string) $p['slug'];
+            $title = Helpers::vietnamizePublicText((string) ($p['title'] ?? ''));
+            $excerpt = Helpers::scrubPublicPriceText((string) ($p['excerpt'] ?? ''));
+            $cat = Helpers::vietnamizePublicText((string) ($p['category'] ?? ''));
+            $pubTs = strtotime((string) ($p['published_at'] ?: $p['created_at'])) ?: time();
+            echo "    <item>\n";
+            echo '      <title>'.Helpers::e($title)."</title>\n";
+            echo '      <link>'.Helpers::e($link)."</link>\n";
+            echo '      <guid isPermaLink="true">'.Helpers::e($link)."</guid>\n";
+            if ($cat !== '') {
+                echo '      <category>'.Helpers::e($cat)."</category>\n";
+            }
+            echo '      <pubDate>'.date(DATE_RSS, $pubTs)."</pubDate>\n";
+            echo '      <description>'.Helpers::e($excerpt)."</description>\n";
+            echo "    </item>\n";
+        }
+
+        echo "  </channel>\n";
+        echo "</rss>\n";
+    }
+
+    public function llmsTxt(): void
+    {
+        $base = Helpers::baseUrl();
+        $siteName = Settings::get('site_name', 'SyncViet');
+        $tagline = Helpers::vietnamizePublicText(Settings::get('site_tagline', ''));
+        $desc = Helpers::vietnamizePublicText(Settings::get('site_description', ''));
+        $email = trim(Settings::get('email', ''));
+        $telegram = ltrim(trim(Settings::get('telegram', '')), '@');
+        $address = trim(Settings::get('address', 'TP. Hồ Chí Minh, Việt Nam'));
+        $hours = trim(Settings::get('working_hours', '08:00 – 22:00 (Thứ 2 – Chủ Nhật)'));
+
+        $pdo = Database::pdo();
+        $packages = $pdo->query('SELECT name, price_display, billing_note, description FROM packages WHERE is_active = 1 ORDER BY sort_order ASC, id ASC')->fetchAll();
+        $demos = $pdo->query('SELECT title, slug, category, tagline FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT 12')->fetchAll();
+        $posts = $pdo->query('SELECT title, slug, excerpt FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 10')->fetchAll();
+
+        $lines = [
+            '# '.$siteName.($tagline !== '' ? ' — '.$tagline : ''),
+            '',
+            '> '.$desc,
+            '',
+            '## Mô hình dịch vụ',
+            '- Thiết kế và lập trình trang web trọn gói theo nhận diện thương hiệu riêng (trang đích quảng cáo, trang doanh nghiệp, trang bán hàng, hệ thống quản lý lập trình riêng).',
+            '- Nhận sửa lỗi, làm mới giao diện, tối ưu tốc độ tải và tích hợp thanh toán tự động (SePay, VietQR), báo đơn Telegram cho trang web có sẵn.',
+            '- SyncViet trực tiếp lưu trữ vận hành, sao lưu dữ liệu định kỳ, bảo trì kỹ thuật và bảo hành 12 tháng.',
+            '',
+            '## Trang chính',
+            '- [Trang chủ]('.$base.'/)',
+            '- [Kho giao diện mẫu thực tế]('.$base.'/demo)',
+            '- [Kiến thức & Bài viết chuyên môn]('.$base.'/bai-viet)',
+            '- [Sơ đồ trang XML]('.$base.'/sitemap.xml)',
+            '- [Kênh tin RSS]('.$base.'/feed.xml)',
+            '',
+        ];
+
+        if ($packages !== []) {
+            $lines[] = '## Các gói giải pháp';
+            foreach ($packages as $pkg) {
+                $pName = Helpers::vietnamizePublicText((string) ($pkg['name'] ?? ''));
+                $pPrice = Helpers::publicPriceLabel((string) ($pkg['price_display'] ?? ''));
+                $pNote = trim(Helpers::vietnamizePublicText((string) ($pkg['billing_note'] ?? '')));
+                $pDesc = trim(Helpers::vietnamizePublicText((string) ($pkg['description'] ?? '')));
+                $lines[] = sprintf('- **%s** (%s%s): %s', $pName, $pPrice, $pNote !== '' ? ' · '.$pNote : '', $pDesc);
+            }
+            $lines[] = '';
+        }
+
+        if ($demos !== []) {
+            $lines[] = '## Kho mẫu tiêu biểu';
+            foreach ($demos as $d) {
+                $dTitle = Helpers::vietnamizePublicText((string) ($d['title'] ?? ''));
+                $dCat = Helpers::demoCategoryLabel((string) ($d['category'] ?? ''));
+                $dTag = trim(Helpers::vietnamizePublicText((string) ($d['tagline'] ?? '')));
+                $lines[] = sprintf('- [%s](%s/demo/%s) (%s): %s', $dTitle, $base, (string) $d['slug'], $dCat, $dTag);
+            }
+            $lines[] = '';
+        }
+
+        if ($posts !== []) {
+            $lines[] = '## Bài viết mới nhất';
+            foreach ($posts as $p) {
+                $pTitle = Helpers::vietnamizePublicText((string) ($p['title'] ?? ''));
+                $pEx = trim(Helpers::scrubPublicPriceText((string) ($p['excerpt'] ?? '')));
+                $lines[] = sprintf('- [%s](%s/bai-viet/%s): %s', $pTitle, $base, (string) $p['slug'], $pEx);
+            }
+            $lines[] = '';
+        }
+
+        $lines[] = '## Liên hệ & Kênh chính thức';
+        $lines[] = '- Địa chỉ: '.$address;
+        $lines[] = '- Giờ làm việc: '.$hours;
+        if ($email !== '') {
+            $lines[] = '- Thư điện tử: '.$email;
+        }
+        if ($telegram !== '') {
+            $lines[] = '- Telegram: https://t.me/'.$telegram;
+        }
+        $lines[] = '- TikTok: '.Seo::OFFICIAL_TIKTOK_URL;
+        $lines[] = '- Facebook: '.Seo::OFFICIAL_FACEBOOK_URL;
+
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: public, max-age=3600');
+        echo implode("\n", $lines)."\n";
+    }
+
+    public function indexNowKeyFile(string $candidate): void
+    {
+        $expected = Seo::indexNowKey();
+        if (! hash_equals($expected, strtolower($candidate))) {
+            $this->notFound();
+
+            return;
+        }
+
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: public, max-age=86400');
+        echo $expected;
+    }
+
+    public function seoCronWebhook(): void
+    {
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Content-Type: application/json; charset=UTF-8');
+
+        $token = trim((string) ($_GET['token'] ?? ''));
+        $expected = Seo::cronToken();
+        if ($token === '' || ! hash_equals($expected, $token)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Unauthorized cron token'], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+
+        $task = trim((string) ($_GET['task'] ?? 'all'));
+        if (! in_array($task, ['all', 'publish', 'indexnow', 'audit', 'cleanup'], true)) {
+            $task = 'all';
+        }
+
+        $result = Seo::runCron($task, $task === 'audit');
+        echo json_encode(['ok' => true, 'result' => $result], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     public function robots(): void
     {
         $base = Helpers::baseUrl();
         header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: public, max-age=3600');
         echo "User-agent: *\n";
         echo "Allow: /\n";
         echo "Disallow: /admin\n";
         echo "Disallow: /admin/\n";
-        echo "Disallow: /preview/\n\n";
+        echo "Disallow: /preview/\n";
+        echo "Disallow: /live/\n";
+        echo "Disallow: /cron/\n\n";
         echo "Sitemap: {$base}/sitemap.xml\n";
     }
 
@@ -432,6 +602,8 @@ final class PublicController
         $flash = Helpers::pullFlash();
         $csrf = Helpers::csrfToken();
         $baseUrl = Helpers::baseUrl();
+        $seoPage = (string) ($data['seoPage'] ?? '');
+        $seoSchemas = $seoPage !== '' ? Seo::buildJsonLdSchemas($seoPage, $data, $settings, $baseUrl) : [];
         extract($data, EXTR_SKIP);
 
         ob_start();

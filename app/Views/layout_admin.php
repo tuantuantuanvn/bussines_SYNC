@@ -17,6 +17,7 @@ $navItems = [
     ['key' => 'leads', 'label' => 'Khách báo giá', 'href' => '/admin/leads', 'badge' => $newLeadsBadge],
     ['key' => 'packages', 'label' => 'Các gói dịch vụ', 'href' => '/admin/packages', 'badge' => 0],
     ['key' => 'posts', 'label' => 'Bài viết chuyên môn', 'href' => '/admin/posts', 'badge' => 0],
+    ['key' => 'seo', 'label' => 'SEO & Lập chỉ mục', 'href' => '/admin/seo', 'badge' => 0],
     ['key' => 'settings', 'label' => 'Cài đặt hệ thống', 'href' => '/admin/settings', 'badge' => 0],
 ];
 ?>

@@ -19,26 +19,28 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
-// Secure session settings
-$isHttps = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+// Secure session & HTTP headers (skip when running CLI cron scripts)
+if (PHP_SAPI !== 'cli') {
+    $isHttps = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
-ini_set('session.use_strict_mode', '1');
-ini_set('session.cookie_httponly', '1');
-ini_set('session.cookie_samesite', 'Lax');
-if ($isHttps) {
-    ini_set('session.cookie_secure', '1');
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.cookie_httponly', '1');
+    ini_set('session.cookie_samesite', 'Lax');
+    if ($isHttps) {
+        ini_set('session.cookie_secure', '1');
+    }
+
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_name('syncviet_agency_sid');
+        session_start();
+    }
+
+    // Security headers
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
 }
-
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_name('syncviet_agency_sid');
-    session_start();
-}
-
-// Security headers
-header('X-Frame-Options: SAMEORIGIN');
-header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: strict-origin-when-cross-origin');
 
 $configPath = SYNCVIET_ROOT.'/config.php';
 $GLOBALS['SYNCVIET_INSTALLED'] = is_file($configPath);

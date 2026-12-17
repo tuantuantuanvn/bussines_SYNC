@@ -20,6 +20,13 @@ Options -Indexes
     RewriteRule ^ index.php [L]
 </IfModule>
 
+# Keep uploaded live demo sandboxes & preview shells out of search engine indexes
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m#^/(live|preview|cron)(/|$)#">
+        Header always set X-Robots-Tag "noindex, nofollow"
+    </If>
+</IfModule>
+
 <IfModule mod_expires.c>
     ExpiresActive On
     ExpiresByType text/css "access plus 30 days"

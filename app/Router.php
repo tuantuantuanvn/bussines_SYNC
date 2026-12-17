@@ -40,8 +40,28 @@ final class Router
 
             return;
         }
+        if ($method === 'GET' && ($path === '/feed.xml' || $path === '/rss.xml')) {
+            $public->feed();
+
+            return;
+        }
         if ($method === 'GET' && $path === '/robots.txt') {
             $public->robots();
+
+            return;
+        }
+        if ($method === 'GET' && $path === '/llms.txt') {
+            $public->llmsTxt();
+
+            return;
+        }
+        if ($method === 'GET' && $path === '/cron/seo') {
+            $public->seoCronWebhook();
+
+            return;
+        }
+        if ($method === 'GET' && preg_match('#^/([a-f0-9]{16,64})\.txt$#i', $path, $m)) {
+            $public->indexNowKeyFile($m[1]);
 
             return;
         }
@@ -227,6 +247,43 @@ final class Router
         }
         if ($method === 'POST' && $path === '/admin/settings/password') {
             $admin->changePassword();
+
+            return;
+        }
+
+        // Admin SEO & Cron Center
+        if ($method === 'GET' && $path === '/admin/seo') {
+            $admin->seoIndex();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/seo/save') {
+            $admin->seoSave();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/seo/ping-changed') {
+            $admin->seoPingChanged();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/seo/ping-all') {
+            $admin->seoPingAll();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/seo/audit') {
+            $admin->seoRunAudit();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/seo/run-cron') {
+            $admin->seoRunCronNow();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/seo/rotate-keys') {
+            $admin->seoRotateKeys();
 
             return;
         }

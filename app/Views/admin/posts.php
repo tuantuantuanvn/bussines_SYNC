@@ -19,8 +19,9 @@ $e = static fn (?string $s): string => Helpers::e($s);
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
         <div class="min-w-0">
           <div class="flex items-center gap-2 text-xs">
-            <span class="rounded-full px-2 py-0.5 font-bold <?= ! empty($post['is_published']) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' ?>">
-              <?= ! empty($post['is_published']) ? 'Đã đăng' : 'Nháp' ?>
+            <?php $isScheduled = empty($post['is_published']) && ! empty($post['scheduled_at']); ?>
+            <span class="rounded-full px-2 py-0.5 font-bold <?= ! empty($post['is_published']) ? 'bg-emerald-50 text-emerald-700' : ($isScheduled ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600') ?>">
+              <?= ! empty($post['is_published']) ? 'Đã đăng' : ($isScheduled ? 'Hẹn đăng: '.$e(Helpers::formatDateTime((string) $post['scheduled_at'])) : 'Nháp') ?>
             </span>
             <span class="font-semibold text-indigo-600"><?= $e((string) $post['category']) ?></span>
             <span class="text-slate-400">&middot; <?= (int) $post['views_count'] ?> lượt xem</span>

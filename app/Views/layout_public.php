@@ -22,6 +22,8 @@ $telegram = ltrim(trim($settings['telegram'] ?? ''), '@');
 $email = trim($settings['email'] ?? '');
 $ga4 = trim($settings['ga4_measurement_id'] ?? '');
 $gscMeta = trim($settings['gsc_verification_meta'] ?? '');
+$bingMeta = trim($settings['bing_verification_meta'] ?? '');
+$coccocMeta = trim($settings['coccoc_verification_meta'] ?? '');
 $seoImg = isset($seoImage) && is_string($seoImage) && $seoImage !== ''
     ? (str_starts_with($seoImage, 'http') ? $seoImage : $baseUrl.$seoImage)
     : $baseUrl.'/assets/og-share.png?v=1';
@@ -40,8 +42,15 @@ $nav = $activeNav ?? '';
     <meta name="robots" content="index, follow">
   <?php endif; ?>
   <link rel="canonical" href="<?= $e($canonical ?? $baseUrl.'/') ?>">
+  <link rel="alternate" type="application/rss+xml" title="<?= $e($siteName) ?> — Bài viết mới" href="<?= $e($baseUrl.'/feed.xml') ?>">
   <?php if ($gscMeta !== ''): ?>
     <meta name="google-site-verification" content="<?= $e($gscMeta) ?>">
+  <?php endif; ?>
+  <?php if ($bingMeta !== ''): ?>
+    <meta name="msvalidate.01" content="<?= $e($bingMeta) ?>">
+  <?php endif; ?>
+  <?php if ($coccocMeta !== ''): ?>
+    <meta name="coccoc-site-verification" content="<?= $e($coccocMeta) ?>">
   <?php endif; ?>
 
   <meta property="og:type" content="website">
@@ -75,17 +84,22 @@ $nav = $activeNav ?? '';
     </script>
   <?php endif; ?>
 
-  <script type="application/ld+json">
-    <?= json_encode([
-        '@context' => 'https://schema.org',
-        '@type' => 'ProfessionalService',
-        'name' => $siteName,
-        'url' => $baseUrl,
-        'description' => Helpers::vietnamizePublicText((string) ($settings['site_description'] ?? '')),
-        'email' => $email,
-        'areaServed' => 'VN',
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>
-  </script>
+  <?php
+    $schemaList = isset($seoSchemas) && is_array($seoSchemas) && $seoSchemas !== []
+        ? $seoSchemas
+        : [[
+            '@context' => 'https://schema.org',
+            '@type' => 'ProfessionalService',
+            'name' => $siteName,
+            'url' => $baseUrl.'/',
+            'description' => Helpers::vietnamizePublicText((string) ($settings['site_description'] ?? '')),
+            'email' => $email,
+            'areaServed' => 'VN',
+        ]];
+  ?>
+  <?php foreach ($schemaList as $schemaObj): ?>
+    <script type="application/ld+json"><?= json_encode($schemaObj, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+  <?php endforeach; ?>
 </head>
 <body>
   <!-- Studio Status & Direct Verification Bar -->

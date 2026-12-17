@@ -7,6 +7,7 @@ namespace SyncViet\Controllers;
 use SyncViet\Auth;
 use SyncViet\Database;
 use SyncViet\Helpers;
+use SyncViet\Seo;
 use SyncViet\Settings;
 
 final class AdminController
@@ -151,6 +152,11 @@ final class AdminController
             $now,
         ]);
 
+        if ($data['is_published'] === 1) {
+            $base = Helpers::baseUrl();
+            Seo::pingUrlsSilently([$base.'/demo/'.$data['slug'], $base.'/demo', $base.'/']);
+        }
+
         Helpers::flash('success', 'Đã đăng mẫu giao diện mới thành công!'.($data['live_notice'] ?? ''));
         Helpers::redirect('/admin/demos');
     }
@@ -222,6 +228,16 @@ final class AdminController
             $id,
         ]);
 
+        $base = Helpers::baseUrl();
+        $pingUrls = [$base.'/demo/'.$data['slug'], $base.'/demo', $base.'/'];
+        $prevSlug = (string) ($existing['slug'] ?? '');
+        if ($prevSlug !== '' && $prevSlug !== $data['slug']) {
+            $pingUrls[] = $base.'/demo/'.$prevSlug;
+        }
+        if ($data['is_published'] === 1 || ! empty($existing['is_published'])) {
+            Seo::pingUrlsSilently($pingUrls);
+        }
+
         Helpers::flash('success', 'Đã lưu cập nhật mẫu giao diện.'.($data['live_notice'] ?? ''));
         Helpers::redirect('/admin/demos');
     }
@@ -236,6 +252,10 @@ final class AdminController
         $delSlug = (string) ($row->fetchColumn() ?: '');
         Database::pdo()->prepare('DELETE FROM demos WHERE id = ?')->execute([$id]);
         Helpers::removeDemoPackage($delSlug);
+        if ($delSlug !== '') {
+            $base = Helpers::baseUrl();
+            Seo::pingUrlsSilently([$base.'/demo/'.$delSlug, $base.'/demo', $base.'/']);
+        }
         Helpers::flash('success', 'Đã xóa mẫu giao diện.');
         Helpers::redirect('/admin/demos');
     }
@@ -247,6 +267,14 @@ final class AdminController
 
         Database::pdo()->prepare('UPDATE demos SET is_published = CASE WHEN is_published = 1 THEN 0 ELSE 1 END, updated_at = ? WHERE id = ?')
             ->execute([date('Y-m-d H:i:s'), $id]);
+
+        $slugRow = Database::pdo()->prepare('SELECT slug FROM demos WHERE id = ?');
+        $slugRow->execute([$id]);
+        $tSlug = (string) ($slugRow->fetchColumn() ?: '');
+        if ($tSlug !== '') {
+            $base = Helpers::baseUrl();
+            Seo::pingUrlsSilently([$base.'/demo/'.$tSlug, $base.'/demo', $base.'/']);
+        }
 
         Helpers::flash('success', 'Đã đổi trạng thái hiển thị mẫu giao diện.');
         Helpers::redirect('/admin/demos');
@@ -534,6 +562,7 @@ final class AdminController
     public function postsIndex(): void
     {
         $admin = Auth::requireAdmin();
+        Seo::ensureSchema();
         $posts = Database::pdo()->query('SELECT * FROM posts ORDER BY id DESC')->fetchAll();
 
         $this->render('admin/posts', [
@@ -547,6 +576,7 @@ final class AdminController
     public function postCreateForm(): void
     {
         $admin = Auth::requireAdmin();
+        Seo::ensureSchema();
         $this->render('admin/post_form', [
             'pageTitle' => 'Viết bài chuyên môn mới',
             'activeMenu' => 'posts',
@@ -559,6 +589,7 @@ final class AdminController
     {
         Auth::requireAdmin();
         $this->requireCsrf('/admin/posts');
+        Seo::ensureSchema();
 
         $title = trim((string) ($_POST['title'] ?? ''));
         $rawSlug = trim((string) ($_POST['slug'] ?? ''));
@@ -566,6 +597,10 @@ final class AdminController
         $excerpt = trim((string) ($_POST['excerpt'] ?? ''));
         $content = trim((string) ($_POST['content'] ?? ''));
         $isPublished = isset($_POST['is_published']) ? 1 : 0;
+        $scheduledAt = $this->parseScheduledAt((string) ($_POST['scheduled_at'] ?? ''));
+        if ($scheduledAt !== null) {
+            $isPublished = 0;
+        }
 
         if ($title === '' || $content === '') {
             Helpers::flash('error', 'Vui lòng nhập tiêu đề và nội dung bài viết.');
@@ -589,17 +624,26 @@ final class AdminController
         $now = date('Y-m-d H:i:s');
 
         Database::pdo()->prepare('
-            INSERT INTO posts (title, slug, category, excerpt, content, cover_url, is_published, views_count, published_at, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
-        ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $isPublished ? $now : null, $now, $now]);
+            INSERT INTO posts (title, slug, category, excerpt, content, cover_url, is_published, views_count, published_at, scheduled_at, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+        ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $isPublished ? $now : null, $scheduledAt, $now, $now]);
 
-        Helpers::flash('success', 'Đã đăng bài viết mới! Đường dẫn đã tự động thêm vào sơ đồ trang.');
+        if ($scheduledAt !== null) {
+            Helpers::flash('success', 'Đã hẹn lịch tự động đăng bài vào '.Helpers::formatDateTime($scheduledAt).'!');
+        } elseif ($isPublished === 1) {
+            $base = Helpers::baseUrl();
+            Seo::pingUrlsSilently([$base.'/bai-viet/'.$slug, $base.'/bai-viet', $base.'/']);
+            Helpers::flash('success', 'Đã đăng bài viết mới! Đường dẫn đã tự động thêm vào sơ đồ trang & gửi IndexNow.');
+        } else {
+            Helpers::flash('success', 'Đã lưu bản nháp bài viết.');
+        }
         Helpers::redirect('/admin/posts');
     }
 
     public function postEditForm(int $id): void
     {
         $admin = Auth::requireAdmin();
+        Seo::ensureSchema();
         $stmt = Database::pdo()->prepare('SELECT * FROM posts WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
         $post = $stmt->fetch();
@@ -621,6 +665,7 @@ final class AdminController
     {
         Auth::requireAdmin();
         $this->requireCsrf('/admin/posts');
+        Seo::ensureSchema();
 
         $stmt = Database::pdo()->prepare('SELECT * FROM posts WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
@@ -636,6 +681,10 @@ final class AdminController
         $excerpt = trim((string) ($_POST['excerpt'] ?? ''));
         $content = trim((string) ($_POST['content'] ?? ''));
         $isPublished = isset($_POST['is_published']) ? 1 : 0;
+        $scheduledAt = $this->parseScheduledAt((string) ($_POST['scheduled_at'] ?? ''));
+        if ($scheduledAt !== null) {
+            $isPublished = 0;
+        }
 
         if ($title === '' || $content === '') {
             Helpers::flash('error', 'Vui lòng nhập tiêu đề và nội dung bài viết.');
@@ -655,13 +704,28 @@ final class AdminController
         $slug = Helpers::uniqueSlug('posts', $rawSlug !== '' ? $rawSlug : $title, $id);
         $now = date('Y-m-d H:i:s');
         $publishedAt = $existing['published_at'] ?: ($isPublished ? $now : null);
+        if ($scheduledAt !== null) {
+            $publishedAt = null;
+        }
 
         Database::pdo()->prepare('
-            UPDATE posts SET title = ?, slug = ?, category = ?, excerpt = ?, content = ?, cover_url = ?, is_published = ?, published_at = ?, updated_at = ?
+            UPDATE posts SET title = ?, slug = ?, category = ?, excerpt = ?, content = ?, cover_url = ?, is_published = ?, published_at = ?, scheduled_at = ?, updated_at = ?
             WHERE id = ?
-        ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $publishedAt, $now, $id]);
+        ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $publishedAt, $scheduledAt, $now, $id]);
 
-        Helpers::flash('success', 'Đã lưu bài viết.');
+        if ($isPublished === 1 || ! empty($existing['is_published'])) {
+            $base = Helpers::baseUrl();
+            $pingUrls = [$base.'/bai-viet/'.$slug, $base.'/bai-viet', $base.'/'];
+            $prevSlug = (string) ($existing['slug'] ?? '');
+            if ($prevSlug !== '' && $prevSlug !== $slug) {
+                $pingUrls[] = $base.'/bai-viet/'.$prevSlug;
+            }
+            Seo::pingUrlsSilently($pingUrls);
+        }
+
+        Helpers::flash('success', $scheduledAt !== null
+            ? 'Đã cập nhật lịch tự động đăng bài vào '.Helpers::formatDateTime($scheduledAt).'.'
+            : 'Đã lưu bài viết.');
         Helpers::redirect('/admin/posts');
     }
 
@@ -670,9 +734,31 @@ final class AdminController
         Auth::requireAdmin();
         $this->requireCsrf('/admin/posts');
 
+        $row = Database::pdo()->prepare('SELECT slug, is_published FROM posts WHERE id = ?');
+        $row->execute([$id]);
+        $postRow = $row->fetch();
+
         Database::pdo()->prepare('DELETE FROM posts WHERE id = ?')->execute([$id]);
+        if ($postRow && ! empty($postRow['is_published'])) {
+            $base = Helpers::baseUrl();
+            Seo::pingUrlsSilently([$base.'/bai-viet/'.(string) $postRow['slug'], $base.'/bai-viet', $base.'/']);
+        }
         Helpers::flash('success', 'Đã xóa bài viết.');
         Helpers::redirect('/admin/posts');
+    }
+
+    private function parseScheduledAt(string $raw): ?string
+    {
+        $clean = trim($raw);
+        if ($clean === '') {
+            return null;
+        }
+        $ts = strtotime(str_replace('T', ' ', $clean));
+        if ($ts === false || $ts <= time()) {
+            return null;
+        }
+
+        return date('Y-m-d H:i:00', $ts);
     }
 
     // ==================== SETTINGS ====================
@@ -697,7 +783,7 @@ final class AdminController
             'hero_badge', 'hero_title', 'hero_subtitle',
             'hotline', 'zalo', 'telegram', 'email', 'facebook', 'address', 'working_hours',
             'telegram_bot_token', 'telegram_chat_id',
-            'ga4_measurement_id', 'gsc_verification_meta',
+            'ga4_measurement_id', 'gsc_verification_meta', 'bing_verification_meta', 'coccoc_verification_meta',
         ];
 
         $pairs = [];
@@ -756,6 +842,157 @@ final class AdminController
         Auth::updatePassword($admin['id'], $new);
         Helpers::flash('success', 'Đổi mật khẩu quản trị thành công!');
         Helpers::redirect('/admin/settings');
+    }
+
+    // ==================== SEO & CRON CENTER ====================
+
+    public function seoIndex(): void
+    {
+        $admin = Auth::requireAdmin();
+        Seo::ensureSchema();
+        $pdo = Database::pdo();
+
+        $indexNowKey = Seo::indexNowKey();
+        $cronToken = Seo::cronToken();
+        $siteUrls = Seo::collectSiteUrls();
+
+        $okCount = (int) $pdo->query("SELECT COUNT(*) FROM seo_indexnow_log WHERE status = 'ok'")->fetchColumn();
+        $errCount = (int) $pdo->query("SELECT COUNT(*) FROM seo_indexnow_log WHERE status = 'error'")->fetchColumn();
+        $scheduledCount = (int) $pdo->query('SELECT COUNT(*) FROM posts WHERE is_published = 0 AND scheduled_at IS NOT NULL')->fetchColumn();
+
+        $lastAuditRow = $pdo->query("SELECT details_json, created_at FROM seo_runs WHERE task = 'audit' ORDER BY id DESC LIMIT 1")->fetch();
+        $audit = null;
+        $auditAt = '';
+        if ($lastAuditRow && ! empty($lastAuditRow['details_json'])) {
+            $decoded = json_decode((string) $lastAuditRow['details_json'], true);
+            if (is_array($decoded) && isset($decoded['score'])) {
+                $audit = $decoded;
+                $auditAt = (string) ($lastAuditRow['created_at'] ?? '');
+            }
+        }
+        if ($audit === null) {
+            $audit = Seo::runHealthAudit(false);
+            $auditAt = date('Y-m-d H:i:s');
+        }
+
+        $logs = $pdo->query('SELECT * FROM seo_indexnow_log ORDER BY pinged_at DESC, id DESC LIMIT 30')->fetchAll();
+        $runs = $pdo->query('SELECT * FROM seo_runs ORDER BY id DESC LIMIT 20')->fetchAll();
+
+        $this->render('admin/seo', [
+            'pageTitle' => 'SEO, Lập chỉ mục & Lịch tự động',
+            'activeMenu' => 'seo',
+            'admin' => $admin,
+            'baseUrl' => Helpers::baseUrl(),
+            'indexNowKey' => $indexNowKey,
+            'cronToken' => $cronToken,
+            'totalUrls' => count($siteUrls),
+            'okCount' => $okCount,
+            'errCount' => $errCount,
+            'scheduledCount' => $scheduledCount,
+            'audit' => $audit,
+            'auditAt' => $auditAt,
+            'logs' => $logs,
+            'runs' => $runs,
+        ]);
+    }
+
+    public function seoSave(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/seo');
+        Seo::ensureSchema();
+
+        Settings::setMany([
+            'indexnow_enabled' => isset($_POST['indexnow_enabled']) ? '1' : '0',
+            'seo_auto_ping_on_save' => isset($_POST['seo_auto_ping_on_save']) ? '1' : '0',
+            'gsc_verification_meta' => trim((string) ($_POST['gsc_verification_meta'] ?? '')),
+            'bing_verification_meta' => trim((string) ($_POST['bing_verification_meta'] ?? '')),
+            'coccoc_verification_meta' => trim((string) ($_POST['coccoc_verification_meta'] ?? '')),
+        ]);
+
+        Helpers::flash('success', 'Đã lưu cài đặt SEO & mã xác minh công cụ tìm kiếm.');
+        Helpers::redirect('/admin/seo');
+    }
+
+    public function seoPingChanged(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/seo');
+        Seo::ensureSchema();
+
+        $items = array_map(
+            static fn (array $r): array => ['url' => $r['url'], 'updated_at' => $r['updated_at']],
+            Seo::collectSiteUrls()
+        );
+        $res = Seo::submitIndexNow($items, false, 'admin_manual');
+        Helpers::flash($res['ok'] ? 'success' : 'error', $res['message']);
+        Helpers::redirect('/admin/seo');
+    }
+
+    public function seoPingAll(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/seo');
+        Seo::ensureSchema();
+
+        $items = array_map(
+            static fn (array $r): array => ['url' => $r['url'], 'updated_at' => $r['updated_at']],
+            Seo::collectSiteUrls()
+        );
+        $res = Seo::submitIndexNow($items, true, 'admin_manual_all');
+        Helpers::flash($res['ok'] ? 'success' : 'error', $res['message']);
+        Helpers::redirect('/admin/seo');
+    }
+
+    public function seoRunAudit(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/seo');
+        Seo::ensureSchema();
+
+        $notify = ! empty($_POST['notify_telegram']);
+        $res = Seo::runHealthAudit($notify);
+        $msg = sprintf(
+            'Đã kiểm tra xong %d trang — đạt %d/100 điểm (%d lỗi, %d cảnh báo).%s',
+            $res['checked'],
+            $res['score'],
+            count($res['errors']),
+            count($res['warnings']),
+            $notify ? ' Đã gửi báo cáo về Telegram.' : ''
+        );
+        Helpers::flash('success', $msg);
+        Helpers::redirect('/admin/seo');
+    }
+
+    public function seoRunCronNow(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/seo');
+        Seo::ensureSchema();
+
+        $res = Seo::runCron('all', false);
+        $pub = (int) ($res['publish']['published'] ?? 0);
+        $idxMsg = (string) ($res['indexnow']['message'] ?? '');
+        $delRate = (int) ($res['cleanup']['deleted_rate_limits'] ?? 0);
+        Helpers::flash('success', sprintf('Đã chạy tác vụ định kỳ: đăng %d bài hẹn giờ · %s · dọn %d mục hết hạn.', $pub, $idxMsg, $delRate));
+        Helpers::redirect('/admin/seo');
+    }
+
+    public function seoRotateKeys(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/seo');
+        Seo::ensureSchema();
+
+        $which = trim((string) ($_POST['which'] ?? ''));
+        if ($which === 'indexnow') {
+            Seo::rotateIndexNowKey();
+            Helpers::flash('success', 'Đã tạo khóa IndexNow mới. Đường dẫn tệp xác thực .txt đã tự động cập nhật.');
+        } elseif ($which === 'cron') {
+            Seo::rotateCronToken();
+            Helpers::flash('success', 'Đã tạo mã bảo mật Cron mới. Nhớ cập nhật lại đường dẫn nếu bạn dùng Cron gọi qua web.');
+        }
+        Helpers::redirect('/admin/seo');
     }
 
     private function requireCsrf(string $redirectTo): void
