@@ -593,6 +593,9 @@ final class Helpers
             self::rrmdir(self::liveDemoDir($slug));
             self::rrmdir(self::liveAppDir($slug));
             @unlink(SYNCVIET_PUBLIC.'/uploads/demos/auto-'.$slug.'.webp');
+            foreach (glob(SYNCVIET_PUBLIC.'/uploads/demos/snap-'.$slug.'-*') ?: [] as $oldSnap) {
+                @unlink($oldSnap);
+            }
         }
     }
 
@@ -2348,5 +2351,345 @@ HTML;
         $ts = strtotime($dt);
 
         return $ts !== false ? date('d/m/Y', $ts) : $dt;
+    }
+
+    /**
+     * Capture a sharp 1440x900 desktop screenshot of a live demo URL and save it as a lightweight WebP thumbnail.
+     * Supports both static HTML / Vite / Astro builds and client-rendered React (.tsx/.jsx) live demos.
+     *
+     * @return array{ok: bool, url?: string, width?: int, height?: int, kb?: int, provider?: string, error?: string}
+     */
+    public static function captureLiveDemoThumbnail(string $liveUrl, string $slug): array
+    {
+        $cleanLive = self::sanitizeUrl($liveUrl);
+        $safeSlug = preg_replace('/[^a-z0-9-]+/', '-', strtolower(trim($slug))) ?? '';
+        $safeSlug = trim($safeSlug, '-');
+        if ($safeSlug === '') {
+            $safeSlug = 'demo-'.date('YmdHis');
+        }
+
+        if ($cleanLive === '') {
+            return ['ok' => false, 'error' => 'Mẫu này chưa có đường dẫn chạy thử trực tiếp để chụp ảnh.'];
+        }
+
+        // Resolve relative /live/<slug>/ URL to absolute public HTTPS URL
+        $isLocalLive = str_starts_with($cleanLive, '/live/');
+        if (str_starts_with($cleanLive, '/')) {
+            $targetUrl = rtrim(self::baseUrl(), '/').$cleanLive;
+        } else {
+            $targetUrl = $cleanLive;
+        }
+
+        $parsed = parse_url($targetUrl);
+        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+            return ['ok' => false, 'error' => 'Đường dẫn chạy thử không hợp lệ.'];
+        }
+
+        // Block private / loopback hosts to prevent SSRF and invalid external screenshot attempts
+        if ($host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.test')) {
+            return ['ok' => false, 'error' => 'Chức năng tự chụp ảnh chỉ hoạt động với tên miền công khai (như syncviet.com), không chụp được trên localhost.'];
+        }
+        $resolvedIp = @gethostbyname($host);
+        if (is_string($resolvedIp) && filter_var($resolvedIp, FILTER_VALIDATE_IP) !== false) {
+            if (filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return ['ok' => false, 'error' => 'Không được phép chụp địa chỉ mạng nội bộ.'];
+            }
+        }
+
+        // Detect single-file React (.tsx/.jsx) live runner so we pick a wait-capable renderer first
+        $isClientReact = false;
+        if ($isLocalLive) {
+            $liveSlug = trim(substr($cleanLive, strlen('/live/')), '/');
+            $indexHtml = SYNCVIET_PUBLIC.'/live/'.$liveSlug.'/index.html';
+            if (is_file($indexHtml)) {
+                $headSample = (string) @file_get_contents($indexHtml, false, null, 0, 4096);
+                if (str_contains($headSample, 'sv-react-boot') || str_contains($headSample, '@babel/standalone')) {
+                    $isClientReact = true;
+                }
+            }
+        }
+
+        $encUrl = rawurlencode($targetUrl);
+        $providers = $isClientReact
+            ? [
+                [
+                    'name' => 'thumio-react',
+                    'type' => 'direct',
+                    'url' => 'https://image.thum.io/get/width/1440/crop/900/viewportWidth/1440/wait/7/noanimate/maxAge/1/'.$targetUrl,
+                    'timeout' => 38,
+                ],
+                [
+                    'name' => 'thumio-react-slow',
+                    'type' => 'direct',
+                    'url' => 'https://image.thum.io/get/width/1440/crop/900/viewportWidth/1440/wait/11/noanimate/maxAge/1/'.$targetUrl,
+                    'timeout' => 45,
+                ],
+                [
+                    'name' => 'microlink',
+                    'type' => 'microlink',
+                    'url' => 'https://api.microlink.io/?url='.$encUrl.'&screenshot=true&meta=false&viewport.width=1440&viewport.height=900&waitUntil=networkidle0&force=true',
+                    'timeout' => 35,
+                ],
+            ]
+            : [
+                [
+                    'name' => 'microlink-2k',
+                    'type' => 'microlink',
+                    'url' => 'https://api.microlink.io/?url='.$encUrl.'&screenshot=true&meta=false&viewport.width=1440&viewport.height=900&force=true',
+                    'timeout' => 35,
+                ],
+                [
+                    'name' => 'thumio-hd',
+                    'type' => 'direct',
+                    'url' => 'https://image.thum.io/get/width/1440/crop/900/viewportWidth/1440/wait/5/noanimate/maxAge/1/'.$targetUrl,
+                    'timeout' => 35,
+                ],
+            ];
+
+        $lastErr = 'Không kết nối được dịch vụ chụp màn hình.';
+
+        foreach ($providers as $provider) {
+            $bin = null;
+
+            if ($provider['type'] === 'microlink') {
+                $jsonRes = self::httpFetchBinary($provider['url'], (int) $provider['timeout']);
+                if (! $jsonRes['ok']) {
+                    $lastErr = $jsonRes['error'];
+                    continue;
+                }
+                $decoded = json_decode($jsonRes['body'], true);
+                $shotUrl = is_array($decoded) ? (string) ($decoded['data']['screenshot']['url'] ?? '') : '';
+                if ($shotUrl === '' || ! str_starts_with($shotUrl, 'https://')) {
+                    $lastErr = 'Dịch vụ chụp ảnh tạm hết hạn mức hoặc chưa dựng xong trang.';
+                    continue;
+                }
+                $imgRes = self::httpFetchBinary($shotUrl, 25);
+                if (! $imgRes['ok']) {
+                    $lastErr = $imgRes['error'];
+                    continue;
+                }
+                $bin = $imgRes['body'];
+            } else {
+                $imgRes = self::httpFetchBinary($provider['url'], (int) $provider['timeout']);
+                if (! $imgRes['ok']) {
+                    $lastErr = $imgRes['error'];
+                    continue;
+                }
+                $bin = $imgRes['body'];
+            }
+
+            if (! is_string($bin) || strlen($bin) < 8000) {
+                $lastErr = 'Ảnh chụp trả về không hợp lệ hoặc quá nhỏ.';
+                continue;
+            }
+
+            $info = @getimagesizefromstring($bin);
+            if ($info === false) {
+                $lastErr = 'Dữ liệu trả về không phải hình ảnh.';
+                continue;
+            }
+            $srcW = (int) ($info[0] ?? 0);
+            $srcH = (int) ($info[1] ?? 0);
+            if ($srcW < 600 || $srcH < 360) {
+                $lastErr = 'Ảnh chụp có độ phân giải thấp hơn mức yêu cầu.';
+                continue;
+            }
+
+            $gd = @imagecreatefromstring($bin);
+            if ($gd === false) {
+                $lastErr = 'Không thể giải mã ảnh chụp trên máy chủ.';
+                continue;
+            }
+
+            if (self::isLikelyBlankGd($gd)) {
+                imagedestroy($gd);
+                $lastErr = 'Trang mẫu chưa tải xong kịp lúc chụp (màn hình trắng). Đang thử lại...';
+                continue;
+            }
+
+            $saved = self::saveCapturedGdImage($gd, $srcW, $srcH, $safeSlug);
+            imagedestroy($gd);
+            if ($saved['ok']) {
+                $saved['provider'] = $provider['name'];
+
+                return $saved;
+            }
+            $lastErr = (string) ($saved['error'] ?? 'Không thể lưu ảnh chụp trên máy chủ.');
+        }
+
+        return [
+            'ok' => false,
+            'error' => 'Chụp ảnh tự động chưa thành công ('.$lastErr.'). Vui lòng thử bấm chụp lại sau vài giây hoặc tải ảnh thủ công.',
+        ];
+    }
+
+    /**
+     * @return array{ok: bool, body: string, status: int, error: string}
+     */
+    private static function httpFetchBinary(string $url, int $timeout = 30): array
+    {
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            if ($ch === false) {
+                return ['ok' => false, 'body' => '', 'status' => 0, 'error' => 'Không khởi tạo được cURL.'];
+            }
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 4,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_TIMEOUT => $timeout,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_USERAGENT => 'SyncViet-Snapshot/1.0 (+https://syncviet.com)',
+            ]);
+            $body = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $err = curl_error($ch);
+            curl_close($ch);
+
+            if (! is_string($body) || $code < 200 || $code >= 300) {
+                return [
+                    'ok' => false,
+                    'body' => '',
+                    'status' => $code,
+                    'error' => $err !== '' ? $err : 'Máy chủ chụp ảnh phản hồi mã HTTP '.$code,
+                ];
+            }
+
+            return ['ok' => true, 'body' => $body, 'status' => $code, 'error' => ''];
+        }
+
+        $ctx = stream_context_create([
+            'http' => [
+                'timeout' => $timeout,
+                'header' => "User-Agent: SyncViet-Snapshot/1.0\r\n",
+            ],
+        ]);
+        $body = @file_get_contents($url, false, $ctx);
+        if (! is_string($body) || $body === '') {
+            return ['ok' => false, 'body' => '', 'status' => 0, 'error' => 'Không tải được dữ liệu ảnh chụp.'];
+        }
+
+        return ['ok' => true, 'body' => $body, 'status' => 200, 'error' => ''];
+    }
+
+    private static function isLikelyBlankGd(\GdImage $img): bool
+    {
+        $w = imagesx($img);
+        $h = imagesy($img);
+        if ($w < 100 || $h < 100) {
+            return true;
+        }
+
+        $buckets = [];
+        $totalSamples = 0;
+        $minLuma = 255;
+        $maxLuma = 0;
+        for ($row = 1; $row <= 6; $row++) {
+            $y = (int) round(($h * $row) / 7);
+            for ($col = 1; $col <= 8; $col++) {
+                $x = (int) round(($w * $col) / 9);
+                $rgb = imagecolorat($img, $x, $y);
+                if ($rgb === false) {
+                    continue;
+                }
+                $totalSamples++;
+                $r = ($rgb >> 16) & 0xFF;
+                $g = ($rgb >> 8) & 0xFF;
+                $b = $rgb & 0xFF;
+                $luma = (int) round(0.299 * $r + 0.587 * $g + 0.114 * $b);
+                if ($luma < $minLuma) {
+                    $minLuma = $luma;
+                }
+                if ($luma > $maxLuma) {
+                    $maxLuma = $luma;
+                }
+                $key = ($r >> 4).'-'.($g >> 4).'-'.($b >> 4);
+                $buckets[$key] = ($buckets[$key] ?? 0) + 1;
+            }
+        }
+
+        if ($totalSamples === 0) {
+            return true;
+        }
+        $maxBucketCount = max($buckets);
+        // Reject solid blank screens or tiny center loading spinners (>92% single flat color)
+        if (($maxBucketCount / $totalSamples) > 0.92) {
+            return true;
+        }
+
+        return count($buckets) < 3 && ($maxLuma - $minLuma) < 18;
+    }
+
+    /**
+     * Crop/scale captured desktop render to crisp 1440x900 (16:10) WebP inside /uploads/demos/.
+     *
+     * @return array{ok: bool, url?: string, width?: int, height?: int, kb?: int, error?: string}
+     */
+    private static function saveCapturedGdImage(\GdImage $src, int $srcW, int $srcH, string $safeSlug): array
+    {
+        $uploadDir = SYNCVIET_PUBLIC.'/uploads/demos';
+        if (! is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0755, true);
+        }
+
+        $targetW = 1440;
+        $targetH = 900;
+        $targetRatio = $targetW / $targetH; // 1.6 (16:10)
+        $srcRatio = $srcW / max(1, $srcH);
+
+        // Anchor top-left (header + hero above the fold) when cropping aspect ratio
+        $cropX = 0;
+        $cropY = 0;
+        $cropW = $srcW;
+        $cropH = $srcH;
+        if ($srcRatio > $targetRatio + 0.01) {
+            $cropW = (int) round($srcH * $targetRatio);
+            $cropX = (int) max(0, round(($srcW - $cropW) / 2));
+        } elseif ($srcRatio < $targetRatio - 0.01) {
+            $cropH = (int) round($srcW / $targetRatio);
+            $cropY = 0;
+        }
+
+        $canvas = imagecreatetruecolor($targetW, $targetH);
+        if ($canvas === false) {
+            return ['ok' => false, 'error' => 'Không khởi tạo được bộ đệm xử lý ảnh.'];
+        }
+        $white = imagecolorallocate($canvas, 255, 255, 255);
+        imagefill($canvas, 0, 0, $white);
+        imagecopyresampled($canvas, $src, 0, 0, $cropX, $cropY, $targetW, $targetH, $cropW, $cropH);
+
+        // Clean up earlier auto-captured snapshots for this slug
+        foreach (glob($uploadDir.'/snap-'.$safeSlug.'-*') ?: [] as $oldSnap) {
+            @unlink($oldSnap);
+        }
+
+        $stamp = date('YmdHis');
+        if (function_exists('imagewebp')) {
+            $fileName = 'snap-'.$safeSlug.'-'.$stamp.'.webp';
+            $destPath = $uploadDir.'/'.$fileName;
+            $ok = @imagewebp($canvas, $destPath, 88);
+        } else {
+            $fileName = 'snap-'.$safeSlug.'-'.$stamp.'.png';
+            $destPath = $uploadDir.'/'.$fileName;
+            $ok = @imagepng($canvas, $destPath, 6);
+        }
+        imagedestroy($canvas);
+
+        if (! $ok || ! is_file($destPath)) {
+            return ['ok' => false, 'error' => 'Không ghi được tệp ảnh chụp vào thư mục uploads/demos/.'];
+        }
+        @chmod($destPath, 0644);
+        $kb = max(1, (int) round(((int) @filesize($destPath)) / 1024));
+
+        return [
+            'ok' => true,
+            'url' => '/uploads/demos/'.$fileName,
+            'width' => $targetW,
+            'height' => $targetH,
+            'kb' => $kb,
+        ];
     }
 }

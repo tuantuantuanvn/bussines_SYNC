@@ -36,9 +36,16 @@ $navItems = [
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/app.css?v=1">
   <style>
-    .sv-live-shot{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;background:#0f172a}
+    .sv-live-shot{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;background:linear-gradient(110deg,#ece9e1 10%,#f7f5ef 28%,#ece9e1 46%);background-size:200% 100%;animation:svAdminPulse 1.6s ease-in-out infinite}
+    .sv-live-shot.is-ready{animation:none;background:#fff}
     .sv-live-shot iframe{position:absolute;top:0;left:0;width:1440px;height:900px;border:0;transform-origin:0 0;transform:scale(var(--sv-shot-scale,.25));pointer-events:none;opacity:0;transition:opacity .25s ease;background:#fff}
     .sv-live-shot.is-ready iframe{opacity:1}
+    @keyframes svAdminPulse{0%{background-position:100% 0}100%{background-position:-100% 0}}
+    .hover\:bg-emerald-700:hover{background-color:#047857}
+    .text-rose-700{color:#be123c}
+    .border-rose-200{border-color:#fecdd3}
+    .text-indigo-800{color:#3730a3}
+    .text-amber-900{color:#78350f}
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased">

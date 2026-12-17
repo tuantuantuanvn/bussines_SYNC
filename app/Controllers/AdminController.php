@@ -280,6 +280,101 @@ final class AdminController
         Helpers::redirect('/admin/demos');
     }
 
+    public function demoCaptureThumb(?int $id = null): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+
+        if (! Auth::check()) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Phiên quản trị đã hết hạn. Vui lòng tải lại trang và đăng nhập lại.'], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+        if (! Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Mã bảo mật không hợp lệ. Vui lòng tải lại trang.'], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+
+        // Release PHP session lock while waiting for external headless renderer
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        @set_time_limit(90);
+
+        $liveUrl = trim((string) ($_POST['live_url'] ?? ''));
+        $slug = trim((string) ($_POST['slug'] ?? ''));
+        $existing = null;
+
+        if ($id !== null) {
+            $stmt = Database::pdo()->prepare('SELECT id, slug, live_url, thumbnail_url FROM demos WHERE id = ? LIMIT 1');
+            $stmt->execute([$id]);
+            $row = $stmt->fetch();
+            if (! is_array($row)) {
+                http_response_code(404);
+                echo json_encode(['ok' => false, 'error' => 'Không tìm thấy mẫu giao diện.'], JSON_UNESCAPED_UNICODE);
+
+                return;
+            }
+            $existing = $row;
+            if ($slug === '') {
+                $slug = (string) ($row['slug'] ?? '');
+            }
+            if ($liveUrl === '') {
+                $liveUrl = (string) ($row['live_url'] ?? '');
+            }
+            if ($liveUrl === '' && $slug !== '') {
+                $liveDir = Helpers::liveDemoDir($slug);
+                if (is_file($liveDir.'/index.html') || is_file($liveDir.'/index.htm') || is_file($liveDir.'/index.php')) {
+                    $liveUrl = '/live/'.$slug.'/';
+                }
+            }
+        }
+
+        if ($liveUrl === '') {
+            http_response_code(422);
+            echo json_encode([
+                'ok' => false,
+                'error' => 'Mẫu này chưa có đường dẫn chạy thử. Hãy tải gói dự án (.zip / .tsx / .html) và bấm Lưu trước, sau đó bấm nút Tự chụp ảnh.',
+            ], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+
+        $captured = Helpers::captureLiveDemoThumbnail($liveUrl, $slug !== '' ? $slug : 'demo');
+        if (! $captured['ok']) {
+            http_response_code(502);
+            echo json_encode($captured, JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+
+        $savedToDb = false;
+        if ($existing !== null && ! empty($captured['url'])) {
+            Database::ensureConnected()->prepare('UPDATE demos SET thumbnail_url = ?, updated_at = ? WHERE id = ?')
+                ->execute([(string) $captured['url'], date('Y-m-d H:i:s'), (int) $existing['id']]);
+            $savedToDb = true;
+        }
+
+        echo json_encode([
+            'ok' => true,
+            'url' => (string) ($captured['url'] ?? ''),
+            'width' => (int) ($captured['width'] ?? 1440),
+            'height' => (int) ($captured['height'] ?? 900),
+            'kb' => (int) ($captured['kb'] ?? 0),
+            'saved' => $savedToDb,
+            'message' => sprintf(
+                'Đã chụp ảnh đại diện sắc nét (%d×%d px · %d KB WebP)%s.',
+                (int) ($captured['width'] ?? 1440),
+                (int) ($captured['height'] ?? 900),
+                (int) ($captured['kb'] ?? 0),
+                $savedToDb ? ' và lưu trực tiếp vào mẫu' : ''
+            ),
+        ], JSON_UNESCAPED_UNICODE);
+    }
+
     /**
      * @param  array<string, mixed>|null  $existing
      * @return array<string, mixed>

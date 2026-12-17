@@ -162,6 +162,16 @@ final class Router
 
             return;
         }
+        if ($method === 'POST' && $path === '/admin/demos/capture-thumb') {
+            $admin->demoCaptureThumb(null);
+
+            return;
+        }
+        if ($method === 'POST' && preg_match('#^/admin/demos/(\d+)/capture-thumb$#', $path, $m)) {
+            $admin->demoCaptureThumb((int) $m[1]);
+
+            return;
+        }
 
         // Admin Leads
         if ($method === 'GET' && $path === '/admin/leads') {

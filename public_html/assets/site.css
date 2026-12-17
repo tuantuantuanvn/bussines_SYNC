@@ -2368,7 +2368,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   overflow: hidden;
   pointer-events: none;
   user-select: none;
-  background: linear-gradient(110deg, #161916 10%, #222722 24%, #161916 38%);
+  background: linear-gradient(110deg, #ece9e1 10%, #f7f5ef 26%, #ece9e1 42%);
   background-size: 200% 100%;
   animation: svShotPulse 1.8s ease-in-out infinite;
 }

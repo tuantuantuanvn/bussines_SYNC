@@ -93,36 +93,59 @@ $categories = Helpers::demoCategories();
                   $manualThumbValue = $rawSavedThumb;
               }
           }
+          $captureEndpoint = $isEdit ? '/admin/demos/'.(int) $demo['id'].'/capture-thumb' : '/admin/demos/capture-thumb';
         ?>
 
-        <?php if ($isEdit): ?>
-          <div class="relative w-full aspect-[16/10] rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+        <div id="thumbPreviewWrap" class="relative w-full aspect-[16/10] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 <?= $isEdit ? '' : 'hidden' ?>">
+          <?php if ($isEdit): ?>
             <?php if ($media['auto_live']): ?>
               <?= Helpers::renderLiveShot($media['live_url'], true) ?>
-              <span class="absolute bottom-2 left-2 z-10 rounded-lg bg-emerald-600/95 px-2.5 py-1 text-[11px] font-bold text-white shadow">
-                Đang hiển thị tự động theo tệp .zip
+              <span class="absolute bottom-2 left-2 z-10 rounded-lg bg-amber-500/95 px-2.5 py-1 text-[11px] font-bold text-slate-950 shadow">
+                Đang dùng khung chạy thử tự động (nên bấm Tự chụp ảnh bên dưới để siêu nhẹ)
               </span>
             <?php else: ?>
               <img src="<?= $e($media['img']) ?>" alt="Xem trước" class="w-full h-full object-cover">
+              <span class="absolute bottom-2 left-2 z-10 rounded-lg bg-emerald-600/95 px-2.5 py-1 text-[11px] font-bold text-white shadow">
+                Ảnh đại diện tĩnh (tải siêu nhanh)
+              </span>
             <?php endif; ?>
-          </div>
-        <?php endif; ?>
+          <?php endif; ?>
+        </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Tải ảnh đại diện riêng từ máy (tùy chọn — khuyên dùng 16:10)</label>
-          <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
-          <p class="mt-1 text-[11px] text-slate-500">
-            <strong>Mặc định để trống:</strong> hệ thống tự động hiển thị giao diện thực tế từ tệp <code>.zip</code> bạn tải lên. Nếu bạn tải ảnh riêng tại đây, hệ thống sẽ ưu tiên lấy ảnh của bạn.
+        <!-- 1-Click Auto Capture Crisp 1440x900 WebP Button -->
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+          <button
+            id="btnAutoCaptureThumb"
+            type="button"
+            data-endpoint="<?= $e($captureEndpoint) ?>"
+            class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 text-xs font-bold transition cursor-pointer shadow-xs"
+          >
+            <svg id="captureBtnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span id="captureBtnText">Tự chụp ảnh đại diện nét (1440×900)</span>
+          </button>
+          <p id="captureStatusMsg" class="text-[11px] leading-relaxed text-slate-600">
+            Hệ thống tự mở bản chạy thử ở độ phân giải chuẩn <strong>1440×900</strong>, chụp siêu nét rồi nén <strong>WebP (~60–100 KB)</strong> để danh sách mẫu tải tức thì không bị lag.
           </p>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Hoặc dán đường dẫn ảnh thủ công (để trống = Tự động theo .zip)</label>
-          <input type="text" name="thumbnail_url" value="<?= $e($manualThumbValue) ?>" placeholder="Để trống để tự động lấy giao diện từ gói .zip..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-600 focus:outline-none">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Hoặc tải ảnh đại diện từ máy (có thể bấm Ctrl+V để dán ảnh)</label>
+          <input id="thumbnailFileInput" type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+          <p class="mt-1 text-[11px] text-slate-500">
+            Mẹo: dùng nút <strong>Tự chụp ảnh đại diện nét</strong> phía trên để có ảnh chuẩn 16:10 sắc nét hơn chụp màn hình laptop.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn ảnh đại diện (tự điền sau khi chụp)</label>
+          <input id="thumbnailUrlInput" type="text" name="thumbnail_url" value="<?= $e($manualThumbValue) ?>" placeholder="Bấm Tự chụp ảnh hoặc để trống..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-600 focus:outline-none">
           <?php if ($isEdit && $media['has_custom_thumb'] && str_starts_with($media['live_url'], '/live/')): ?>
             <label class="mt-2 flex items-center gap-2 text-[11px] font-semibold text-indigo-700 cursor-pointer">
-              <input type="checkbox" name="use_auto_thumbnail" value="1">
-              <span>Bỏ ảnh thủ công, chuyển về hiển thị tự động từ gói .zip</span>
+              <input id="useAutoThumbCheck" type="checkbox" name="use_auto_thumbnail" value="1">
+              <span>Bỏ ảnh tĩnh, quay về hiển thị khung chạy thử trực tiếp</span>
             </label>
           <?php endif; ?>
         </div>
@@ -228,6 +251,124 @@ $categories = Helpers::demoCategories();
         sec++;
         if (timerEl) timerEl.textContent = sec + 's';
       }, 1000);
+    }
+  });
+
+  // 1-Click Auto Capture Crisp 1440x900 WebP Thumbnail
+  var capBtn = document.getElementById('btnAutoCaptureThumb');
+  var capText = document.getElementById('captureBtnText');
+  var capMsg = document.getElementById('captureStatusMsg');
+  var previewWrap = document.getElementById('thumbPreviewWrap');
+  var thumbUrlInput = document.getElementById('thumbnailUrlInput');
+  var thumbFileInput = document.getElementById('thumbnailFileInput');
+  var useAutoCheck = document.getElementById('useAutoThumbCheck');
+  var csrfInput = form.querySelector('input[name="_csrf"]');
+  var liveUrlInput = form.querySelector('input[name="live_url"]');
+  var slugInput = form.querySelector('input[name="slug"]');
+
+  function showStaticPreview(src, badgeText) {
+    if (!previewWrap) return;
+    previewWrap.classList.remove('hidden');
+    previewWrap.innerHTML = '';
+    var img = document.createElement('img');
+    img.src = src;
+    img.alt = 'Ảnh đại diện đã chụp';
+    img.className = 'w-full h-full object-cover';
+    var badge = document.createElement('span');
+    badge.className = 'absolute bottom-2 left-2 z-10 rounded-lg bg-emerald-600/95 px-2.5 py-1 text-[11px] font-bold text-white shadow';
+    badge.textContent = badgeText;
+    previewWrap.appendChild(img);
+    previewWrap.appendChild(badge);
+  }
+
+  if (capBtn) {
+    capBtn.addEventListener('click', function () {
+      var endpoint = capBtn.getAttribute('data-endpoint') || '/admin/demos/capture-thumb';
+      var fd = new FormData();
+      fd.append('_csrf', csrfInput ? csrfInput.value : '');
+      if (liveUrlInput && liveUrlInput.value.trim() !== '') {
+        fd.append('live_url', liveUrlInput.value.trim());
+      }
+      if (slugInput && slugInput.value.trim() !== '') {
+        fd.append('slug', slugInput.value.trim());
+      }
+
+      capBtn.disabled = true;
+      capBtn.classList.add('opacity-70');
+      var elapsed = 0;
+      if (capText) capText.textContent = 'Đang chụp ảnh nét 1440×900... (0s)';
+      if (capMsg) {
+        capMsg.className = 'text-[11px] leading-relaxed text-indigo-700 font-medium';
+        capMsg.textContent = 'Hệ thống đang dựng bản chạy thử trên trình duyệt ảo và nén ảnh WebP siêu nét (thường mất 5 – 15 giây)...';
+      }
+      var tick = setInterval(function () {
+        elapsed++;
+        if (capText) capText.textContent = 'Đang chụp ảnh nét 1440×900... (' + elapsed + 's)';
+      }, 1000);
+
+      fetch(endpoint, {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin'
+      })
+        .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Phản hồi máy chủ không hợp lệ (HTTP ' + r.status + ').' }; }); })
+        .then(function (data) {
+          clearInterval(tick);
+          capBtn.disabled = false;
+          capBtn.classList.remove('opacity-70');
+          if (capText) capText.textContent = 'Chụp lại ảnh đại diện nét (1440×900)';
+
+          if (data && data.ok && data.url) {
+            if (thumbUrlInput) thumbUrlInput.value = data.url;
+            if (thumbFileInput) thumbFileInput.value = '';
+            if (useAutoCheck) useAutoCheck.checked = false;
+            showStaticPreview(data.url + '?t=' + Date.now(), 'Ảnh nét WebP · ' + (data.width || 1440) + '×' + (data.height || 900) + ' · ' + (data.kb || 0) + ' KB');
+            if (capMsg) {
+              capMsg.className = 'text-[11px] leading-relaxed text-emerald-700 font-semibold';
+              capMsg.textContent = data.message || 'Đã chụp và cập nhật ảnh đại diện thành công!';
+            }
+          } else {
+            if (capMsg) {
+              capMsg.className = 'text-[11px] leading-relaxed text-rose-600 font-semibold';
+              capMsg.textContent = (data && data.error) ? data.error : 'Chụp ảnh không thành công. Vui lòng thử lại.';
+            }
+          }
+        })
+        .catch(function () {
+          clearInterval(tick);
+          capBtn.disabled = false;
+          capBtn.classList.remove('opacity-70');
+          if (capText) capText.textContent = 'Tự chụp ảnh đại diện nét (1440×900)';
+          if (capMsg) {
+            capMsg.className = 'text-[11px] leading-relaxed text-rose-600 font-semibold';
+            capMsg.textContent = 'Lỗi kết nối khi chụp ảnh. Vui lòng kiểm tra mạng và bấm thử lại.';
+          }
+        });
+    });
+  }
+
+  // Bonus: Instant Ctrl+V screenshot paste into thumbnail_file
+  document.addEventListener('paste', function (ev) {
+    if (!thumbFileInput || !ev.clipboardData || !ev.clipboardData.items) return;
+    var items = ev.clipboardData.items;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf('image/') === 0) {
+        var file = items[i].getAsFile();
+        if (!file) continue;
+        try {
+          var dt = new DataTransfer();
+          dt.items.add(file);
+          thumbFileInput.files = dt.files;
+          var objUrl = URL.createObjectURL(file);
+          showStaticPreview(objUrl, 'Ảnh vừa dán (nhấn Lưu để tải lên)');
+          if (useAutoCheck) useAutoCheck.checked = false;
+          if (capMsg) {
+            capMsg.className = 'text-[11px] leading-relaxed text-emerald-700 font-semibold';
+            capMsg.textContent = 'Đã dán ảnh từ bộ nhớ tạm! Bấm nút "Lưu thay đổi" để lưu ảnh WebP lên máy chủ.';
+          }
+        } catch (_) {}
+        break;
+      }
     }
   });
 })();
