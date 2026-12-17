@@ -124,58 +124,109 @@ $steps = [
 ];
 ?>
 
-<!-- 1. COMPACT BALANCED HERO (CALIBRATED FOR 100% LAPTOP VIEWPORT) -->
+<!-- 1. FLAGSHIP INTERACTIVE HERO STAGE -->
 <section id="heroSection" class="hero-clean">
+  <div class="hero-bg-grid" aria-hidden="true"></div>
+  <div class="hero-bg-glow" aria-hidden="true"></div>
+
   <div class="wrap hero-clean-grid">
     <div class="hero-clean-copy">
-      <p class="hero-kicker">Thiết kế mới &middot; Sửa lỗi &amp; nâng cấp trang có sẵn</p>
+      <div class="hero-kicker">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>Thiết kế mới &middot; Sửa lỗi &amp; nâng cấp trang có sẵn</span>
+      </div>
 
       <h1 class="hero-clean-title">
         <?php if ($customHero): ?>
           <?= $e(Helpers::vietnamizePublicText($heroTitle)) ?>
         <?php else: ?>
-          Thiết kế trang web tối ưu tìm kiếm, tải nhanh &amp; bàn giao trọn gói.
+          Thiết kế trang web sắc nét, <span class="hero-hl">tải dưới 1 giây</span> &amp; vận hành trọn gói.
         <?php endif; ?>
       </h1>
 
       <p class="hero-clean-desc"><?= $e(Helpers::vietnamizePublicText($heroSub)) ?></p>
 
       <div class="hero-actions">
-        <a href="#kho-demo" class="btn btn-primary">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
-        <a href="#bao-gia" class="btn btn-ghost">Nhận báo giá</a>
+        <a href="#kho-demo" class="btn btn-primary btn-glow">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
+        <a href="#bao-gia" class="btn btn-ghost">Nhận báo giá nhanh</a>
       </div>
 
-      <p class="hero-clean-meta">Vận hành &amp; bảo trì trọn gói &nbsp;&middot;&nbsp; Thanh toán 2 đợt 50/50 &nbsp;&middot;&nbsp; Bảo hành 12 tháng</p>
+      <div class="hero-metrics">
+        <div class="hero-metric">
+          <b class="tnum">&lt; 0,8s</b>
+          <span>Tải mượt trên 4G</span>
+        </div>
+        <div class="hero-metric">
+          <b class="tnum">3 – 7 ngày</b>
+          <span>Bàn giao chạy thật</span>
+        </div>
+        <div class="hero-metric">
+          <b class="tnum">12 tháng</b>
+          <span>Lưu trữ &amp; bảo trì</span>
+        </div>
+      </div>
     </div>
 
     <div class="hero-showcase">
-      <div class="showcase-frame">
-        <div class="showcase-screen" onclick="handleHeroStageAction()" title="Bấm để xem rộng">
-          <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
-          <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
-            <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
+      <div class="showcase-stage-wrap">
+        <div class="showcase-frame sv-glow-card" id="heroShowcaseFrame">
+          <!-- Interactive Studio Browser Chrome -->
+          <div class="showcase-chrome">
+            <div class="showcase-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="showcase-url">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <span id="heroStageDomain"><?= $e($stageItems[0]['domain']) ?></span>
+            </div>
+            <div class="showcase-vp" role="group" aria-label="Chế độ xem trước">
+              <button type="button" class="vp-btn is-active" data-hero-vp="desktop" title="Xem giao diện Máy tính">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              </button>
+              <button type="button" class="vp-btn" data-hero-vp="mobile" title="Xem giao diện Điện thoại">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 18h.01"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="showcase-screen" id="heroStageScreen" onclick="handleHeroStageAction()" title="Bấm để xem rộng">
+            <div class="showcase-device-inner">
+              <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
+              <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
+                <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
+              </div>
+            </div>
+            <span id="heroZoomLabel" class="showcase-hover-pill"><?= ! empty($stageItems[0]['auto_live']) ? 'Mở bản chạy thử ↗' : 'Xem ảnh sắc nét ↗' ?></span>
+            <div class="showcase-progress" aria-hidden="true"><i id="heroStageProgress"></i></div>
+          </div>
+
+          <div class="showcase-bar">
+            <div class="showcase-caption">
+              <a id="heroStageLink" href="/demo/<?= $e($stageItems[0]['slug']) ?>">
+                <b id="heroStageTitle"><?= $e($stageItems[0]['short_title'] ?? $stageItems[0]['title']) ?></b>
+              </a>
+              <span id="heroStageMeta"><?= $e(($stageItems[0]['cat_label'] ?? $stageItems[0]['tab']).' · '.($stageItems[0]['price'] ?? '')) ?></span>
+            </div>
+
+            <div class="showcase-controls">
+              <div class="showcase-nums" role="tablist" aria-label="Chuyển mẫu xem trước">
+                <?php foreach ($stageItems as $idx => $item): ?>
+                  <button type="button" role="tab" data-stage-idx="<?= $idx ?>" class="showcase-num hero-stage-tab tnum <?= $idx === 0 ? 'is-active' : '' ?>" title="<?= $e($item['title']) ?>">
+                    <?= sprintf('%02d', $idx + 1) ?>
+                  </button>
+                <?php endforeach; ?>
+              </div>
+              <a id="heroStageLiveBtn" href="<?= $e(! empty($stageItems[0]['live_url']) ? '/preview/'.$stageItems[0]['slug'] : '/demo/'.$stageItems[0]['slug']) ?>" <?= ! empty($stageItems[0]['live_url']) ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="showcase-open">
+                <?= ! empty($stageItems[0]['live_url']) ? 'Chạy thử ↗' : 'Xem mẫu →' ?>
+              </a>
+            </div>
           </div>
         </div>
 
-        <div class="showcase-bar">
-          <div class="showcase-caption">
-            <a id="heroStageLink" href="/demo/<?= $e($stageItems[0]['slug']) ?>">
-              <b id="heroStageTitle"><?= $e($stageItems[0]['short_title'] ?? $stageItems[0]['title']) ?></b>
-            </a>
-            <span id="heroStageMeta"><?= $e(($stageItems[0]['cat_label'] ?? $stageItems[0]['tab']).' · '.($stageItems[0]['price'] ?? '')) ?></span>
-          </div>
-
-          <div class="showcase-controls">
-            <div class="showcase-nums" role="tablist" aria-label="Chuyển mẫu xem trước">
-              <?php foreach ($stageItems as $idx => $item): ?>
-                <button type="button" role="tab" data-stage-idx="<?= $idx ?>" class="showcase-num hero-stage-tab tnum <?= $idx === 0 ? 'is-active' : '' ?>" title="<?= $e($item['title']) ?>">
-                  <?= sprintf('%02d', $idx + 1) ?>
-                </button>
-              <?php endforeach; ?>
-            </div>
-            <a id="heroStageLiveBtn" href="<?= $e(! empty($stageItems[0]['live_url']) ? '/preview/'.$stageItems[0]['slug'] : '/demo/'.$stageItems[0]['slug']) ?>" <?= ! empty($stageItems[0]['live_url']) ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="showcase-open">
-              <?= ! empty($stageItems[0]['live_url']) ? 'Chạy thử ↗' : 'Xem mẫu →' ?>
-            </a>
+        <!-- Floating Live Craft Badge (Desktop) -->
+        <div class="hero-float-badge" aria-hidden="true">
+          <span class="hero-float-ring">99</span>
+          <div>
+            <b>Tốc độ di động</b>
+            <span>Chuẩn Google · 0,42s</span>
           </div>
         </div>
       </div>
@@ -183,23 +234,47 @@ $steps = [
   </div>
 </section>
 
-<!-- EXISTING TEMPLATE / SYSTEM FIX & UPGRADE BANNER -->
-<section id="sua-web" class="fix-band">
-  <div class="wrap fix-in">
-    <div class="fix-copy">
-      <span class="fix-tag">Hỗ trợ trang web &amp; hệ thống có sẵn</span>
-      <h2>Đang có trang web hoặc hệ thống cần sửa lỗi? Nhận khắc phục, làm mới giao diện &amp; nâng cấp tính năng.</h2>
-      <div class="fix-pills">
-        <span>Sửa lỗi giao diện · dữ liệu · tốc độ tải</span>
-        <span>Làm mới bố cục &amp; tối ưu trên di động</span>
-        <span>Tích hợp SePay · VietQR · báo đơn Telegram</span>
+<!-- LIVE CAPABILITIES TICKER STRIP -->
+<div class="sv-marquee" aria-hidden="true">
+  <div class="sv-marquee-track">
+    <?php
+      $marqueeItems = [
+          'Thiết kế riêng theo nhận diện',
+          'Chạy thử trực tiếp trước khi chốt',
+          'Tốc độ tải dưới 1 giây',
+          'Thanh toán VietQR & SePay tự động',
+          'Báo đơn Telegram & Zalo tức thì',
+          'Cấu trúc chuẩn tìm kiếm Google',
+          'Lưu trữ & bảo trì 12 tháng',
+          'Nhận sửa lỗi & nâng cấp trang có sẵn',
+      ];
+      for ($rep = 0; $rep < 2; $rep++):
+        foreach ($marqueeItems as $mText):
+    ?>
+      <span class="sv-marquee-item"><i></i><?= $e($mText) ?></span>
+    <?php endforeach; endfor; ?>
+  </div>
+</div>
+
+<!-- EXISTING TEMPLATE / SYSTEM FIX & UPGRADE FLOATING BENTO CARD -->
+<section id="sua-web" class="fix-band-wrap">
+  <div class="wrap">
+    <div class="fix-card reveal">
+      <div class="fix-copy">
+        <span class="fix-tag">Hỗ trợ trang web &amp; hệ thống có sẵn</span>
+        <h2>Đang có trang web cần sửa lỗi hoặc làm mới giao diện?</h2>
+        <div class="fix-pills">
+          <span>Khắc phục lỗi hiển thị &amp; tốc độ tải</span>
+          <span>Nâng cấp giao diện di động</span>
+          <span>Gắn SePay · VietQR · báo đơn Telegram</span>
+        </div>
       </div>
-    </div>
-    <div class="fix-cta">
-      <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi trang cần sửa <span class="arrow">→</span></button>
-      <?php if ($zaloObf !== ''): ?>
-        <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 19) ?><span>Nhắn Zalo ↗</span></button>
-      <?php endif; ?>
+      <div class="fix-cta">
+        <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi trang cần sửa <span class="arrow">→</span></button>
+        <?php if ($zaloObf !== ''): ?>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 19) ?><span>Nhắn Zalo ↗</span></button>
+        <?php endif; ?>
+      </div>
     </div>
   </div>
 </section>
@@ -211,8 +286,8 @@ $steps = [
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">01 — Kho mẫu thực tế</span>
-        <h2 class="h2">Bấm trải nghiệm trực tiếp <em>giao diện mẫu.</em></h2>
+        <span class="eyebrow">Kho giao diện thực tế</span>
+        <h2 class="h2">Bấm trải nghiệm trực tiếp <em>từng mẫu chạy thật.</em></h2>
       </div>
       <p class="lead">Tùy biến 100% màu sắc, bố cục và tính năng theo thương hiệu riêng của bạn.</p>
     </div>
@@ -240,22 +315,25 @@ $steps = [
         <article data-category="<?= $e($catCode) ?>" class="demo demo-card reveal">
           <div class="demo-chrome">
             <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span><?= $e($cardDomain) ?></span>
+            <span class="demo-chrome-url"><?= $e($cardDomain) ?></span>
           </div>
 
-          <a href="/demo/<?= $e($slug) ?>" class="demo-thumb">
+          <a href="<?= $liveUrl !== '' ? '/preview/'.$e($slug) : '/demo/'.$e($slug) ?>" <?= $liveUrl !== '' ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="demo-thumb">
             <?php if ($media['auto_live']): ?>
               <?= Helpers::renderLiveShot($liveUrl) ?>
             <?php else: ?>
               <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy">
             <?php endif; ?>
+            <span class="demo-thumb-overlay" aria-hidden="true">
+              <span class="demo-thumb-cta"><?= $liveUrl !== '' ? 'Mở bản chạy thử ↗' : 'Xem chi tiết mẫu →' ?></span>
+            </span>
           </a>
 
           <div class="demo-body">
             <div class="demo-meta">
               <span class="demo-cat"><?= $e(Helpers::demoCategoryLabel($catCode)) ?></span>
               <?php if (! empty($demo['delivery_time'])): ?>
-                <span class="mono"><?= $e((string) $demo['delivery_time']) ?></span>
+                <span class="demo-time mono"><?= $e((string) $demo['delivery_time']) ?></span>
               <?php endif; ?>
             </div>
 
@@ -282,15 +360,15 @@ $steps = [
   </div>
 </section>
 
-<!-- 2. SOLUTION PACKAGES (PRICE BY CONSULTATION ONLY) -->
+<!-- 2. SOLUTION PACKAGES -->
 <section id="bang-gia" class="sec">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">02 — Các gói giải pháp</span>
+        <span class="eyebrow">Các gói giải pháp</span>
         <h2 class="h2">Triển khai trọn gói, <em>vận hành ổn định</em> dài lâu.</h2>
       </div>
-      <p class="lead">Báo giá riêng theo đúng quy mô và tính năng thực tế của từng doanh nghiệp.</p>
+      <p class="lead">Minh bạch phạm vi từng gói, đã bao gồm lưu trữ và bảo trì kỹ thuật 12 tháng.</p>
     </div>
 
     <div class="pkgs">
@@ -327,7 +405,7 @@ $steps = [
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">03 — Chọn cấu hình nhanh</span>
+        <span class="eyebrow">Tự chọn cấu hình</span>
         <h2 class="h2">Chọn loại trang web &amp; <em>tính năng cần tích hợp.</em></h2>
       </div>
       <p class="lead">Tích chọn các hạng mục bên dưới để nhận báo giá chi tiết trong 15 phút.</p>
@@ -463,7 +541,7 @@ $steps = [
   <div class="wrap">
     <div class="contact">
       <div class="reveal">
-        <span class="eyebrow">04 — Liên hệ triển khai</span>
+        <span class="eyebrow">Liên hệ triển khai</span>
         <h2 class="h2">Đặt làm trang mới hoặc <em>gửi trang cần sửa.</em></h2>
         <p class="lead">Kỹ sư SyncViet phản hồi trực tiếp trong 15 phút với phương án và báo giá cụ thể.</p>
 
@@ -584,7 +662,7 @@ $steps = [
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">05 — Quy trình làm việc</span>
+        <span class="eyebrow">Quy trình triển khai</span>
         <h2 class="h2">Bốn bước gọn gàng, <em>nghiệm thu mới tất toán.</em></h2>
       </div>
       <p class="lead">Làm việc trực tiếp 1–1 với kỹ sư triển khai, không qua trung gian.</p>
@@ -610,7 +688,7 @@ $steps = [
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">06 — Chất lượng kỹ thuật</span>
+        <span class="eyebrow">Chất lượng kỹ thuật</span>
         <h2 class="h2">Bốn tiêu chuẩn bàn giao <em>mặc định.</em></h2>
       </div>
       <p class="lead">Tối ưu sẵn tốc độ tải, cấu trúc tìm kiếm Google và thông báo khách hàng tự động.</p>
@@ -678,7 +756,7 @@ $steps = [
         </div>
         <div class="ui-box">
           <div class="lead-head">
-            <b>Khách hàng vừa đăng ký tư vấn</b>
+            <b><span class="pulse-dot" aria-hidden="true"></span>Khách hàng vừa đăng ký tư vấn</b>
             <span>0,6 giây</span>
           </div>
           <dl class="lead-grid">
@@ -715,7 +793,7 @@ $steps = [
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">07 — Kiến thức tham khảo</span>
+        <span class="eyebrow">Kiến thức tham khảo</span>
         <h2 class="h2">Kinh nghiệm làm trang web &amp; <em>tối ưu chuyển đổi.</em></h2>
       </div>
       <p class="lead"><a href="/bai-viet" class="link">Xem tất cả bài viết chuyên môn <span class="arrow">→</span></a></p>
@@ -751,9 +829,15 @@ $steps = [
 </div>
 
 <script>
-  // 1. Hero studio browser canvas switcher
+  // 1. Hero studio browser canvas switcher (auto-play + progress bar + Desktop/Mobile viewport toggle)
   const stageData = <?= json_encode($stageItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
   let currentStageIdx = 0;
+  let stageAutoTimer = null;
+  let stagePaused = false;
+  const STAGE_DURATION = 5800;
+  const stageFrame = document.getElementById('heroShowcaseFrame');
+  const stageScreen = document.getElementById('heroStageScreen');
+  const stageProgress = document.getElementById('heroStageProgress');
   const stageImg = document.getElementById('heroStageImg');
   const stageLive = document.getElementById('heroStageLive');
   const stageZoomLabel = document.getElementById('heroZoomLabel');
@@ -764,11 +848,35 @@ $steps = [
   const stageLink = document.getElementById('heroStageLink');
   const stageLiveBtn = document.getElementById('heroStageLiveBtn');
   const stageTabs = document.querySelectorAll('.hero-stage-tab');
+  const heroVpBtns = document.querySelectorAll('[data-hero-vp]');
+
+  heroVpBtns.forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const mode = btn.getAttribute('data-hero-vp') || 'desktop';
+      heroVpBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (stageScreen) stageScreen.classList.toggle('is-mobile-vp', mode === 'mobile');
+    });
+  });
+
+  function restartStageProgress() {
+    if (stageAutoTimer) clearTimeout(stageAutoTimer);
+    if (!stageProgress || stageData.length < 2) return;
+    stageProgress.style.transition = 'none';
+    stageProgress.style.transform = 'scaleX(0)';
+    void stageProgress.offsetWidth;
+    if (stagePaused) return;
+    stageProgress.style.transition = 'transform ' + STAGE_DURATION + 'ms linear';
+    stageProgress.style.transform = 'scaleX(1)';
+    stageAutoTimer = setTimeout(() => {
+      activateStage((currentStageIdx + 1) % stageData.length);
+    }, STAGE_DURATION);
+  }
 
   function handleHeroStageAction() {
     const item = stageData[currentStageIdx];
     if (!item) return;
-    if (item.auto_live && item.slug) {
+    if (item.live_url && item.slug) {
       window.open('/preview/' + item.slug, '_blank', 'noopener');
     } else if (stageImg) {
       openHomeLightbox(stageImg.src, item.title);
@@ -786,13 +894,13 @@ $steps = [
         stageImg.classList.add('is-hidden');
         stageLive.classList.remove('is-hidden');
         if (window.svMountLiveShot) window.svMountLiveShot(stageLive, item.live_url);
-        if (stageZoomLabel) stageZoomLabel.textContent = 'Mở toàn màn hình ↗';
+        if (stageZoomLabel) stageZoomLabel.textContent = 'Mở bản chạy thử ↗';
       } else {
         if (stageLive) stageLive.classList.add('is-hidden');
         stageImg.classList.remove('is-hidden');
         stageImg.src = item.img;
         stageImg.alt = item.title;
-        if (stageZoomLabel) stageZoomLabel.textContent = 'Phóng to ảnh';
+        if (stageZoomLabel) stageZoomLabel.textContent = item.live_url ? 'Mở bản chạy thử ↗' : 'Xem ảnh sắc nét ↗';
       }
       if (stageDomain) stageDomain.textContent = item.domain;
       if (stageBadge) stageBadge.textContent = item.badge;
@@ -811,11 +919,27 @@ $steps = [
         }
       }
       stageImg.classList.remove('is-switching');
+      restartStageProgress();
     }, 150);
   }
   stageTabs.forEach((btn) => {
     btn.addEventListener('click', () => activateStage(Number(btn.getAttribute('data-stage-idx'))));
   });
+  if (stageFrame) {
+    stageFrame.addEventListener('mouseenter', () => {
+      stagePaused = true;
+      if (stageAutoTimer) clearTimeout(stageAutoTimer);
+      if (stageProgress) {
+        stageProgress.style.transition = 'none';
+        stageProgress.style.transform = 'scaleX(0)';
+      }
+    });
+    stageFrame.addEventListener('mouseleave', () => {
+      stagePaused = false;
+      restartStageProgress();
+    });
+  }
+  restartStageProgress();
 
   // 2. Demo category filter
   document.querySelectorAll('.demo-filter-btn').forEach((btn) => {

@@ -80,18 +80,21 @@ $domainByCategory = [
             $cardDomain = $domainBySlug[$slug]
                 ?? (str_starts_with($liveUrl, '/live/') ? mb_strimwidth('syncviet.com/live/'.$slug, 0, 30, '…') : mb_strimwidth($slug.'.syncviet.com', 0, 28, '…'));
           ?>
-          <article class="demo">
+          <article class="demo reveal">
             <div class="demo-chrome">
               <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span><?= $e($cardDomain) ?></span>
+              <span class="demo-chrome-url"><?= $e($cardDomain) ?></span>
             </div>
 
-            <a href="/demo/<?= $e($slug) ?>" class="demo-thumb">
+            <a href="<?= $liveUrl !== '' ? '/preview/'.$e($slug) : '/demo/'.$e($slug) ?>" <?= $liveUrl !== '' ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="demo-thumb">
               <?php if ($media['auto_live']): ?>
                 <?= Helpers::renderLiveShot($liveUrl) ?>
               <?php else: ?>
                 <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy">
               <?php endif; ?>
+              <span class="demo-thumb-overlay" aria-hidden="true">
+                <span class="demo-thumb-cta"><?= $liveUrl !== '' ? 'Mở bản chạy thử ↗' : 'Xem chi tiết mẫu →' ?></span>
+              </span>
             </a>
 
             <div class="demo-body">

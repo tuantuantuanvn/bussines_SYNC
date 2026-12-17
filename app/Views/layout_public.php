@@ -64,15 +64,15 @@ $nav = $activeNav ?? '';
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="<?= $e($seoImg) ?>">
-  <meta name="theme-color" content="#1B2638">
+  <meta name="theme-color" content="#0F172A">
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=6">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=22">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css?v=23">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -435,6 +435,22 @@ $nav = $activeNav ?? '';
           }
         }
       });
+      // Subtle pointer-follow specular sheen on flagship cards (desktop fine pointer only)
+      if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+        document.querySelectorAll('.sv-glow-card, .pkg.is-pop, .fix-card, .specimen-dark').forEach(function (card) {
+          card.addEventListener('pointermove', function (ev) {
+            var rect = card.getBoundingClientRect();
+            card.style.setProperty('--mx', (ev.clientX - rect.left).toFixed(1) + 'px');
+            card.style.setProperty('--my', (ev.clientY - rect.top).toFixed(1) + 'px');
+          }, { passive: true });
+        });
+      }
+
+      // Stagger child reveal transitions naturally
+      document.querySelectorAll('.demo-grid .reveal, .pkgs .reveal, .steps .reveal, .specimens .reveal, .posts .reveal').forEach(function (el, idx) {
+        el.style.transitionDelay = ((idx % 4) * 55) + 'ms';
+      });
+
       // Prevent accidental pinch-zoom & double-tap zoom on mobile (especially iOS Safari)
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
       document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
