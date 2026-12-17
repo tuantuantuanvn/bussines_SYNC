@@ -16,15 +16,15 @@ Options -Indexes
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
 
+    # Flag live demo sandboxes, preview shells & cron endpoint as noindex (LiteSpeed & Apache safe)
+    RewriteRule ^(live|preview|cron)(/|$) - [E=NOINDEX_ROUTE:1]
+
     # Route all requests to front controller
     RewriteRule ^ index.php [L]
 </IfModule>
 
-# Keep uploaded live demo sandboxes & preview shells out of search engine indexes
 <IfModule mod_headers.c>
-    <If "%{REQUEST_URI} =~ m#^/(live|preview|cron)(/|$)#">
-        Header always set X-Robots-Tag "noindex, nofollow"
-    </If>
+    Header always set X-Robots-Tag "noindex, nofollow" env=NOINDEX_ROUTE
 </IfModule>
 
 <IfModule mod_expires.c>
