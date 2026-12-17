@@ -1,18 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="svBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#24344D"/>
-      <stop offset="100%" stop-color="#131D2B"/>
+    <!-- Bright luminous Emerald -> Teal -> Sky brand gradient -->
+    <linearGradient id="svTile" x1="2" y1="2" x2="62" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="48%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#0284C7"/>
     </linearGradient>
-    <linearGradient id="svMint" x1="16" y1="30" x2="48" y2="50" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6EE7B7"/>
-      <stop offset="100%" stop-color="#22C58B"/>
+    <!-- Soft top-left luminous highlight -->
+    <radialGradient id="svSheen" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(14 8) rotate(45) scale(52 42)">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Crisp ice-mint sheen on lower sync arc for subtle 3D distinction -->
+    <linearGradient id="svArc2" x1="16" y1="34" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D1FAE5"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#svBg)"/>
-  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#3B5070" stroke-opacity="0.55" stroke-width="1.5"/>
-  <!-- Upper geometric Sync-S ribbon (White) -->
-  <path d="M22 15H48L43 23H26.5L23.5 27.5H39.5L34.5 35.5H15L22 15Z" fill="#FFFFFF"/>
-  <!-- Lower interlocking Sync-S ribbon (Emerald Mint) -->
-  <path d="M42 49H16L21 41H37.5L40.5 36.5H24.5L29.5 28.5H49L42 49Z" fill="url(#svMint)"/>
+
+  <!-- Bright rounded app-icon canvas -->
+  <rect width="64" height="64" rx="16" fill="url(#svTile)"/>
+  <rect width="64" height="64" rx="16" fill="url(#svSheen)"/>
+
+  <!-- Upper Sync Arc (uniform 6.8px stroke, crisp negative-space split at y=32) -->
+  <path
+    d="M44.5 14H25.8C20.4 14 16 18.2 16 23.4C16 28.6 20.4 30.8 25.8 30.8H37.8C39.2 30.8 40.4 29.9 40.8 28.6L41.6 25.8C41.8 24.9 41.2 24.1 40.3 24.1H26.2C24.2 24.1 22.8 23.3 22.8 22.2C22.8 21.1 24.2 20.4 26.2 20.4H42.6C44 20.4 45.2 19.5 45.6 18.2L46.3 15.8C46.6 14.8 45.7 14 44.5 14Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Lower Sync Arc (exact 180-degree rotational twin, clean 2.4px luminous channel in center) -->
+  <path
+    d="M19.5 50H38.2C43.6 50 48 45.8 48 40.6C48 35.4 43.6 33.2 38.2 33.2H26.2C24.8 33.2 23.6 34.1 23.2 35.4L22.4 38.2C22.2 39.1 22.8 39.9 23.7 39.9H37.8C39.8 39.9 41.2 40.7 41.2 41.8C41.2 42.9 39.8 43.6 37.8 43.6H21.4C20 43.6 18.8 44.5 18.4 45.8L17.7 48.2C17.4 49.2 18.3 50 19.5 50Z"
+    fill="url(#svArc2)"
+  />
 </svg>

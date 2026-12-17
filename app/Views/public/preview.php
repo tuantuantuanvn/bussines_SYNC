@@ -15,10 +15,12 @@ $demoTitle = Helpers::vietnamizePublicText((string) ($demo['title'] ?? ''));
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
   <title>Bản chạy thử: <?= $e($demoTitle) ?> — SyncViet</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=6">
+  <link rel="icon" href="/favicon.ico?v=7" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=7">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=7">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=7">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=19">
+  <link rel="stylesheet" href="/assets/site.css?v=27">
 </head>
 <body class="pv">
   <header class="pv-bar">

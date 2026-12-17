@@ -27,7 +27,7 @@ $bingMeta = Seo::cleanVerificationToken($settings['bing_verification_meta'] ?? '
 $coccocMeta = Seo::cleanVerificationToken($settings['coccoc_verification_meta'] ?? '');
 $seoImg = isset($seoImage) && is_string($seoImage) && $seoImage !== ''
     ? (str_starts_with($seoImage, 'http') ? $seoImage : $baseUrl.$seoImage)
-    : $baseUrl.'/assets/og-share.png?v=1';
+    : $baseUrl.'/assets/og-share.png?v=2';
 $nav = $activeNav ?? '';
 ?>
 <!DOCTYPE html>
@@ -64,15 +64,17 @@ $nav = $activeNav ?? '';
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="<?= $e($seoImg) ?>">
-  <meta name="theme-color" content="#0F172A">
+  <meta name="theme-color" content="#0D9488">
 
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=6">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=6">
+  <link rel="icon" href="/favicon.ico?v=7" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=7">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=7">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=7">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=26">
+  <link rel="stylesheet" href="/assets/site.css?v=27">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -126,10 +128,7 @@ $nav = $activeNav ?? '';
     <div class="wrap hdr-in">
       <a href="/" class="logo" aria-label="<?= $e($siteName) ?> — Trang chủ">
         <span class="logo-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
-            <path d="M22 15H48L43 23H26.5L23.5 27.5H39.5L34.5 35.5H15L22 15Z" fill="#FFFFFF"/>
-            <path d="M42 49H16L21 41H37.5L40.5 36.5H24.5L29.5 28.5H49L42 49Z" fill="#6EE7B7"/>
-          </svg>
+          <img src="/favicon.svg?v=7" alt="" width="36" height="36">
         </span>
         <span class="logo-text">
           <b><?= $e($siteName) ?></b>
@@ -196,10 +195,7 @@ $nav = $activeNav ?? '';
         <div>
           <a href="/" class="logo">
             <span class="logo-mark" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
-                <path d="M22 15H48L43 23H26.5L23.5 27.5H39.5L34.5 35.5H15L22 15Z" fill="#1B2638"/>
-                <path d="M42 49H16L21 41H37.5L40.5 36.5H24.5L29.5 28.5H49L42 49Z" fill="#165B40"/>
-              </svg>
+              <img src="/favicon.svg?v=7" alt="" width="36" height="36">
             </span>
             <span class="logo-text">
               <b><?= $e($siteName) ?></b>
