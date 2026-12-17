@@ -61,9 +61,15 @@ final class PublicController
     {
         $pdo = Database::pdo();
         $category = trim((string) ($_GET['cat'] ?? 'all'));
+        $price = trim((string) ($_GET['price'] ?? 'all'));
         $q = trim((string) ($_GET['q'] ?? ''));
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 12;
+
+        $validPrices = array_column(Helpers::demoPriceFilterOptions(), 'key');
+        if (! in_array($price, $validPrices, true)) {
+            $price = 'all';
+        }
 
         $where = ['is_published = 1'];
         $params = [];
@@ -85,16 +91,49 @@ final class PublicController
         }
 
         $whereSql = implode(' AND ', $where);
-        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM demos WHERE {$whereSql}");
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
+        $stmt = $pdo->prepare("SELECT * FROM demos WHERE {$whereSql} ORDER BY is_featured DESC, sort_order ASC, id DESC");
+        $stmt->execute($params);
+        $allMatching = $stmt->fetchAll();
+
+        // Apply price filter or price sort cleanly using parsed numeric VNĐ bounds
+        if ($price !== 'all') {
+            if (in_array($price, ['under-1m', '1m-3m', 'over-3m', 'contact'], true)) {
+                $allMatching = array_values(array_filter($allMatching, static function (array $row) use ($price): bool {
+                    $amt = Helpers::extractPriceAmount((string) ($row['price_label'] ?? ''));
+
+                    return match ($price) {
+                        'under-1m' => $amt !== null && $amt < 1_000_000,
+                        '1m-3m' => $amt !== null && $amt >= 1_000_000 && $amt <= 3_000_000,
+                        'over-3m' => $amt !== null && $amt > 3_000_000,
+                        'contact' => $amt === null,
+                        default => true,
+                    };
+                }));
+            } elseif ($price === 'asc' || $price === 'desc') {
+                usort($allMatching, static function (array $a, array $b) use ($price): int {
+                    $pa = Helpers::extractPriceAmount((string) ($a['price_label'] ?? ''));
+                    $pb = Helpers::extractPriceAmount((string) ($b['price_label'] ?? ''));
+                    if ($pa === null && $pb === null) {
+                        return 0;
+                    }
+                    if ($pa === null) {
+                        return 1; // Keep "Liên hệ báo giá" at the end
+                    }
+                    if ($pb === null) {
+                        return -1;
+                    }
+
+                    return $price === 'asc' ? ($pa <=> $pb) : ($pb <=> $pa);
+                });
+            }
+        }
+
+        $total = count($allMatching);
         $lastPage = max(1, (int) ceil($total / $perPage));
         $page = min($page, $lastPage);
         $offset = ($page - 1) * $perPage;
+        $demos = array_slice($allMatching, $offset, $perPage);
 
-        $stmt = $pdo->prepare("SELECT * FROM demos WHERE {$whereSql} ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT {$perPage} OFFSET {$offset}");
-        $stmt->execute($params);
-        $demos = $stmt->fetchAll();
         Helpers::syncInstalledLiveDemos($demos);
         foreach ($demos as &$d) {
             $d['title'] = Helpers::vietnamizePublicText((string) ($d['title'] ?? ''));
@@ -120,6 +159,7 @@ final class PublicController
             'activeNav' => 'demos',
             'demos' => $demos,
             'category' => $category,
+            'price' => $price,
             'categoryCounts' => $catCounts,
             'q' => $q,
             'page' => $page,

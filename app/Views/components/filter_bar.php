@@ -1,24 +1,28 @@
 <?php
 /**
- * Shared Reusable Filter Toolbar Component — SyncViet UI
+ * Shared Reusable Dropdown Filter Toolbar Component — SyncViet UI
  *
  * Expected `$filterBar` array:
- * - id: string (unique DOM id, default 'svFilterBar')
- * - mode: 'client' | 'server' (default 'client')
- * - target: string (CSS selector of cards for 'client' mode, e.g. '#demoCardsGrid .demo-card')
- * - emptyId: string (optional DOM id for empty state block in 'client' mode)
+ * - id: string (unique DOM id)
+ * - mode: 'client' | 'server'
+ * - target: string (CSS selector of cards in 'client' mode)
+ * - gridSelector: string (CSS selector of parent container for client-side price sorting)
+ * - emptyId: string (optional DOM id for empty state in 'client' mode)
+ * - categoryLabel: string (default 'Danh mục')
  * - items: list<array{key: string, label: string, count?: int|null, href?: string}>
- * - active: string (currently selected key, e.g. 'all')
+ * - active: string (currently selected category key, e.g. 'all')
+ * - priceEnabled: bool (default false)
+ * - priceLabel: string (default 'Mức giá')
+ * - priceParam: string (default 'price')
+ * - priceItems: list<array{key: string, label: string, href?: string, divider?: bool}>
+ * - activePrice: string (default 'all')
  * - searchEnabled: bool (default true)
- * - searchAction: string (for 'server' mode, e.g. '/demo')
+ * - searchAction: string (for 'server' mode)
  * - searchParam: string (default 'q')
  * - categoryParam: string (default 'cat')
  * - searchValue: string (default '')
- * - searchPlaceholder: string (default 'Tìm nhanh...')
- * - totalCount: int (total matching items)
- * - unitLabel: string (e.g. 'mẫu giao diện', 'bài viết')
- * - resetUrl: string (for 'server' mode reset button, e.g. '/demo')
- * - actionLink: array{href: string, label: string}|null (optional trailing link)
+ * - searchPlaceholder: string
+ * - resetUrl: string
  */
 
 use SyncViet\Helpers;
@@ -29,84 +33,187 @@ $fb = isset($filterBar) && is_array($filterBar) ? $filterBar : [];
 $fbId = (string) ($fb['id'] ?? 'svFilterBar');
 $fbMode = (string) ($fb['mode'] ?? 'client');
 $fbTarget = (string) ($fb['target'] ?? '');
+$fbGrid = (string) ($fb['gridSelector'] ?? '');
 $fbEmptyId = (string) ($fb['emptyId'] ?? '');
+
+$fbCatLabel = (string) ($fb['categoryLabel'] ?? 'Danh mục');
 $fbItems = is_array($fb['items'] ?? null) ? $fb['items'] : [];
 $fbActive = (string) ($fb['active'] ?? 'all');
+
+$fbPriceEnabled = (bool) ($fb['priceEnabled'] ?? false);
+$fbPriceLabel = (string) ($fb['priceLabel'] ?? 'Mức giá');
+$fbPriceParam = (string) ($fb['priceParam'] ?? 'price');
+$fbPriceItems = is_array($fb['priceItems'] ?? null) ? $fb['priceItems'] : [];
+$fbActivePrice = (string) ($fb['activePrice'] ?? 'all');
+
 $fbSearchEnabled = (bool) ($fb['searchEnabled'] ?? true);
 $fbSearchAction = (string) ($fb['searchAction'] ?? '');
 $fbSearchParam = (string) ($fb['searchParam'] ?? 'q');
 $fbCatParam = (string) ($fb['categoryParam'] ?? 'cat');
 $fbSearchValue = trim((string) ($fb['searchValue'] ?? ''));
-$fbSearchPlaceholder = (string) ($fb['searchPlaceholder'] ?? 'Tìm nhanh theo ngành nghề, từ khóa...');
-$fbTotalCount = (int) ($fb['totalCount'] ?? 0);
-$fbUnitLabel = (string) ($fb['unitLabel'] ?? 'mục');
+$fbSearchPlaceholder = (string) ($fb['searchPlaceholder'] ?? 'Tìm nhanh theo từ khóa...');
 $fbResetUrl = (string) ($fb['resetUrl'] ?? ($fbSearchAction !== '' ? $fbSearchAction : '#'));
-$fbActionLink = is_array($fb['actionLink'] ?? null) ? $fb['actionLink'] : null;
-$hasActiveFilter = ($fbActive !== '' && $fbActive !== 'all') || $fbSearchValue !== '';
+
+$activeCatItem = $fbItems[0] ?? ['key' => 'all', 'label' => 'Tất cả', 'count' => null];
+foreach ($fbItems as $it) {
+    if ((string) ($it['key'] ?? '') === $fbActive) {
+        $activeCatItem = $it;
+        break;
+    }
+}
+$activePriceItem = $fbPriceItems[0] ?? ['key' => 'all', 'label' => 'Tất cả mức giá'];
+foreach ($fbPriceItems as $pit) {
+    if ((string) ($pit['key'] ?? '') === $fbActivePrice) {
+        $activePriceItem = $pit;
+        break;
+    }
+}
+$catIsFiltered = ($fbActive !== '' && $fbActive !== 'all');
+$priceIsFiltered = ($fbActivePrice !== '' && $fbActivePrice !== 'all');
 ?>
 <div
   id="<?= $e($fbId) ?>"
   class="sv-filter reveal"
   data-sv-filter="<?= $e($fbMode) ?>"
   data-sv-target="<?= $e($fbTarget) ?>"
+  data-sv-grid="<?= $e($fbGrid) ?>"
   data-sv-empty="<?= $e($fbEmptyId) ?>"
-  data-sv-unit="<?= $e($fbUnitLabel) ?>"
 >
-  <div class="sv-filter-row">
-    <!-- Single-line scrollable category rail with clickable < > scroll chevrons -->
-    <div class="sv-filter-rail-wrap">
-      <button type="button" class="sv-rail-nav is-prev" data-sv-rail-dir="-1" aria-label="Xem danh mục trước">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-      </button>
+  <div class="sv-filter-bar <?= $fbPriceEnabled ? 'has-two-dd' : 'has-one-dd' ?>">
+    <div class="sv-dd-group">
+      <!-- Dropdown 1: Category -->
+      <div class="sv-dd" data-sv-dd="category">
+        <button
+          type="button"
+          class="sv-dd-btn <?= $catIsFiltered ? 'is-filtered' : '' ?>"
+          data-sv-dd-trigger
+          aria-haspopup="listbox"
+          aria-expanded="false"
+        >
+          <span class="sv-dd-ic" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <span class="sv-dd-text">
+            <small><?= $e($fbCatLabel) ?></small>
+            <b data-sv-dd-value><?= $e((string) ($activeCatItem['label'] ?? 'Tất cả')) ?></b>
+          </span>
+          <svg class="sv-dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
 
-      <div class="sv-filter-rail" role="tablist" aria-label="Lọc theo danh mục">
-        <?php foreach ($fbItems as $item): ?>
-          <?php
-            $key = (string) ($item['key'] ?? '');
-            $label = (string) ($item['label'] ?? '');
-            $count = array_key_exists('count', $item) && $item['count'] !== null ? (int) $item['count'] : null;
-            $isAct = ($key === $fbActive);
-          ?>
-          <?php if ($fbMode === 'server'): ?>
-            <a
-              href="<?= $e((string) ($item['href'] ?? $fbResetUrl)) ?>"
-              role="tab"
-              aria-selected="<?= $isAct ? 'true' : 'false' ?>"
-              class="sv-ftab <?= $isAct ? 'is-active' : '' ?>"
-            >
-              <span><?= $e($label) ?></span>
-              <?php if ($count !== null): ?>
-                <b class="sv-ftab-cnt tnum"><?= $count ?></b>
-              <?php endif; ?>
-            </a>
-          <?php else: ?>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="<?= $isAct ? 'true' : 'false' ?>"
-              data-filter-key="<?= $e($key) ?>"
-              class="sv-ftab <?= $isAct ? 'is-active' : '' ?>"
-            >
-              <span><?= $e($label) ?></span>
-              <?php if ($count !== null): ?>
-                <b class="sv-ftab-cnt tnum"><?= $count ?></b>
-              <?php endif; ?>
-            </button>
-          <?php endif; ?>
-        <?php endforeach; ?>
+        <div class="sv-dd-menu is-left" role="listbox" aria-label="<?= $e($fbCatLabel) ?>">
+          <?php foreach ($fbItems as $item): ?>
+            <?php
+              $key = (string) ($item['key'] ?? '');
+              $label = (string) ($item['label'] ?? '');
+              $count = array_key_exists('count', $item) && $item['count'] !== null ? (int) $item['count'] : null;
+              $isAct = ($key === $fbActive);
+            ?>
+            <?php if ($fbMode === 'server'): ?>
+              <a
+                href="<?= $e((string) ($item['href'] ?? $fbResetUrl)) ?>"
+                role="option"
+                aria-selected="<?= $isAct ? 'true' : 'false' ?>"
+                class="sv-dd-opt <?= $isAct ? 'is-active' : '' ?>"
+              >
+                <span class="sv-dd-opt-lbl"><?= $e($label) ?></span>
+                <span class="sv-dd-opt-r">
+                  <?php if ($count !== null): ?>
+                    <em class="sv-dd-cnt tnum"><?= $count ?></em>
+                  <?php endif; ?>
+                  <span class="sv-dd-check" aria-hidden="true">✓</span>
+                </span>
+              </a>
+            <?php else: ?>
+              <button
+                type="button"
+                role="option"
+                aria-selected="<?= $isAct ? 'true' : 'false' ?>"
+                data-filter-key="<?= $e($key) ?>"
+                data-filter-label="<?= $e($label) ?>"
+                class="sv-dd-opt <?= $isAct ? 'is-active' : '' ?>"
+              >
+                <span class="sv-dd-opt-lbl"><?= $e($label) ?></span>
+                <span class="sv-dd-opt-r">
+                  <?php if ($count !== null): ?>
+                    <em class="sv-dd-cnt tnum"><?= $count ?></em>
+                  <?php endif; ?>
+                  <span class="sv-dd-check" aria-hidden="true">✓</span>
+                </span>
+              </button>
+            <?php endif; ?>
+          <?php endforeach; ?>
+        </div>
       </div>
 
-      <button type="button" class="sv-rail-nav is-next" data-sv-rail-dir="1" aria-label="Xem thêm danh mục">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-      </button>
+      <!-- Dropdown 2: Price Filter & Sort (optional) -->
+      <?php if ($fbPriceEnabled && $fbPriceItems !== []): ?>
+        <div class="sv-dd" data-sv-dd="price">
+          <button
+            type="button"
+            class="sv-dd-btn <?= $priceIsFiltered ? 'is-filtered' : '' ?>"
+            data-sv-dd-trigger
+            aria-haspopup="listbox"
+            aria-expanded="false"
+          >
+            <span class="sv-dd-ic" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </span>
+            <span class="sv-dd-text">
+              <small><?= $e($fbPriceLabel) ?></small>
+              <b data-sv-dd-value><?= $e((string) ($activePriceItem['label'] ?? 'Tất cả mức giá')) ?></b>
+            </span>
+            <svg class="sv-dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+
+          <div class="sv-dd-menu is-right" role="listbox" aria-label="<?= $e($fbPriceLabel) ?>">
+            <?php foreach ($fbPriceItems as $pItem): ?>
+              <?php
+                $pKey = (string) ($pItem['key'] ?? '');
+                $pLabel = (string) ($pItem['label'] ?? '');
+                $isPAct = ($pKey === $fbActivePrice);
+              ?>
+              <?php if (! empty($pItem['divider'])): ?>
+                <div class="sv-dd-sep" role="separator"></div>
+              <?php endif; ?>
+              <?php if ($fbMode === 'server'): ?>
+                <a
+                  href="<?= $e((string) ($pItem['href'] ?? $fbResetUrl)) ?>"
+                  role="option"
+                  aria-selected="<?= $isPAct ? 'true' : 'false' ?>"
+                  class="sv-dd-opt <?= $isPAct ? 'is-active' : '' ?>"
+                >
+                  <span class="sv-dd-opt-lbl"><?= $e($pLabel) ?></span>
+                  <span class="sv-dd-opt-r"><span class="sv-dd-check" aria-hidden="true">✓</span></span>
+                </a>
+              <?php else: ?>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected="<?= $isPAct ? 'true' : 'false' ?>"
+                  data-price-key="<?= $e($pKey) ?>"
+                  data-price-label="<?= $e($pLabel) ?>"
+                  class="sv-dd-opt <?= $isPAct ? 'is-active' : '' ?>"
+                >
+                  <span class="sv-dd-opt-lbl"><?= $e($pLabel) ?></span>
+                  <span class="sv-dd-opt-r"><span class="sv-dd-check" aria-hidden="true">✓</span></span>
+                </button>
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      <?php endif; ?>
     </div>
 
+    <!-- Integrated Search Input -->
     <?php if ($fbSearchEnabled): ?>
       <div class="sv-filter-tools">
         <?php if ($fbMode === 'server'): ?>
           <form method="GET" action="<?= $e($fbSearchAction) ?>" class="sv-fsearch" role="search">
-            <?php if ($fbActive !== '' && $fbActive !== 'all'): ?>
+            <?php if ($catIsFiltered): ?>
               <input type="hidden" name="<?= $e($fbCatParam) ?>" value="<?= $e($fbActive) ?>">
+            <?php endif; ?>
+            <?php if ($fbPriceEnabled && $priceIsFiltered): ?>
+              <input type="hidden" name="<?= $e($fbPriceParam) ?>" value="<?= $e($fbActivePrice) ?>">
             <?php endif; ?>
             <svg class="sv-fsearch-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
               <circle cx="11" cy="11" r="7.5"/>
@@ -121,8 +228,14 @@ $hasActiveFilter = ($fbActive !== '' && $fbActive !== 'all') || $fbSearchValue !
               class="sv-fsearch-input"
             >
             <?php if ($fbSearchValue !== ''): ?>
+              <?php
+                $clearQs = http_build_query(array_filter([
+                    $fbCatParam => $catIsFiltered ? $fbActive : null,
+                    $fbPriceParam => ($fbPriceEnabled && $priceIsFiltered) ? $fbActivePrice : null,
+                ]));
+              ?>
               <a
-                href="<?= $e($fbActive !== '' && $fbActive !== 'all' ? $fbSearchAction.'?'.$fbCatParam.'='.urlencode($fbActive) : $fbResetUrl) ?>"
+                href="<?= $e($clearQs !== '' ? $fbSearchAction.'?'.$clearQs : $fbResetUrl) ?>"
                 class="sv-fsearch-clear"
                 title="Xóa từ khóa"
                 aria-label="Xóa từ khóa"

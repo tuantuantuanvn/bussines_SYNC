@@ -74,7 +74,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=27">
+  <link rel="stylesheet" href="/assets/site.css?v=28">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -447,7 +447,7 @@ $nav = $activeNav ?? '';
         el.style.transitionDelay = ((idx % 4) * 55) + 'ms';
       });
 
-      // Shared Reusable Filter Toolbar Controller ([data-sv-filter])
+      // Shared Reusable Dropdown Filter Toolbar Controller ([data-sv-filter])
       function normalizeVi(str) {
         return String(str || '')
           .toLowerCase()
@@ -456,64 +456,96 @@ $nav = $activeNav ?? '';
           .replace(/đ/g, 'd')
           .trim();
       }
+      function closeAllDropdowns(exceptEl) {
+        document.querySelectorAll('.sv-dd.is-open').forEach(function (dd) {
+          if (dd === exceptEl) return;
+          dd.classList.remove('is-open');
+          var t = dd.querySelector('[data-sv-dd-trigger]');
+          if (t) t.setAttribute('aria-expanded', 'false');
+        });
+      }
+      document.addEventListener('click', function (ev) {
+        var trigger = ev.target.closest('[data-sv-dd-trigger]');
+        if (trigger) {
+          var dd = trigger.closest('.sv-dd');
+          if (!dd) return;
+          var willOpen = !dd.classList.contains('is-open');
+          closeAllDropdowns(willOpen ? dd : null);
+          dd.classList.toggle('is-open', willOpen);
+          trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          return;
+        }
+        if (!ev.target.closest('.sv-dd')) {
+          closeAllDropdowns(null);
+        }
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeAllDropdowns(null);
+      });
+
+      var svFilterResetters = {};
+      window.svResetFilter = function (id) {
+        if (svFilterResetters[id]) svFilterResetters[id]();
+      };
+
       document.querySelectorAll('[data-sv-filter]').forEach(function (bar) {
         var mode = bar.getAttribute('data-sv-filter') || 'client';
-        var rail = bar.querySelector('.sv-filter-rail');
-        var prevNav = bar.querySelector('.sv-rail-nav.is-prev');
-        var nextNav = bar.querySelector('.sv-rail-nav.is-next');
-        var activeTab = bar.querySelector('.sv-ftab.is-active');
-
-        function syncRailArrows() {
-          if (!rail) return;
-          var maxScroll = rail.scrollWidth - rail.clientWidth;
-          if (prevNav) prevNav.classList.toggle('is-show', rail.scrollLeft > 4);
-          if (nextNav) nextNav.classList.toggle('is-show', maxScroll > 4 && rail.scrollLeft < maxScroll - 4);
-        }
-
-        if (rail) {
-          if (activeTab && rail.scrollWidth > rail.clientWidth) {
-            var targetScroll = activeTab.offsetLeft - (rail.clientWidth - activeTab.clientWidth) / 2;
-            rail.scrollLeft = Math.max(0, targetScroll);
-          }
-          syncRailArrows();
-          rail.addEventListener('scroll', syncRailArrows, { passive: true });
-          window.addEventListener('resize', syncRailArrows, { passive: true });
-          if (prevNav) {
-            prevNav.addEventListener('click', function () {
-              rail.scrollBy({ left: -Math.max(150, Math.round(rail.clientWidth * 0.65)), behavior: 'smooth' });
-            });
-          }
-          if (nextNav) {
-            nextNav.addEventListener('click', function () {
-              rail.scrollBy({ left: Math.max(150, Math.round(rail.clientWidth * 0.65)), behavior: 'smooth' });
-            });
-          }
-        }
         if (mode !== 'client') return;
 
         var targetSel = bar.getAttribute('data-sv-target') || '';
+        var gridSel = bar.getAttribute('data-sv-grid') || '';
         var emptyId = bar.getAttribute('data-sv-empty') || '';
-        var unit = bar.getAttribute('data-sv-unit') || 'mục';
+        var gridEl = gridSel ? document.querySelector(gridSel) : null;
         var cards = targetSel ? Array.prototype.slice.call(document.querySelectorAll(targetSel)) : [];
-        var tabs = bar.querySelectorAll('.sv-ftab[data-filter-key]');
+        var catDd = bar.querySelector('[data-sv-dd="category"]');
+        var priceDd = bar.querySelector('[data-sv-dd="price"]');
+        var catOpts = bar.querySelectorAll('[data-filter-key]');
+        var priceOpts = bar.querySelectorAll('[data-price-key]');
         var searchInput = bar.querySelector('[data-sv-search-input]');
         var clearBtn = bar.querySelector('[data-sv-search-clear]');
-        var resetBtn = bar.querySelector('[data-sv-reset]');
-        var statusText = bar.querySelector('[data-sv-status-text]');
         var emptyEl = emptyId ? document.getElementById(emptyId) : null;
         var currentCat = 'all';
+        var currentPrice = 'all';
+
+        function matchesPrice(num, filterKey) {
+          if (filterKey === 'all' || filterKey === 'asc' || filterKey === 'desc') return true;
+          if (filterKey === 'contact') return num < 0;
+          if (num < 0) return false;
+          if (filterKey === 'under-1m') return num < 1000000;
+          if (filterKey === '1m-3m') return num >= 1000000 && num <= 3000000;
+          if (filterKey === 'over-3m') return num > 3000000;
+          return true;
+        }
 
         function applyClientFilter() {
           var rawQ = searchInput ? searchInput.value.trim() : '';
           var normQ = normalizeVi(rawQ);
           var visible = 0;
 
+          if (gridEl && cards.length > 1) {
+            var ordered = cards.slice().sort(function (a, b) {
+              var pa = parseInt(a.getAttribute('data-price') || '-1', 10);
+              var pb = parseInt(b.getAttribute('data-price') || '-1', 10);
+              var oa = parseInt(a.getAttribute('data-order') || '0', 10);
+              var ob = parseInt(b.getAttribute('data-order') || '0', 10);
+              if (currentPrice === 'asc' || currentPrice === 'desc') {
+                if (pa < 0 && pb < 0) return oa - ob;
+                if (pa < 0) return 1;
+                if (pb < 0) return -1;
+                return currentPrice === 'asc' ? (pa - pb) : (pb - pa);
+              }
+              return oa - ob;
+            });
+            ordered.forEach(function (c) { gridEl.appendChild(c); });
+          }
+
           cards.forEach(function (card) {
             var cardCat = card.getAttribute('data-category') || '';
+            var cardPrice = parseInt(card.getAttribute('data-price') || '-1', 10);
             var cardHay = normalizeVi(card.getAttribute('data-search') || card.textContent || '');
-            var matchCat = currentCat === 'all' || cardCat === currentCat;
-            var matchQ = !normQ || cardHay.indexOf(normQ) !== -1;
-            var show = matchCat && matchQ;
+            var show = (currentCat === 'all' || cardCat === currentCat)
+              && matchesPrice(cardPrice, currentPrice)
+              && (!normQ || cardHay.indexOf(normQ) !== -1);
             card.classList.toggle('hidden', !show);
             if (show) {
               visible++;
@@ -522,54 +554,66 @@ $nav = $activeNav ?? '';
           });
 
           if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
-          if (resetBtn) resetBtn.classList.toggle('hidden', currentCat === 'all' && !rawQ);
           if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
-          if (statusText) {
-            if (rawQ) {
-              statusText.innerHTML = 'Tìm thấy <strong>' + visible + '</strong> ' + unit + ' cho “<strong>' + rawQ.replace(/[<>&"]/g, '') + '</strong>”';
-            } else {
-              statusText.innerHTML = 'Đang hiển thị <strong>' + visible + '</strong> ' + unit;
-            }
-          }
         }
 
-        tabs.forEach(function (tab) {
-          tab.addEventListener('click', function () {
-            currentCat = tab.getAttribute('data-filter-key') || 'all';
-            tabs.forEach(function (t) {
-              var on = t === tab;
-              t.classList.toggle('is-active', on);
-              t.setAttribute('aria-selected', on ? 'true' : 'false');
+        catOpts.forEach(function (opt) {
+          opt.addEventListener('click', function () {
+            currentCat = opt.getAttribute('data-filter-key') || 'all';
+            var lbl = opt.getAttribute('data-filter-label') || 'Tất cả';
+            catOpts.forEach(function (o) {
+              var on = o === opt;
+              o.classList.toggle('is-active', on);
+              o.setAttribute('aria-selected', on ? 'true' : 'false');
             });
-            if (rail && rail.scrollWidth > rail.clientWidth) {
-              var left = tab.offsetLeft - (rail.clientWidth - tab.clientWidth) / 2;
-              rail.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+            if (catDd) {
+              var valEl = catDd.querySelector('[data-sv-dd-value]');
+              var btnEl = catDd.querySelector('.sv-dd-btn');
+              if (valEl) valEl.textContent = lbl;
+              if (btnEl) btnEl.classList.toggle('is-filtered', currentCat !== 'all');
             }
+            closeAllDropdowns(null);
             applyClientFilter();
           });
         });
 
-        if (searchInput) {
-          searchInput.addEventListener('input', applyClientFilter);
-        }
+        priceOpts.forEach(function (opt) {
+          opt.addEventListener('click', function () {
+            currentPrice = opt.getAttribute('data-price-key') || 'all';
+            var lbl = opt.getAttribute('data-price-label') || 'Tất cả mức giá';
+            priceOpts.forEach(function (o) {
+              var on = o === opt;
+              o.classList.toggle('is-active', on);
+              o.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            if (priceDd) {
+              var valEl = priceDd.querySelector('[data-sv-dd-value]');
+              var btnEl = priceDd.querySelector('.sv-dd-btn');
+              if (valEl) valEl.textContent = lbl;
+              if (btnEl) btnEl.classList.toggle('is-filtered', currentPrice !== 'all');
+            }
+            closeAllDropdowns(null);
+            applyClientFilter();
+          });
+        });
+
+        if (searchInput) searchInput.addEventListener('input', applyClientFilter);
         if (clearBtn) {
           clearBtn.addEventListener('click', function () {
             if (searchInput) { searchInput.value = ''; searchInput.focus(); }
             applyClientFilter();
           });
         }
-        if (resetBtn) {
-          resetBtn.addEventListener('click', function () {
-            currentCat = 'all';
+
+        if (bar.id) {
+          svFilterResetters[bar.id] = function () {
             if (searchInput) searchInput.value = '';
-            tabs.forEach(function (t) {
-              var isAll = (t.getAttribute('data-filter-key') === 'all');
-              t.classList.toggle('is-active', isAll);
-              t.setAttribute('aria-selected', isAll ? 'true' : 'false');
-            });
-            if (rail) rail.scrollTo({ left: 0, behavior: 'smooth' });
-            applyClientFilter();
-          });
+            var firstCat = bar.querySelector('[data-filter-key="all"]');
+            var firstPrice = bar.querySelector('[data-price-key="all"]');
+            if (firstCat) firstCat.click();
+            if (firstPrice) firstPrice.click();
+            if (!firstCat && !firstPrice) applyClientFilter();
+          };
         }
       });
 

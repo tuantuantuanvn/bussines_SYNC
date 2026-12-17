@@ -2229,6 +2229,47 @@ HTML;
     }
 
     /**
+     * Extract starting numeric price in VND (or null if contact-for-quote).
+     */
+    public static function extractPriceAmount(?string $raw = null): ?int
+    {
+        $clean = trim((string) ($raw ?? ''));
+        if ($clean === '') {
+            return null;
+        }
+        // Strip trailing billing period like "/ 2 năm" so "2" isn't confused with price
+        $work = preg_replace('/\s*\/\s*\d*\s*(?:năm|tháng|quý|tuần|ngày|gói|lần|dự án)\s*$/iu', '', $clean) ?? $clean;
+        if (preg_match('/(\d[\d.,\s]*)/', $work, $m)) {
+            $digits = preg_replace('/[^\d]/', '', $m[1]) ?? '';
+            if ($digits !== '' && ctype_digit($digits)) {
+                $val = (int) $digits;
+
+                return $val > 0 ? $val : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Standard price filter & sort options shared across Home and Demo catalog filter bars.
+     *
+     * @return list<array{key: string, label: string, divider?: bool}>
+     */
+    public static function demoPriceFilterOptions(): array
+    {
+        return [
+            ['key' => 'all', 'label' => 'Tất cả mức giá'],
+            ['key' => 'under-1m', 'label' => 'Dưới 1 triệu / năm'],
+            ['key' => '1m-3m', 'label' => '1 – 3 triệu / năm'],
+            ['key' => 'over-3m', 'label' => 'Trên 3 triệu / năm'],
+            ['key' => 'contact', 'label' => 'Liên hệ báo giá'],
+            ['key' => 'asc', 'label' => 'Giá thấp → cao', 'divider' => true],
+            ['key' => 'desc', 'label' => 'Giá cao → thấp'],
+        ];
+    }
+
+    /**
      * Styled HTML price markup with a crisp "/ năm" period pill for public UI cards & detail specs.
      */
     public static function renderPublicPrice(?string $raw = null): string

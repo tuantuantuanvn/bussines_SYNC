@@ -296,7 +296,7 @@ $steps = [
           $homeCatCounts[$c] = ($homeCatCounts[$c] ?? 0) + 1;
       }
       $homeFilterItems = [
-          ['key' => 'all', 'label' => 'Tất cả', 'count' => count($demos)],
+          ['key' => 'all', 'label' => 'Tất cả ngành', 'count' => count($demos)],
       ];
       foreach ($categories as $code => $label) {
           $homeFilterItems[] = [
@@ -309,19 +309,23 @@ $steps = [
           'id' => 'homeDemoFilter',
           'mode' => 'client',
           'target' => '#demoCardsGrid .demo-card',
+          'gridSelector' => '#demoCardsGrid',
           'emptyId' => 'homeDemoEmpty',
+          'categoryLabel' => 'Danh mục',
           'items' => $homeFilterItems,
           'active' => 'all',
+          'priceEnabled' => true,
+          'priceLabel' => 'Mức giá',
+          'priceItems' => Helpers::demoPriceFilterOptions(),
+          'activePrice' => 'all',
           'searchEnabled' => true,
           'searchPlaceholder' => 'Tìm theo ngành (spa, nội thất...)',
-          'totalCount' => count($demos),
-          'unitLabel' => 'mẫu giao diện',
       ];
       require SYNCVIET_APP.'/Views/components/filter_bar.php';
     ?>
 
     <div class="demo-grid" id="demoCardsGrid">
-      <?php foreach ($demos as $demo): ?>
+      <?php foreach ($demos as $demoIdx => $demo): ?>
         <?php
           $media = Helpers::demoMedia($demo);
           $thumb = $media['img'];
@@ -329,6 +333,7 @@ $steps = [
           $catCode = (string) ($demo['category'] ?? 'corporate');
           $slug = (string) $demo['slug'];
           $cardDomain = $resolveDemoDomain($slug, $liveUrl);
+          $priceNum = Helpers::extractPriceAmount((string) ($demo['price_label'] ?? ''));
           $searchHaystack = mb_strtolower(trim(
               (string) ($demo['title'] ?? '').' '.
               (string) ($demo['tagline'] ?? '').' '.
@@ -336,7 +341,7 @@ $steps = [
               Helpers::demoCategoryLabel($catCode)
           ), 'UTF-8');
         ?>
-        <article data-category="<?= $e($catCode) ?>" data-search="<?= $e($searchHaystack) ?>" class="demo demo-card reveal">
+        <article data-category="<?= $e($catCode) ?>" data-price="<?= $priceNum !== null ? $priceNum : -1 ?>" data-order="<?= (int) $demoIdx ?>" data-search="<?= $e($searchHaystack) ?>" class="demo demo-card reveal">
           <div class="demo-chrome">
             <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span class="demo-chrome-url"><?= $e($cardDomain) ?></span>
@@ -386,7 +391,7 @@ $steps = [
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
-        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-filter-key=\'all\']')?.click();var si=document.querySelector('#homeDemoFilter [data-sv-search-input]');if(si){si.value='';si.dispatchEvent(new Event('input'));}" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <button type="button" onclick="window.svResetFilter && window.svResetFilter('homeDemoFilter')" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>
@@ -435,7 +440,7 @@ $steps = [
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
-        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-filter-key=\'all\']')?.click();var si=document.querySelector('#homeDemoFilter [data-sv-search-input]');if(si){si.value='';si.dispatchEvent(new Event('input'));}" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <button type="button" onclick="window.svResetFilter && window.svResetFilter('homeDemoFilter')" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>
@@ -727,7 +732,7 @@ $steps = [
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
-        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-filter-key=\'all\']')?.click();var si=document.querySelector('#homeDemoFilter [data-sv-search-input]');if(si){si.value='';si.dispatchEvent(new Event('input'));}" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <button type="button" onclick="window.svResetFilter && window.svResetFilter('homeDemoFilter')" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>
@@ -871,7 +876,7 @@ $steps = [
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
-        <button type="button" onclick="document.querySelector('#homeDemoFilter [data-filter-key=\'all\']')?.click();var si=document.querySelector('#homeDemoFilter [data-sv-search-input]');if(si){si.value='';si.dispatchEvent(new Event('input'));}" class="btn btn-ghost">Xem tất cả mẫu</button>
+        <button type="button" onclick="window.svResetFilter && window.svResetFilter('homeDemoFilter')" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>

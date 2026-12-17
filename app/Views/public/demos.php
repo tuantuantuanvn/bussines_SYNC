@@ -39,13 +39,24 @@ $domainByCategory = [
     <p class="lead">Hiện có <strong><?= (int) $total ?> mẫu giao diện</strong> đã chuẩn hóa tốc độ và cấu trúc tìm kiếm. Nhấn vào từng mẫu để xem chi tiết tính năng, chạy thử trực tiếp hoặc yêu cầu tùy biến theo thương hiệu riêng.</p>
 
     <?php
+      $price = isset($price) && is_string($price) ? $price : 'all';
       $catCounts = isset($categoryCounts) && is_array($categoryCounts) ? $categoryCounts : [];
+      $buildDemoUrl = static function (string $c, string $p, string $query): string {
+          $qs = http_build_query(array_filter([
+              'cat' => ($c !== '' && $c !== 'all') ? $c : null,
+              'price' => ($p !== '' && $p !== 'all') ? $p : null,
+              'q' => $query !== '' ? $query : null,
+          ]));
+
+          return '/demo'.($qs !== '' ? '?'.$qs : '');
+      };
+
       $demoFilterItems = [
           [
               'key' => 'all',
-              'label' => 'Tất cả',
+              'label' => 'Tất cả ngành',
               'count' => isset($catCounts['all']) ? (int) $catCounts['all'] : null,
-              'href' => '/demo'.($q !== '' ? '?q='.urlencode($q) : ''),
+              'href' => $buildDemoUrl('all', $price, $q),
           ],
       ];
       foreach ($categories as $code => $label) {
@@ -53,20 +64,34 @@ $domainByCategory = [
               'key' => $code,
               'label' => $label,
               'count' => isset($catCounts[$code]) ? (int) $catCounts[$code] : 0,
-              'href' => '/demo?cat='.urlencode($code).($q !== '' ? '&q='.urlencode($q) : ''),
+              'href' => $buildDemoUrl($code, $price, $q),
           ];
       }
+
+      $demoPriceItems = [];
+      foreach (Helpers::demoPriceFilterOptions() as $po) {
+          $demoPriceItems[] = [
+              'key' => $po['key'],
+              'label' => $po['label'],
+              'divider' => ! empty($po['divider']),
+              'href' => $buildDemoUrl($category, $po['key'], $q),
+          ];
+      }
+
       $filterBar = [
           'id' => 'catalogDemoFilter',
           'mode' => 'server',
+          'categoryLabel' => 'Danh mục',
           'items' => $demoFilterItems,
           'active' => $category,
+          'priceEnabled' => true,
+          'priceLabel' => 'Mức giá',
+          'priceItems' => $demoPriceItems,
+          'activePrice' => $price,
           'searchEnabled' => true,
           'searchAction' => '/demo',
           'searchValue' => $q,
           'searchPlaceholder' => 'Tìm theo ngành hàng, tính năng...',
-          'totalCount' => (int) $total,
-          'unitLabel' => 'mẫu giao diện',
           'resetUrl' => '/demo',
       ];
       require SYNCVIET_APP.'/Views/components/filter_bar.php';
@@ -147,6 +172,7 @@ $domainByCategory = [
             <?php
               $qs = http_build_query(array_filter([
                   'cat' => $category !== 'all' ? $category : null,
+                  'price' => ($price ?? 'all') !== 'all' ? $price : null,
                   'q' => $q !== '' ? $q : null,
                   'page' => $p > 1 ? $p : null,
               ]));

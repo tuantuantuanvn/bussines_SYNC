@@ -48,14 +48,14 @@ $assetImg = static function (string $url): string {
       $filterBar = [
           'id' => 'blogFilter',
           'mode' => 'server',
+          'categoryLabel' => 'Chuyên mục',
           'items' => $blogFilterItems,
           'active' => $category,
+          'priceEnabled' => false,
           'searchEnabled' => true,
           'searchAction' => '/bai-viet',
           'searchValue' => $q,
           'searchPlaceholder' => 'Tìm bài viết chuyên môn...',
-          'totalCount' => (int) $total,
-          'unitLabel' => 'bài viết',
           'resetUrl' => '/bai-viet',
       ];
       require SYNCVIET_APP.'/Views/components/filter_bar.php';
