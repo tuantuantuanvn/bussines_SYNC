@@ -177,22 +177,13 @@ $steps = [
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
               <span id="heroStageDomain"><?= $e($stageItems[0]['domain']) ?></span>
             </div>
-            <div class="showcase-vp" role="group" aria-label="Chế độ xem trước">
-              <button type="button" class="vp-btn is-active" data-hero-vp="desktop" title="Xem giao diện Máy tính">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-              </button>
-              <button type="button" class="vp-btn" data-hero-vp="mobile" title="Xem giao diện Điện thoại">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 18h.01"/></svg>
-              </button>
-            </div>
+            <span id="heroStageBadge" class="showcase-badge"><?= $e($stageItems[0]['badge']) ?></span>
           </div>
 
           <div class="showcase-screen" id="heroStageScreen" onclick="handleHeroStageAction()" title="Bấm để xem rộng">
-            <div class="showcase-device-inner">
-              <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
-              <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
-                <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
-              </div>
+            <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
+            <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
+              <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
             </div>
             <span id="heroZoomLabel" class="showcase-hover-pill"><?= ! empty($stageItems[0]['auto_live']) ? 'Mở bản chạy thử ↗' : 'Xem ảnh sắc nét ↗' ?></span>
             <div class="showcase-progress" aria-hidden="true"><i id="heroStageProgress"></i></div>
@@ -223,10 +214,16 @@ $steps = [
 
         <!-- Floating Live Craft Badge (Desktop) -->
         <div class="hero-float-badge" aria-hidden="true">
-          <span class="hero-float-ring">99</span>
-          <div>
+          <div class="hero-float-ring">
+            <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+              <circle cx="20" cy="20" r="16.5" stroke="#D1EFE2" stroke-width="3.2"/>
+              <circle cx="20" cy="20" r="16.5" stroke="#0D7A57" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="103.67" stroke-dashoffset="3.5" transform="rotate(-90 20 20)"/>
+            </svg>
+            <em class="hero-float-score">99</em>
+          </div>
+          <div class="hero-float-text">
             <b>Tốc độ di động</b>
-            <span>Chuẩn Google · 0,42s</span>
+            <small>Chuẩn Google · 0,42s</small>
           </div>
         </div>
       </div>
@@ -829,14 +826,13 @@ $steps = [
 </div>
 
 <script>
-  // 1. Hero studio browser canvas switcher (auto-play + progress bar + Desktop/Mobile viewport toggle)
+  // 1. Hero studio browser canvas switcher (auto-play + smooth progress bar)
   const stageData = <?= json_encode($stageItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
   let currentStageIdx = 0;
   let stageAutoTimer = null;
   let stagePaused = false;
   const STAGE_DURATION = 5800;
   const stageFrame = document.getElementById('heroShowcaseFrame');
-  const stageScreen = document.getElementById('heroStageScreen');
   const stageProgress = document.getElementById('heroStageProgress');
   const stageImg = document.getElementById('heroStageImg');
   const stageLive = document.getElementById('heroStageLive');
@@ -848,16 +844,6 @@ $steps = [
   const stageLink = document.getElementById('heroStageLink');
   const stageLiveBtn = document.getElementById('heroStageLiveBtn');
   const stageTabs = document.querySelectorAll('.hero-stage-tab');
-  const heroVpBtns = document.querySelectorAll('[data-hero-vp]');
-
-  heroVpBtns.forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const mode = btn.getAttribute('data-hero-vp') || 'desktop';
-      heroVpBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-      if (stageScreen) stageScreen.classList.toggle('is-mobile-vp', mode === 'mobile');
-    });
-  });
 
   function restartStageProgress() {
     if (stageAutoTimer) clearTimeout(stageAutoTimer);
