@@ -690,12 +690,20 @@ ul, ol { padding: 0; list-style: none; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 4px 12px;
   border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--surface);
   font: 500 11.5px/1 var(--mono);
   color: var(--muted);
+}
+.browser-url span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .browser-url svg { color: var(--accent); flex: none; }
 .browser-badge {
@@ -2137,10 +2145,10 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   font-size: 14px;
 }
 .spec dt { flex: none; color: var(--muted); }
-.spec dd { text-align: right; font-weight: 600; }
+.spec dd { text-align: right; font-weight: 600; min-width: 0; overflow-wrap: break-word; }
 .spec dd.price { font: 700 16px/1.3 var(--mono); color: var(--accent); }
 .spec dd.price .sv-price { justify-content: flex-end; }
-.spec .btns { display: grid; gap: 10px; }
+.spec .btns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 
 .orderbox {
   padding: clamp(22px, 2.8vw, 32px);
@@ -2329,8 +2337,9 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   .hero-clean-copy { max-width: none; }
   .showcase-screen { max-height: none; aspect-ratio: 16 / 10; }
   .hero-grid, .split, .calc, .contact, .sec-head, .specimens { grid-template-columns: minmax(0, 1fr); }
-  .detail { display: flex; flex-direction: column; gap: 18px; padding: 22px 0 48px; }
+  .detail { display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding: 22px 0 48px; }
   .detail-main, .aside { display: contents; }
+  .detail-media, .spec, .detail-desc, .detail-feats, .orderbox { width: 100%; max-width: 100%; min-width: 0; }
   .detail-media { order: 1; }
   .spec { order: 2; }
   .detail-desc { order: 3; margin-top: 0; }
@@ -2378,9 +2387,15 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   .more-list a { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .crumbs { padding: 12px 0; font-size: 12.5px; }
+  .btn-block { width: 100%; max-width: 100%; height: auto; min-height: 46px; padding: 11px 14px; white-space: normal; text-align: center; line-height: 1.3; }
+  .browser-bar { gap: 10px; padding: 9px 12px; }
+  .browser-url { padding: 4px 10px; font-size: 11px; }
+  .spec { padding: 18px; }
   .spec h1 { margin-top: 12px; font-size: 20px; }
   .spec dl { margin: 16px 0; }
-  .spec dl div { padding: 10px 0; font-size: 13.5px; }
+  .spec dl div { padding: 10px 0; font-size: 13.5px; gap: 12px; }
+  .spec .btns .btn { font-size: 13.5px; gap: 7px; }
+  .detail-card, .orderbox { padding: 20px 18px; }
   .pv-vp, .pv-title, .pv-hide-m { display: none; }
   .pv-bar { height: 50px; padding: 0 10px; gap: 6px; }
   .pv-bar .l, .pv-bar .r { gap: 6px; }
