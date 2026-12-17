@@ -253,29 +253,6 @@ $steps = [
   </div>
 </div>
 
-<!-- EXISTING TEMPLATE / SYSTEM FIX & UPGRADE FLOATING BENTO CARD -->
-<section id="sua-web" class="fix-band-wrap">
-  <div class="wrap">
-    <div class="fix-card reveal">
-      <div class="fix-copy">
-        <span class="fix-tag">Hỗ trợ trang web &amp; hệ thống có sẵn</span>
-        <h2>Đang có trang web cần sửa lỗi hoặc làm mới giao diện?</h2>
-        <div class="fix-pills">
-          <span>Khắc phục lỗi hiển thị &amp; tốc độ tải</span>
-          <span>Nâng cấp giao diện di động</span>
-          <span>Gắn SePay · VietQR · báo đơn Telegram</span>
-        </div>
-      </div>
-      <div class="fix-cta">
-        <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi trang cần sửa <span class="arrow">→</span></button>
-        <?php if ($zaloObf !== ''): ?>
-          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 19) ?><span>Nhắn Zalo ↗</span></button>
-        <?php endif; ?>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ==================== TIER 1: CORE CONVERSION SECTIONS ==================== -->
 
 <!-- 1. STUDIO PORTFOLIO / KHO MẪU THỰC TẾ -->
@@ -393,6 +370,29 @@ $steps = [
       <div class="row">
         <button type="button" onclick="window.svResetFilter && window.svResetFilter('homeDemoFilter')" class="btn btn-ghost">Xem tất cả mẫu</button>
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXISTING TEMPLATE / SYSTEM FIX & UPGRADE FLOATING BENTO CARD -->
+<section id="sua-web" class="fix-band-wrap">
+  <div class="wrap">
+    <div class="fix-card reveal">
+      <div class="fix-copy">
+        <span class="fix-tag">Hỗ trợ trang web &amp; hệ thống có sẵn</span>
+        <h2>Đang có trang web cần sửa lỗi hoặc làm mới giao diện?</h2>
+        <div class="fix-pills">
+          <span>Khắc phục lỗi hiển thị &amp; tốc độ tải</span>
+          <span>Nâng cấp giao diện di động</span>
+          <span>Gắn SePay · VietQR · báo đơn Telegram</span>
+        </div>
+      </div>
+      <div class="fix-cta">
+        <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi trang cần sửa <span class="arrow">→</span></button>
+        <?php if ($zaloObf !== ''): ?>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 19) ?><span>Nhắn Zalo ↗</span></button>
+        <?php endif; ?>
       </div>
     </div>
   </div>

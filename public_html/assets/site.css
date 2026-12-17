@@ -1074,11 +1074,10 @@ ul, ol { padding: 0; list-style: none; }
 
 /* ---------- Existing Web / Template Fix & Upgrade Floating Bento Card ---------- */
 .fix-band-wrap {
-  padding: clamp(24px, 3.2vw, 38px) 0 0;
-  background: var(--bg-alt);
+  padding: clamp(32px, 4.5vw, 52px) 0 0;
+  background: var(--bg);
 }
-#sua-web + #kho-demo {
-  border-top: 0;
+#sua-web + #bang-gia {
   padding-top: clamp(44px, 5.5vw, 72px);
 }
 .fix-card {
