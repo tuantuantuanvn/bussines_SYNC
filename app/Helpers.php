@@ -2142,47 +2142,106 @@ HTML;
     }
 
     /**
-     * Format price label for public display:
-     * - Empty -> "Liên hệ báo giá"
-     * - Range (e.g. "500000 - 1000000", "500.000đ - 1.000.000đ") -> "500.000 - 1.000.000 VNĐ"
-     * - Single numeric amount (e.g. "8500000", "Từ 18000000") -> "8.500.000 VNĐ" / "Từ 18.000.000 VNĐ"
-     * - Custom text -> returned as-is
+     * Split a raw admin price input into display main text + billing unit (defaulting to "/ năm" for numeric prices):
+     * - Empty -> ['main' => 'Liên hệ báo giá', 'unit' => '', 'is_numeric' => false]
+     * - Range (e.g. "500000 - 1000000") -> ['main' => '500.000 - 1.000.000đ', 'unit' => '/ năm', 'is_numeric' => true]
+     * - Single numeric (e.g. "650000", "Từ 1200000") -> ['main' => '650.000đ', 'unit' => '/ năm', 'is_numeric' => true]
+     * - Explicit period (e.g. "650000 / 2 năm", "200000 / tháng") -> preserves custom unit
+     * - Non-numeric text (e.g. "Liên hệ báo giá") -> no "/ năm" appended
+     *
+     * @return array{main: string, unit: string, is_numeric: bool}
      */
-    public static function publicPriceLabel(?string $raw = null): string
+    public static function splitPublicPrice(?string $raw = null): array
     {
         $clean = trim((string) ($raw ?? ''));
         if ($clean === '') {
-            return 'Liên hệ báo giá';
+            return ['main' => 'Liên hệ báo giá', 'unit' => '', 'is_numeric' => false];
         }
 
-        // 1. Price range separated by "-" or "–" (e.g. "500000 - 1000000", "Từ 500.000 đ - 1.000.000 đ")
-        if (preg_match('/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?\s*[-–—]\s*(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/iu', $clean, $m)) {
+        // Extract optional explicit period suffix like "/ năm", "/ 2 năm", "/ tháng", "/ quý", "/ gói"
+        $explicitUnit = '';
+        $work = $clean;
+        if (preg_match('/\s*\/\s*(\d*\s*(?:năm|tháng|quý|tuần|ngày|gói|lần|dự án))\s*$/iu', $work, $um)) {
+            $unitText = preg_replace('/\s+/u', ' ', trim($um[1])) ?? trim($um[1]);
+            $explicitUnit = '/ '.mb_strtolower($unitText, 'UTF-8');
+            $work = trim(substr($work, 0, -strlen($um[0])));
+        }
+
+        // 1. Price range separated by "-" or "–" (e.g. "500000 - 1000000", "Từ 500.000đ - 1.000.000đ")
+        if (preg_match('/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?\s*[-–—]\s*(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/iu', $work, $m)) {
             $prefix = trim($m[1]);
             $minDigits = preg_replace('/[^\d]/', '', $m[2]) ?? '';
             $maxDigits = preg_replace('/[^\d]/', '', $m[3]) ?? '';
             if ($minDigits !== '' && $maxDigits !== '' && ctype_digit($minDigits) && ctype_digit($maxDigits)) {
                 $formatted = number_format((int) $minDigits, 0, ',', '.').' - '.number_format((int) $maxDigits, 0, ',', '.').'đ';
+                $main = $prefix !== '' ? $prefix.' '.$formatted : $formatted;
 
-                return $prefix !== '' ? $prefix.' '.$formatted : $formatted;
+                return [
+                    'main' => $main,
+                    'unit' => $explicitUnit !== '' ? $explicitUnit : '/ năm',
+                    'is_numeric' => true,
+                ];
             }
         }
 
         // 2. Single price with optional prefix (e.g. "500000", "8.500.000 đ", "Từ 18000000")
-        if (preg_match('/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/iu', $clean, $m)) {
+        if (preg_match('/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/iu', $work, $m)) {
             $prefix = trim($m[1]);
             $digits = preg_replace('/[^\d]/', '', $m[2]) ?? '';
             if ($digits !== '' && ctype_digit($digits)) {
                 $formatted = number_format((int) $digits, 0, ',', '.').'đ';
+                $main = $prefix !== '' ? $prefix.' '.$formatted : $formatted;
 
-                return $prefix !== '' ? $prefix.' '.$formatted : $formatted;
+                return [
+                    'main' => $main,
+                    'unit' => $explicitUnit !== '' ? $explicitUnit : '/ năm',
+                    'is_numeric' => true,
+                ];
             }
         }
 
-        // 3. Fallback: normalize trailing ₫ / vnd / vnđ to compact đ
-        $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫|vnd|vnđ)\b/iu', 'đ', $clean) ?? $clean;
+        // 3. Fallback: normalize trailing currency markers
+        $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫|vnd|vnđ)\b/iu', 'đ', $work) ?? $work;
         $normalized = preg_replace('/(?<=\d)\s*(?:đ|₫)(?!\p{L})/iu', 'đ', $normalized) ?? $normalized;
+        $normalized = trim($normalized);
 
-        return trim($normalized);
+        $hasDigits = preg_match('/\d/', $normalized) === 1;
+        $hasPeriodWord = preg_match('/\b(năm|tháng|quý|tuần|ngày|trọn đời|vĩnh viễn|lần|gói)\b/iu', $normalized) === 1;
+
+        if ($explicitUnit !== '') {
+            return ['main' => $normalized, 'unit' => $explicitUnit, 'is_numeric' => $hasDigits];
+        }
+        if ($hasDigits && ! $hasPeriodWord) {
+            return ['main' => $normalized, 'unit' => '/ năm', 'is_numeric' => true];
+        }
+
+        return ['main' => $normalized, 'unit' => '', 'is_numeric' => $hasDigits];
+    }
+
+    /**
+     * Plain-text price label for metadata, JSON feeds, admin tables, and hero captions.
+     */
+    public static function publicPriceLabel(?string $raw = null): string
+    {
+        $parts = self::splitPublicPrice($raw);
+
+        return $parts['unit'] !== '' ? $parts['main'].' '.$parts['unit'] : $parts['main'];
+    }
+
+    /**
+     * Styled HTML price markup with a crisp "/ năm" period pill for public UI cards & detail specs.
+     */
+    public static function renderPublicPrice(?string $raw = null): string
+    {
+        $parts = self::splitPublicPrice($raw);
+        if ($parts['unit'] === '') {
+            return '<span class="sv-price is-text"><span class="sv-price-num">'.self::e($parts['main']).'</span></span>';
+        }
+
+        return '<span class="sv-price">'
+            .'<span class="sv-price-num">'.self::e($parts['main']).'</span>'
+            .'<span class="sv-price-unit">'.self::e($parts['unit']).'</span>'
+            .'</span>';
     }
 
     public static function scrubPublicPriceText(string $text): string

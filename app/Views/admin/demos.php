@@ -76,7 +76,7 @@ foreach ($demos as $dItem) {
       <div class="flex flex-1 flex-col p-4">
         <h3 class="text-sm font-bold text-slate-900 line-clamp-2"><?= $e((string) $demo['title']) ?></h3>
         <p class="mt-1 text-xs text-slate-500">
-          <?= $e((string) ($demo['price_label'] ?: 'Liên hệ')) ?> &middot; <?= (int) $demo['views_count'] ?> lượt xem
+          <?= $e(Helpers::publicPriceLabel((string) ($demo['price_label'] ?? ''))) ?> &middot; <?= (int) $demo['views_count'] ?> lượt xem
         </p>
 
         <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">

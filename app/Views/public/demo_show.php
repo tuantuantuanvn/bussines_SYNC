@@ -123,9 +123,9 @@ $previewDomain = $domainBySlug[$slug]
         <p class="tagline"><?= $e((string) $demo['tagline']) ?></p>
 
         <dl>
-          <div><dt>Chi phí trọn gói</dt><dd class="price"><?= $e(Helpers::publicPriceLabel((string) ($demo['price_label'] ?? ''))) ?></dd></div>
+          <div><dt>Chi phí gói</dt><dd class="price"><?= Helpers::renderPublicPrice((string) ($demo['price_label'] ?? '')) ?></dd></div>
           <div><dt>Tiến độ bàn giao</dt><dd><?= $e((string) ($demo['delivery_time'] ?: '5 – 7 ngày')) ?></dd></div>
-          <div><dt>Vận hành &amp; bảo trì</dt><dd>SyncViet lưu trữ &amp; bảo trì trọn gói</dd></div>
+          <div><dt>Vận hành &amp; bảo trì</dt><dd>SyncViet lưu trữ &amp; bảo trì 12 tháng</dd></div>
           <?php if ($techs !== []): ?>
             <div><dt>Nền tảng</dt><dd><?= $e(implode(' · ', $techs)) ?></dd></div>
           <?php endif; ?>

@@ -264,7 +264,7 @@ $steps = [
 
             <div class="demo-foot">
               <div class="demo-foot-in">
-                <b class="demo-price"><?= $e(Helpers::publicPriceLabel((string) ($demo['price_label'] ?? ''))) ?></b>
+                <b class="demo-price"><?= Helpers::renderPublicPrice((string) ($demo['price_label'] ?? '')) ?></b>
                 <div class="demo-actions">
                   <button type="button" onclick="selectQuoteDemo('<?= $e(addslashes((string) $demo['title'])) ?>', '<?= $e($slug) ?>')">Đặt mẫu này</button>
                   <?php if ($liveUrl !== ''): ?>
@@ -305,7 +305,7 @@ $steps = [
             <?php if ($badgeText !== ''): ?><span><?= $e($badgeText) ?></span><?php endif; ?>
           </div>
           <h3><?= $e((string) $pkg['name']) ?></h3>
-          <p class="pkg-price is-contact"><?= $e(Helpers::publicPriceLabel((string) ($pkg['price_display'] ?? ''))) ?></p>
+          <p class="pkg-price is-contact"><?= Helpers::renderPublicPrice((string) ($pkg['price_display'] ?? '')) ?></p>
           <?php if (! empty($pkg['billing_note'])): ?>
             <p class="pkg-note"><?= $e((string) $pkg['billing_note']) ?></p>
           <?php endif; ?>
@@ -427,7 +427,7 @@ $steps = [
       <div class="calc-sum">
         <div class="proposal-head">
           <span>Tóm tắt cấu hình đã chọn</span>
-          <span class="proposal-badge">Trọn gói 1 lần</span>
+          <span class="proposal-badge">Gói theo năm</span>
         </div>
 
         <p class="calc-total-label">Chi phí triển khai</p>
@@ -450,7 +450,7 @@ $steps = [
           <li class="is-free"><span>Thông báo Telegram &amp; Zalo</span><span>Tặng kèm</span></li>
         </ul>
 
-        <p class="calc-note">Bao gồm giao diện máy tính + điện thoại, trang quản trị tiếng Việt, chứng chỉ bảo mật và bảo hành 12 tháng.</p>
+        <p class="calc-note">Bao gồm lưu trữ vận hành 12 tháng, giao diện máy tính + điện thoại, trang quản trị tiếng Việt, chứng chỉ bảo mật và bảo hành kỹ thuật.</p>
 
         <button type="button" id="applyCalcQuoteBtn" class="btn btn-primary btn-block">Gửi cấu hình này nhận báo giá <span class="arrow">→</span></button>
       </div>

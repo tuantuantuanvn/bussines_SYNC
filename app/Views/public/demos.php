@@ -107,7 +107,7 @@ $domainByCategory = [
 
               <div class="demo-foot">
                 <div class="demo-foot-in">
-                  <b class="demo-price"><?= $e(Helpers::publicPriceLabel((string) ($demo['price_label'] ?? ''))) ?></b>
+                  <b class="demo-price"><?= Helpers::renderPublicPrice((string) ($demo['price_label'] ?? '')) ?></b>
                   <div class="demo-actions">
                     <a href="/demo/<?= $e($slug) ?>" class="primary-act">Chi tiết →</a>
                     <?php if ($liveUrl !== ''): ?>

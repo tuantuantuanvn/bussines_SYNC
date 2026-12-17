@@ -169,8 +169,13 @@ $categories = Helpers::demoCategories();
         <h3 class="text-sm font-extrabold text-slate-900">Thông số &amp; Hiển thị</h3>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Báo giá (để trống = Liên hệ báo giá; nhập số tự hiển thị VNĐ)</label>
-          <input type="text" name="price_label" value="<?= $e((string) ($demo['price_label'] ?? '')) ?>" placeholder="VD: 500000 - 1000000 hoặc để trống" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Báo giá theo năm (để trống = Liên hệ báo giá)</label>
+          <div class="sv-price-input-wrap">
+            <input type="text" name="price_label" value="<?= $e((string) ($demo['price_label'] ?? '')) ?>" data-price-preview="demoPricePreview" placeholder="VD: 650000 hoặc 500000 - 1000000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
+            <span class="sv-price-suffix">đ / năm</span>
+          </div>
+          <div id="demoPricePreview" class="sv-price-preview"></div>
+          <p class="mt-1 text-[11px] text-slate-500">Nhập số sẽ tự định dạng VNĐ và tự động gắn nhãn <strong>/ năm</strong> cho khách dễ hiểu gói 1 năm (nếu gói đặc biệt theo tháng có thể gõ <code>200000 / tháng</code>).</p>
         </div>
 
         <div>

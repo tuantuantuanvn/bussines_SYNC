@@ -1196,13 +1196,36 @@ ul, ol { padding: 0; list-style: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 .demo-price {
   font: 700 15px/1.2 var(--mono);
   color: var(--ink);
+}
+.sv-price {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  vertical-align: middle;
+}
+.sv-price-num {
+  white-space: nowrap;
+}
+.sv-price-unit {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font: 600 11px/1 var(--sans);
+  letter-spacing: 0.01em;
+  color: var(--accent);
+  background: rgba(22, 91, 64, 0.09);
+  border: 1px solid rgba(22, 91, 64, 0.16);
+  padding: 3px 7px;
+  border-radius: 999px;
 }
 .demo-actions {
   display: flex;
@@ -1870,8 +1893,13 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   letter-spacing: -0.03em;
   color: var(--on-ink);
 }
-.pkg-price.is-contact { font-size: clamp(15px, 1.3vw, 17.5px); white-space: nowrap; color: var(--accent); letter-spacing: -0.025em; }
+.pkg-price.is-contact { font-size: clamp(15px, 1.25vw, 17.5px); color: var(--accent); letter-spacing: -0.025em; }
 .pkg.is-pop .pkg-price.is-contact { color: var(--mint); }
+.pkg.is-pop .sv-price-unit {
+  color: var(--mint);
+  background: rgba(138, 212, 178, 0.14);
+  border-color: rgba(138, 212, 178, 0.28);
+}
 .calc-total.is-contact { font-size: clamp(22px, 2.3vw, 28px); color: var(--accent); letter-spacing: -0.02em; }
 .ftr-actions { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
 .ftr-actions .btn { min-width: 200px; }
@@ -2111,6 +2139,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
 .spec dt { flex: none; color: var(--muted); }
 .spec dd { text-align: right; font-weight: 600; }
 .spec dd.price { font: 700 16px/1.3 var(--mono); color: var(--accent); }
+.spec dd.price .sv-price { justify-content: flex-end; }
 .spec .btns { display: grid; gap: 10px; }
 
 .orderbox {

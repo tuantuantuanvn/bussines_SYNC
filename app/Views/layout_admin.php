@@ -46,6 +46,12 @@ $navItems = [
     .border-rose-200{border-color:#fecdd3}
     .text-indigo-800{color:#3730a3}
     .text-amber-900{color:#78350f}
+    .sv-price-input-wrap{position:relative;display:flex;align-items:center}
+    .sv-price-input-wrap input{padding-right:76px!important}
+    .sv-price-suffix{position:absolute;right:8px;pointer-events:none;font-size:11px;font-weight:700;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:2px 8px;border-radius:999px;line-height:1.3;white-space:nowrap}
+    .sv-price-preview{margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#64748b}
+    .sv-price-preview strong{color:#0f172a;font-weight:700}
+    .sv-price-preview-unit{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:1px 7px;border-radius:999px;line-height:1.35}
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased">
@@ -151,6 +157,72 @@ $navItems = [
           el.classList.add('is-ready');
         });
         ifr.src = src;
+      });
+    })();
+
+    // Live VNĐ / năm preview for all Admin price inputs
+    (function () {
+      var inputs = document.querySelectorAll('[data-price-preview]');
+      if (!inputs.length) return;
+      function fmtInt(digits) {
+        return String(parseInt(digits, 10)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+      function parsePrice(raw) {
+        var clean = String(raw || '').trim();
+        if (!clean) return { main: 'Liên hệ báo giá', unit: '' };
+        var unit = '';
+        var work = clean;
+        var um = work.match(/\s*\/\s*(\d*\s*(?:năm|tháng|quý|tuần|ngày|gói|lần|dự án))\s*$/i);
+        if (um) {
+          unit = '/ ' + um[1].replace(/\s+/g, ' ').trim().toLowerCase();
+          work = work.slice(0, work.length - um[0].length).trim();
+        }
+        var rm = work.match(/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?\s*[-–—]\s*(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/i);
+        if (rm) {
+          var a = rm[2].replace(/[^\d]/g, '');
+          var b = rm[3].replace(/[^\d]/g, '');
+          if (a && b) {
+            var p = rm[1].trim();
+            return { main: (p ? p + ' ' : '') + fmtInt(a) + ' - ' + fmtInt(b) + 'đ', unit: unit || '/ năm' };
+          }
+        }
+        var sm = work.match(/^([^\d]*?)(\d[\d.,\s]*)\s*(?:đ|₫|vnd|vnđ)?$/i);
+        if (sm) {
+          var d = sm[2].replace(/[^\d]/g, '');
+          if (d) {
+            var p2 = sm[1].trim();
+            return { main: (p2 ? p2 + ' ' : '') + fmtInt(d) + 'đ', unit: unit || '/ năm' };
+          }
+        }
+        var norm = work.replace(/(\d)\s*(?:đ|₫|vnd|vnđ)\b/gi, '$1đ').trim();
+        var hasDigits = /\d/.test(norm);
+        var hasPeriod = /(năm|tháng|quý|tuần|ngày|trọn đời|vĩnh viễn|lần|gói)/i.test(norm);
+        if (unit) return { main: norm, unit: unit };
+        if (hasDigits && !hasPeriod) return { main: norm, unit: '/ năm' };
+        return { main: norm, unit: '' };
+      }
+      function updateInput(inp) {
+        var boxId = inp.getAttribute('data-price-preview');
+        var box = boxId ? document.getElementById(boxId) : null;
+        if (!box) return;
+        var res = parsePrice(inp.value);
+        box.innerHTML = '';
+        var lbl = document.createElement('span');
+        lbl.textContent = 'Hiển thị:';
+        var num = document.createElement('strong');
+        num.textContent = res.main;
+        box.appendChild(lbl);
+        box.appendChild(num);
+        if (res.unit) {
+          var badge = document.createElement('span');
+          badge.className = 'sv-price-preview-unit';
+          badge.textContent = res.unit;
+          box.appendChild(badge);
+        }
+      }
+      inputs.forEach(function (inp) {
+        updateInput(inp);
+        inp.addEventListener('input', function () { updateInput(inp); });
       });
     })();
   </script>
