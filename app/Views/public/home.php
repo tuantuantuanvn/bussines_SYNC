@@ -147,7 +147,7 @@ $steps = [
       <p class="hero-clean-desc"><?= $e(Helpers::vietnamizePublicText($heroSub)) ?></p>
 
       <div class="hero-actions">
-        <a href="#kho-demo" class="btn btn-primary btn-glow">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
+        <a href="/demo" class="btn btn-primary btn-glow">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
         <a href="#bao-gia" class="btn btn-ghost">Nhận báo giá nhanh</a>
       </div>
 
