@@ -33,24 +33,35 @@ final class Router
             return;
         }
 
-        // Public SEO endpoints
+        // Public SEO & AI Agent Discovery endpoints (support both GET and HEAD)
+        $isRead = ($method === 'GET' || $method === 'HEAD');
         $public = new PublicController;
-        if ($method === 'GET' && $path === '/sitemap.xml') {
+        if ($isRead && ($path === '/.well-known/mcp/server-card.json' || $path === '/.well-known/mcp.json')) {
+            $public->mcpServerCard();
+
+            return;
+        }
+        if ($path === '/mcp' && in_array($method, ['GET', 'POST', 'OPTIONS', 'HEAD'], true)) {
+            $public->mcpEndpoint($method);
+
+            return;
+        }
+        if ($isRead && $path === '/sitemap.xml') {
             $public->sitemap();
 
             return;
         }
-        if ($method === 'GET' && ($path === '/feed.xml' || $path === '/rss.xml')) {
+        if ($isRead && ($path === '/feed.xml' || $path === '/rss.xml')) {
             $public->feed();
 
             return;
         }
-        if ($method === 'GET' && $path === '/robots.txt') {
+        if ($isRead && $path === '/robots.txt') {
             $public->robots();
 
             return;
         }
-        if ($method === 'GET' && $path === '/llms.txt') {
+        if ($isRead && $path === '/llms.txt') {
             $public->llmsTxt();
 
             return;
@@ -60,44 +71,64 @@ final class Router
 
             return;
         }
-        if ($method === 'GET' && preg_match('#^/([a-f0-9]{16,64})\.txt$#i', $path, $m)) {
+        if ($isRead && preg_match('#^/([a-f0-9]{16,64})\.txt$#i', $path, $m)) {
             $public->indexNowKeyFile($m[1]);
 
             return;
         }
 
-        // Public pages
-        if ($method === 'GET' && $path === '/') {
-            $public->home();
+        // Public pages (+ explicit .md Markdown alternates for AI agents)
+        if ($isRead && ($path === '/' || $path === '/index.md')) {
+            $public->home($path === '/index.md');
 
             return;
         }
-        if ($method === 'GET' && $path === '/demo') {
-            $public->demos();
+        if ($isRead && ($path === '/demo' || $path === '/demo.md')) {
+            $public->demos($path === '/demo.md');
 
             return;
         }
-        if ($method === 'GET' && preg_match('#^/demo/([a-z0-9-]+)$#', $path, $m)) {
-            $public->demoShow($m[1]);
+        if ($isRead && preg_match('#^/demo/([a-z0-9-]+)(\.md)?$#', $path, $m)) {
+            $public->demoShow($m[1], ! empty($m[2]));
 
             return;
         }
-        if ($method === 'GET' && preg_match('#^/preview/([a-z0-9-]+)$#', $path, $m)) {
+        if ($isRead && preg_match('#^/preview/([a-z0-9-]+)$#', $path, $m)) {
             $public->preview($m[1]);
 
             return;
         }
-        if ($method === 'GET' && $path === '/bai-viet') {
-            $public->blog();
+        if ($isRead && ($path === '/bai-viet' || $path === '/bai-viet.md')) {
+            $public->blog($path === '/bai-viet.md');
 
             return;
         }
-        if ($method === 'GET' && preg_match('#^/bai-viet/([a-z0-9-]+)$#', $path, $m)) {
-            $public->postShow($m[1]);
+        if ($isRead && preg_match('#^/bai-viet/([a-z0-9-]+)(\.md)?$#', $path, $m)) {
+            $public->postShow($m[1], ! empty($m[2]));
 
             return;
         }
-        if ($method === 'POST' && $path === '/lien-he') {
+        if ($isRead && in_array($path, ['/about', '/gioi-thieu', '/about.md', '/gioi-thieu.md'], true)) {
+            $public->about(str_ends_with($path, '.md'));
+
+            return;
+        }
+        if ($isRead && in_array($path, ['/contact', '/lien-he', '/contact.md', '/lien-he.md'], true)) {
+            $public->contact(str_ends_with($path, '.md'));
+
+            return;
+        }
+        if ($isRead && in_array($path, ['/terms', '/dieu-khoan', '/terms.md', '/dieu-khoan.md'], true)) {
+            $public->terms(str_ends_with($path, '.md'));
+
+            return;
+        }
+        if ($isRead && in_array($path, ['/privacy', '/chinh-sach-bao-mat', '/privacy.md', '/chinh-sach-bao-mat.md'], true)) {
+            $public->privacy(str_ends_with($path, '.md'));
+
+            return;
+        }
+        if ($method === 'POST' && ($path === '/lien-he' || $path === '/contact')) {
             $public->submitLead();
 
             return;

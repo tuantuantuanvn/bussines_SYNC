@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SyncViet\Controllers;
 
+use SyncViet\AgentReadiness;
 use SyncViet\Database;
 use SyncViet\Helpers;
 use SyncViet\Industries;
@@ -12,9 +13,15 @@ use SyncViet\Settings;
 
 final class PublicController
 {
-    public function home(): void
+    public function home(bool $forceMarkdown = false): void
     {
         Industries::ensureSchema();
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(AgentReadiness::buildLlmsMarkdown(), Helpers::baseUrl().'/');
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/index.md', true);
         $pdo = Database::pdo();
         $demos = $pdo->query('SELECT * FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT 12')->fetchAll();
         Helpers::syncInstalledLiveDemos($demos);
@@ -49,6 +56,7 @@ final class PublicController
             'seoTitle' => Settings::get('site_name', 'SyncViet').' — '.Helpers::vietnamizePublicText(Settings::get('site_tagline', 'Thiết kế Trang web Chuyên Nghiệp')),
             'seoDesc' => Helpers::vietnamizePublicText(Settings::get('site_description')),
             'canonical' => Helpers::baseUrl().'/',
+            'markdownAltUrl' => Helpers::baseUrl().'/index.md',
             'activeNav' => 'home',
             'demos' => $demos,
             'totalDemos' => $totalDemos,
@@ -61,7 +69,7 @@ final class PublicController
         ]);
     }
 
-    public function demos(): void
+    public function demos(bool $forceMarkdown = false): void
     {
         Industries::ensureSchema();
         $pdo = Database::pdo();
@@ -194,11 +202,22 @@ final class PublicController
             }
         }
 
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(
+                AgentReadiness::buildDemosMarkdown($demos, $total, $industryMap),
+                Helpers::baseUrl().'/demo'
+            );
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/demo.md');
+
         $this->render('public/demos', [
             'seoPage' => 'demos',
             'seoTitle' => 'Kho Giao Diện Mẫu Thực Tế — '.Settings::get('site_name', 'SyncViet'),
             'seoDesc' => 'Khám phá kho mẫu trang web bán hàng, trang đích quảng cáo, doanh nghiệp và hệ thống quản lý thực tế được thiết kế bởi SyncViet.',
             'canonical' => Helpers::baseUrl().'/demo',
+            'markdownAltUrl' => Helpers::baseUrl().'/demo.md',
             'activeNav' => 'demos',
             'demos' => $demos,
             'category' => $category,
@@ -215,7 +234,7 @@ final class PublicController
         ]);
     }
 
-    public function demoShow(string $slug): void
+    public function demoShow(string $slug, bool $forceMarkdown = false): void
     {
         Industries::ensureSchema();
         $pdo = Database::pdo();
@@ -236,6 +255,17 @@ final class PublicController
         $demo['tech_stack'] = Helpers::vietnamizePublicText((string) ($demo['tech_stack'] ?? ''));
         $demoFeats = Helpers::decodeStringList((string) ($demo['features_json'] ?? ''));
         $demo['features_json'] = json_encode(array_map([Helpers::class, 'vietnamizePublicText'], $demoFeats), JSON_UNESCAPED_UNICODE);
+
+        $industryMap = Industries::map(false);
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(
+                AgentReadiness::buildDemoShowMarkdown($demo, $industryMap),
+                Helpers::baseUrl().'/demo/'.(string) $demo['slug']
+            );
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/demo/'.(string) $demo['slug'].'.md');
 
         // Increment view counter cleanly
         $pdo->prepare('UPDATE demos SET views_count = views_count + 1 WHERE id = ?')->execute([(int) $demo['id']]);
@@ -264,9 +294,10 @@ final class PublicController
             'seoDesc' => (string) $demo['summary'],
             'seoImage' => $media['og_img'],
             'canonical' => Helpers::baseUrl().'/demo/'.(string) $demo['slug'],
+            'markdownAltUrl' => Helpers::baseUrl().'/demo/'.(string) $demo['slug'].'.md',
             'activeNav' => 'demos',
             'demo' => $demo,
-            'industryMap' => Industries::map(false),
+            'industryMap' => $industryMap,
             'related' => $related,
         ]);
     }
@@ -293,7 +324,7 @@ final class PublicController
         require SYNCVIET_APP.'/Views/public/preview.php';
     }
 
-    public function blog(): void
+    public function blog(bool $forceMarkdown = false): void
     {
         $pdo = Database::pdo();
         $category = trim((string) ($_GET['cat'] ?? 'all'));
@@ -349,11 +380,22 @@ final class PublicController
         }
         unset($p);
 
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(
+                AgentReadiness::buildBlogMarkdown($posts, $total),
+                Helpers::baseUrl().'/bai-viet'
+            );
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/bai-viet.md');
+
         $this->render('public/blog', [
             'seoPage' => 'blog',
             'seoTitle' => 'Kiến thức Thiết kế Trang web & Tối ưu tìm kiếm — '.Settings::get('site_name', 'SyncViet'),
             'seoDesc' => 'Chia sẻ kinh nghiệm xây dựng trang web bán hàng, tối ưu tốc độ tải trang, tìm kiếm Google và chuyển đổi quảng cáo hiệu quả.',
             'canonical' => Helpers::baseUrl().'/bai-viet',
+            'markdownAltUrl' => Helpers::baseUrl().'/bai-viet.md',
             'activeNav' => 'blog',
             'posts' => $posts,
             'category' => $category,
@@ -366,7 +408,7 @@ final class PublicController
         ]);
     }
 
-    public function postShow(string $slug): void
+    public function postShow(string $slug, bool $forceMarkdown = false): void
     {
         $pdo = Database::pdo();
         $stmt = $pdo->prepare('SELECT * FROM posts WHERE slug = ? AND is_published = 1 LIMIT 1');
@@ -383,6 +425,16 @@ final class PublicController
         $post['category'] = Helpers::vietnamizePublicText((string) ($post['category'] ?? ''));
         $post['excerpt'] = Helpers::scrubPublicPriceText((string) ($post['excerpt'] ?? ''));
         $post['content'] = Helpers::scrubPublicPriceText((string) ($post['content'] ?? ''));
+
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(
+                AgentReadiness::buildPostShowMarkdown($post),
+                Helpers::baseUrl().'/bai-viet/'.(string) $post['slug']
+            );
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/bai-viet/'.(string) $post['slug'].'.md');
 
         $pdo->prepare('UPDATE posts SET views_count = views_count + 1 WHERE id = ?')->execute([(int) $post['id']]);
         $post['views_count'] = (int) $post['views_count'] + 1;
@@ -402,10 +454,109 @@ final class PublicController
             'seoDesc' => (string) $post['excerpt'],
             'seoImage' => (string) ($post['cover_url'] ?? ''),
             'canonical' => Helpers::baseUrl().'/bai-viet/'.(string) $post['slug'],
+            'markdownAltUrl' => Helpers::baseUrl().'/bai-viet/'.(string) $post['slug'].'.md',
             'activeNav' => 'blog',
             'post' => $post,
             'recent' => $recent,
         ]);
+    }
+
+    public function about(bool $forceMarkdown = false): void
+    {
+        Industries::ensureSchema();
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(AgentReadiness::buildStaticPageMarkdown('about'), Helpers::baseUrl().'/about');
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/about.md');
+        $pdo = Database::pdo();
+        $totalDemos = (int) $pdo->query('SELECT COUNT(*) FROM demos WHERE is_published = 1')->fetchColumn();
+        $totalIndustries = count(Industries::all(true));
+
+        $this->render('public/about', [
+            'seoPage' => 'about',
+            'seoTitle' => 'Giới thiệu — '.Settings::get('site_name', 'SyncViet'),
+            'seoDesc' => 'Tìm hiểu về SyncViet — đội ngũ thiết kế trang web trọn gói theo nhận diện thương hiệu, lưu trữ và bảo trì 12 tháng tại Việt Nam.',
+            'canonical' => Helpers::baseUrl().'/about',
+            'markdownAltUrl' => Helpers::baseUrl().'/about.md',
+            'activeNav' => 'about',
+            'totalDemos' => $totalDemos,
+            'totalIndustries' => $totalIndustries,
+        ]);
+    }
+
+    public function contact(bool $forceMarkdown = false): void
+    {
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(AgentReadiness::buildStaticPageMarkdown('contact'), Helpers::baseUrl().'/contact');
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/contact.md');
+
+        $this->render('public/contact', [
+            'seoPage' => 'contact',
+            'seoTitle' => 'Liên hệ & Nhận báo giá — '.Settings::get('site_name', 'SyncViet'),
+            'seoDesc' => 'Liên hệ trực tiếp 1–1 cùng kỹ sư SyncViet qua Zalo, điện thoại, Telegram hoặc biểu mẫu báo giá để triển khai và nâng cấp trang web.',
+            'canonical' => Helpers::baseUrl().'/contact',
+            'markdownAltUrl' => Helpers::baseUrl().'/contact.md',
+            'activeNav' => 'contact',
+            'preselectedDemo' => trim((string) ($_GET['demo'] ?? '')),
+            'preselectedPackage' => trim((string) ($_GET['goi'] ?? '')),
+        ]);
+    }
+
+    public function terms(bool $forceMarkdown = false): void
+    {
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(AgentReadiness::buildStaticPageMarkdown('terms'), Helpers::baseUrl().'/terms');
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/terms.md');
+
+        $this->render('public/terms', [
+            'seoPage' => 'terms',
+            'seoTitle' => 'Điều khoản dịch vụ — '.Settings::get('site_name', 'SyncViet'),
+            'seoDesc' => 'Quy định minh bạch về phạm vi thiết kế, quy trình thanh toán, lưu trữ vận hành 12 tháng và bảo hành kỹ thuật tại SyncViet.',
+            'canonical' => Helpers::baseUrl().'/terms',
+            'markdownAltUrl' => Helpers::baseUrl().'/terms.md',
+            'activeNav' => '',
+        ]);
+    }
+
+    public function privacy(bool $forceMarkdown = false): void
+    {
+        if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
+            AgentReadiness::sendMarkdown(AgentReadiness::buildStaticPageMarkdown('privacy'), Helpers::baseUrl().'/privacy');
+
+            return;
+        }
+        AgentReadiness::emitDiscoveryHeaders('/privacy.md');
+
+        $this->render('public/privacy', [
+            'seoPage' => 'privacy',
+            'seoTitle' => 'Chính sách bảo mật — '.Settings::get('site_name', 'SyncViet'),
+            'seoDesc' => 'Cam kết bảo mật thông tin khách hàng, mục đích sử dụng dữ liệu và quyền quản lý dữ liệu cá nhân tại SyncViet.',
+            'canonical' => Helpers::baseUrl().'/privacy',
+            'markdownAltUrl' => Helpers::baseUrl().'/privacy.md',
+            'activeNav' => '',
+        ]);
+    }
+
+    public function mcpServerCard(): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: public, max-age=3600');
+        header('Access-Control-Allow-Origin: *');
+        header('Content-Signal: '.AgentReadiness::CONTENT_SIGNAL);
+        echo json_encode(AgentReadiness::mcpServerCard(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)."\n";
+    }
+
+    public function mcpEndpoint(string $method): void
+    {
+        AgentReadiness::handleMcpEndpoint($method);
     }
 
     public function submitLead(): void
@@ -592,87 +743,10 @@ final class PublicController
 
     public function llmsTxt(): void
     {
-        $base = Helpers::baseUrl();
-        $siteName = Settings::get('site_name', 'SyncViet');
-        $tagline = Helpers::vietnamizePublicText(Settings::get('site_tagline', ''));
-        $desc = Helpers::vietnamizePublicText(Settings::get('site_description', ''));
-        $email = trim(Settings::get('email', ''));
-        $telegram = ltrim(trim(Settings::get('telegram', '')), '@');
-        $address = trim(Settings::get('address', 'TP. Hồ Chí Minh, Việt Nam'));
-        $hours = trim(Settings::get('working_hours', '08:00 – 22:00 (Thứ 2 – Chủ Nhật)'));
-
-        $pdo = Database::pdo();
-        $packages = $pdo->query('SELECT name, price_display, billing_note, description FROM packages WHERE is_active = 1 ORDER BY sort_order ASC, id ASC')->fetchAll();
-        $demos = $pdo->query('SELECT title, slug, category, tagline FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT 12')->fetchAll();
-        $posts = $pdo->query('SELECT title, slug, excerpt FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 10')->fetchAll();
-
-        $lines = [
-            '# '.$siteName.($tagline !== '' ? ' — '.$tagline : ''),
-            '',
-            '> '.$desc,
-            '',
-            '## Mô hình dịch vụ',
-            '- Thiết kế và lập trình trang web trọn gói theo nhận diện thương hiệu riêng (trang đích quảng cáo, trang doanh nghiệp, trang bán hàng, hệ thống quản lý lập trình riêng).',
-            '- Nhận sửa lỗi, làm mới giao diện, tối ưu tốc độ tải và tích hợp thanh toán tự động (SePay, VietQR), báo đơn Telegram cho trang web có sẵn.',
-            '- SyncViet trực tiếp lưu trữ vận hành, sao lưu dữ liệu định kỳ, bảo trì kỹ thuật và bảo hành 12 tháng.',
-            '',
-            '## Trang chính',
-            '- [Trang chủ]('.$base.'/)',
-            '- [Kho giao diện mẫu thực tế]('.$base.'/demo)',
-            '- [Kiến thức & Bài viết chuyên môn]('.$base.'/bai-viet)',
-            '- [Sơ đồ trang XML]('.$base.'/sitemap.xml)',
-            '- [Kênh tin RSS]('.$base.'/feed.xml)',
-            '',
-        ];
-
-        if ($packages !== []) {
-            $lines[] = '## Các gói giải pháp';
-            foreach ($packages as $pkg) {
-                $pName = Helpers::vietnamizePublicText((string) ($pkg['name'] ?? ''));
-                $pPrice = Helpers::publicPriceLabel((string) ($pkg['price_display'] ?? ''));
-                $pNote = trim(Helpers::vietnamizePublicText((string) ($pkg['billing_note'] ?? '')));
-                $pDesc = trim(Helpers::vietnamizePublicText((string) ($pkg['description'] ?? '')));
-                $lines[] = sprintf('- **%s** (%s%s): %s', $pName, $pPrice, $pNote !== '' ? ' · '.$pNote : '', $pDesc);
-            }
-            $lines[] = '';
-        }
-
-        if ($demos !== []) {
-            $lines[] = '## Kho mẫu tiêu biểu';
-            foreach ($demos as $d) {
-                $dTitle = Helpers::vietnamizePublicText((string) ($d['title'] ?? ''));
-                $dCat = Helpers::demoCategoryLabel((string) ($d['category'] ?? ''));
-                $dTag = trim(Helpers::vietnamizePublicText((string) ($d['tagline'] ?? '')));
-                $lines[] = sprintf('- [%s](%s/demo/%s) (%s): %s', $dTitle, $base, (string) $d['slug'], $dCat, $dTag);
-            }
-            $lines[] = '';
-        }
-
-        if ($posts !== []) {
-            $lines[] = '## Bài viết mới nhất';
-            foreach ($posts as $p) {
-                $pTitle = Helpers::vietnamizePublicText((string) ($p['title'] ?? ''));
-                $pEx = trim(Helpers::scrubPublicPriceText((string) ($p['excerpt'] ?? '')));
-                $lines[] = sprintf('- [%s](%s/bai-viet/%s): %s', $pTitle, $base, (string) $p['slug'], $pEx);
-            }
-            $lines[] = '';
-        }
-
-        $lines[] = '## Liên hệ & Kênh chính thức';
-        $lines[] = '- Địa chỉ: '.$address;
-        $lines[] = '- Giờ làm việc: '.$hours;
-        if ($email !== '') {
-            $lines[] = '- Thư điện tử: '.$email;
-        }
-        if ($telegram !== '') {
-            $lines[] = '- Telegram: https://t.me/'.$telegram;
-        }
-        $lines[] = '- TikTok: '.Seo::OFFICIAL_TIKTOK_URL;
-        $lines[] = '- Facebook: '.Seo::OFFICIAL_FACEBOOK_URL;
-
-        header('Content-Type: text/plain; charset=UTF-8');
+        header('Content-Type: text/markdown; charset=UTF-8');
         header('Cache-Control: public, max-age=3600');
-        echo implode("\n", $lines)."\n";
+        header('Content-Signal: '.AgentReadiness::CONTENT_SIGNAL);
+        echo AgentReadiness::buildLlmsMarkdown();
     }
 
     public function indexNowKeyFile(string $candidate): void
@@ -717,8 +791,11 @@ final class PublicController
         $base = Helpers::baseUrl();
         header('Content-Type: text/plain; charset=UTF-8');
         header('Cache-Control: public, max-age=3600');
+        echo "# SyncViet robots.txt & Content Signals Policy\n";
         echo "User-agent: *\n";
+        echo 'Content-Signal: '.AgentReadiness::CONTENT_SIGNAL."\n";
         echo "Allow: /\n";
+        echo "Allow: /.well-known/\n";
         echo "Disallow: /admin\n";
         echo "Disallow: /admin/\n";
         echo "Disallow: /preview/\n";

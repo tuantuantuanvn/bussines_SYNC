@@ -214,6 +214,34 @@ final class Seo
                 'title' => 'Kiến thức thiết kế trang web — '.$siteName,
                 'image' => $ogImg,
             ],
+            [
+                'url' => $base.'/about',
+                'updated_at' => $maxHome,
+                'type' => 'page',
+                'title' => 'Giới thiệu — '.$siteName,
+                'image' => $ogImg,
+            ],
+            [
+                'url' => $base.'/contact',
+                'updated_at' => $maxHome,
+                'type' => 'page',
+                'title' => 'Liên hệ — '.$siteName,
+                'image' => $ogImg,
+            ],
+            [
+                'url' => $base.'/terms',
+                'updated_at' => $maxHome,
+                'type' => 'page',
+                'title' => 'Điều khoản dịch vụ — '.$siteName,
+                'image' => $ogImg,
+            ],
+            [
+                'url' => $base.'/privacy',
+                'updated_at' => $maxHome,
+                'type' => 'page',
+                'title' => 'Chính sách bảo mật — '.$siteName,
+                'image' => $ogImg,
+            ],
         ];
 
         foreach ($demos as $d) {
@@ -796,13 +824,31 @@ final class Seo
             $sameAs[] = 'https://t.me/'.$telegram;
         }
 
+        $addressText = trim((string) ($settings['address'] ?? 'TP. Hồ Chí Minh, Việt Nam'));
+        $contactPoint = [
+            '@type' => 'ContactPoint',
+            'contactType' => 'customer service',
+            'url' => $baseUrl.'/contact',
+            'areaServed' => 'VN',
+            'availableLanguage' => ['Vietnamese'],
+        ];
+        if ($email !== '') {
+            $contactPoint['email'] = $email;
+        }
+
         $org = [
             '@context' => 'https://schema.org',
-            '@type' => 'ProfessionalService',
+            '@type' => 'Organization',
             '@id' => $baseUrl.'/#organization',
             'name' => $siteName,
+            'alternateName' => 'SyncViet Web Studio',
             'url' => $baseUrl.'/',
-            'logo' => $logoUrl,
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => $baseUrl.'/apple-touch-icon.png',
+                'width' => 180,
+                'height' => 180,
+            ],
             'image' => $ogImg,
             'description' => $siteDesc,
             'areaServed' => [
@@ -811,8 +857,18 @@ final class Seo
             ],
             'address' => [
                 '@type' => 'PostalAddress',
+                'streetAddress' => $addressText,
                 'addressLocality' => 'TP. Hồ Chí Minh',
+                'addressRegion' => 'Hồ Chí Minh',
                 'addressCountry' => 'VN',
+            ],
+            'contactPoint' => [$contactPoint],
+            'knowsAbout' => [
+                'Thiết kế website doanh nghiệp',
+                'Thiết kế landing page chạy quảng cáo',
+                'Thiết kế website bán hàng',
+                'Tối ưu SEO và tốc độ tải trang',
+                'Lưu trữ và bảo trì website trọn gói',
             ],
             'sameAs' => $sameAs,
         ];
@@ -975,6 +1031,47 @@ final class Seo
                     'name' => $siteName,
                     'logo' => ['@type' => 'ImageObject', 'url' => $logoUrl],
                 ],
+            ];
+        } elseif ($page === 'about') {
+            $schemas[] = self::breadcrumb([
+                ['Trang chủ', $baseUrl.'/'],
+                ['Giới thiệu', $baseUrl.'/about'],
+            ]);
+            $schemas[] = [
+                '@context' => 'https://schema.org',
+                '@type' => 'AboutPage',
+                'name' => 'Giới thiệu — '.$siteName,
+                'url' => $baseUrl.'/about',
+                'inLanguage' => 'vi-VN',
+                'mainEntity' => ['@id' => $baseUrl.'/#organization'],
+            ];
+        } elseif ($page === 'contact') {
+            $schemas[] = self::breadcrumb([
+                ['Trang chủ', $baseUrl.'/'],
+                ['Liên hệ', $baseUrl.'/contact'],
+            ]);
+            $schemas[] = [
+                '@context' => 'https://schema.org',
+                '@type' => 'ContactPage',
+                'name' => 'Liên hệ — '.$siteName,
+                'url' => $baseUrl.'/contact',
+                'inLanguage' => 'vi-VN',
+                'mainEntity' => ['@id' => $baseUrl.'/#organization'],
+            ];
+        } elseif ($page === 'terms' || $page === 'privacy') {
+            $pTitle = $page === 'terms' ? 'Điều khoản dịch vụ' : 'Chính sách bảo mật';
+            $pUrl = $baseUrl.'/'.$page;
+            $schemas[] = self::breadcrumb([
+                ['Trang chủ', $baseUrl.'/'],
+                [$pTitle, $pUrl],
+            ]);
+            $schemas[] = [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebPage',
+                'name' => $pTitle.' — '.$siteName,
+                'url' => $pUrl,
+                'inLanguage' => 'vi-VN',
+                'publisher' => ['@id' => $baseUrl.'/#organization'],
             ];
         }
 

@@ -302,7 +302,7 @@ $ddCountClass = match ($ddCount) {
     <?php if ($fbSearchEnabled): ?>
       <div class="sv-filter-tools">
         <?php if ($fbMode === 'server'): ?>
-          <form method="GET" action="<?= $e($fbSearchAction) ?>" class="sv-fsearch" role="search">
+          <form method="GET" action="<?= $e($fbSearchAction) ?>" class="sv-fsearch" role="search" toolname="search_syncviet_catalog" tooldescription="Tìm kiếm mẫu giao diện hoặc bài viết chuyên môn trên SyncViet theo từ khóa.">
             <?php if ($catIsFiltered): ?>
               <input type="hidden" name="<?= $e($fbCatParam) ?>" value="<?= $e($fbActive) ?>">
             <?php endif; ?>

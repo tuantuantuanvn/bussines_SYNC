@@ -43,6 +43,8 @@ $nav = $activeNav ?? '';
     <meta name="robots" content="index, follow">
   <?php endif; ?>
   <link rel="canonical" href="<?= $e($canonical ?? $baseUrl.'/') ?>">
+  <link rel="alternate" type="text/markdown" title="Bản Markdown — <?= $e($siteName) ?>" href="<?= $e($markdownAltUrl ?? ($baseUrl.'/index.md')) ?>">
+  <link rel="describedby" type="text/markdown" title="Hướng dẫn AI — <?= $e($siteName) ?>" href="<?= $e($baseUrl.'/llms.txt') ?>">
   <link rel="alternate" type="application/rss+xml" title="<?= $e($siteName) ?> — Bài viết mới" href="<?= $e($baseUrl.'/feed.xml') ?>">
   <?php if ($gscMeta !== ''): ?>
     <meta name="google-site-verification" content="<?= $e($gscMeta) ?>">
@@ -92,9 +94,11 @@ $nav = $activeNav ?? '';
         ? $seoSchemas
         : [[
             '@context' => 'https://schema.org',
-            '@type' => 'ProfessionalService',
+            '@type' => 'Organization',
+            '@id' => $baseUrl.'/#organization',
             'name' => $siteName,
             'url' => $baseUrl.'/',
+            'logo' => ['@type' => 'ImageObject', 'url' => $baseUrl.'/apple-touch-icon.png', 'width' => 180, 'height' => 180],
             'description' => Helpers::vietnamizePublicText((string) ($settings['site_description'] ?? '')),
             'email' => $email,
             'areaServed' => 'VN',
@@ -140,9 +144,9 @@ $nav = $activeNav ?? '';
         <a href="/demo" class="<?= $nav === 'demos' ? 'is-active' : '' ?>">Kho mẫu</a>
         <a href="/#sua-web">Sửa &amp; nâng cấp</a>
         <a href="/#bang-gia">Gói dịch vụ</a>
-        <a href="/#uoc-tinh-chi-phi">Chọn cấu hình</a>
-        <a href="/#quy-trinh">Quy trình</a>
         <a href="/bai-viet" class="<?= $nav === 'blog' ? 'is-active' : '' ?>">Kiến thức</a>
+        <a href="/about" class="<?= $nav === 'about' ? 'is-active' : '' ?>">Giới thiệu</a>
+        <a href="/contact" class="<?= $nav === 'contact' ? 'is-active' : '' ?>">Liên hệ</a>
       </nav>
 
       <div class="hdr-cta">
@@ -165,6 +169,8 @@ $nav = $activeNav ?? '';
         <a href="/#uoc-tinh-chi-phi"><span>Chọn cấu hình tính năng</span><span>→</span></a>
         <a href="/#quy-trinh"><span>Quy trình 4 bước</span><span>→</span></a>
         <a href="/bai-viet"><span>Kiến thức &amp; kinh nghiệm</span><span>→</span></a>
+        <a href="/about"><span>Giới thiệu SyncViet</span><span>→</span></a>
+        <a href="/contact"><span>Liên hệ &amp; nhận báo giá</span><span>→</span></a>
         <a href="/#bao-gia" class="btn btn-primary btn-block">Nhận báo giá miễn phí</a>
       </div>
     </div>
@@ -215,10 +221,11 @@ $nav = $activeNav ?? '';
             <li><a href="/demo">Kho giao diện mẫu</a></li>
             <li><a href="/#sua-web">Sửa &amp; nâng cấp trang có sẵn</a></li>
             <li><a href="/#bang-gia">Các gói dịch vụ</a></li>
-            <li><a href="/#uoc-tinh-chi-phi">Chọn cấu hình tính năng</a></li>
-            <li><a href="/#bao-gia">Liên hệ nhận báo giá</a></li>
-            <li><a href="/#quy-trinh">Quy trình triển khai</a></li>
             <li><a href="/bai-viet">Bài viết chuyên môn</a></li>
+            <li><a href="/about">Giới thiệu SyncViet</a></li>
+            <li><a href="/contact">Liên hệ nhận báo giá</a></li>
+            <li><a href="/terms">Điều khoản dịch vụ</a></li>
+            <li><a href="/privacy">Chính sách bảo mật</a></li>
           </ul>
         </div>
 
@@ -246,8 +253,11 @@ $nav = $activeNav ?? '';
       <div class="ftr-bot">
         <p>&copy; <?= date('Y') ?> <?= $e($siteName) ?>. Thiết kế &amp; phát triển hệ thống trang web theo tiêu chuẩn riêng.</p>
         <div>
+          <a href="/about">Giới thiệu</a>
+          <a href="/contact">Liên hệ</a>
+          <a href="/terms">Điều khoản</a>
+          <a href="/privacy">Bảo mật</a>
           <a href="/sitemap.xml">Sơ đồ trang</a>
-          <a href="/robots.txt">Chỉ mục tìm kiếm</a>
           <a href="/admin">Cổng quản trị</a>
         </div>
       </div>
@@ -643,6 +653,81 @@ $nav = $activeNav ?? '';
           };
         }
       });
+
+      // WebMCP: Register structured in-browser AI agent tools on page load
+      (function registerWebMcpTools() {
+        var registerTool = null;
+        if (typeof navigator !== 'undefined' && navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
+          registerTool = function (def) { return navigator.modelContext.registerTool(def); };
+        } else if (typeof document !== 'undefined' && document.modelContext && typeof document.modelContext.registerTool === 'function') {
+          registerTool = function (def) { return document.modelContext.registerTool(def); };
+        }
+        if (!registerTool) return;
+
+        function callSyncVietMcp(name, args) {
+          return fetch('/mcp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0',
+              id: Date.now(),
+              method: 'tools/call',
+              params: { name: name, arguments: args || {} }
+            })
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (data) { return (data && data.result) ? data.result : { content: [{ type: 'text', text: JSON.stringify(data || {}) }] }; });
+        }
+
+        var tools = [
+          {
+            name: 'search_templates',
+            description: 'Tìm kiếm kho mẫu giao diện trang web thực tế tại SyncViet theo từ khóa, loại trang hoặc ngành nghề.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                query: { type: 'string', description: 'Từ khóa tìm kiếm (VD: spa, nha khoa, nội thất, bất động sản)' },
+                category: { type: 'string', enum: ['all', 'landing', 'corporate', 'ecommerce', 'saas'], description: 'Loại trang web' },
+                industry: { type: 'string', description: 'Mã ngành nghề (slug)' },
+                limit: { type: 'integer', description: 'Số lượng mẫu tối đa (1-30)' }
+              }
+            },
+            annotations: { readOnlyHint: true },
+            execute: function (args) { return callSyncVietMcp('search_templates', args); }
+          },
+          {
+            name: 'list_industries',
+            description: 'Lấy danh sách các ngành nghề kinh doanh hiện có trong kho mẫu SyncViet.',
+            inputSchema: { type: 'object', properties: {} },
+            annotations: { readOnlyHint: true },
+            execute: function () { return callSyncVietMcp('list_industries', {}); }
+          },
+          {
+            name: 'list_packages',
+            description: 'Xem danh sách các gói dịch vụ thiết kế trang web, báo giá và chính sách bảo trì 12 tháng của SyncViet.',
+            inputSchema: { type: 'object', properties: {} },
+            annotations: { readOnlyHint: true },
+            execute: function () { return callSyncVietMcp('list_packages', {}); }
+          },
+          {
+            name: 'search_articles',
+            description: 'Tìm bài viết kiến thức về thiết kế trang web, tốc độ tải và tối ưu tìm kiếm Google trên SyncViet.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                query: { type: 'string', description: 'Từ khóa chủ đề bài viết' },
+                limit: { type: 'integer', description: 'Số bài viết tối đa (1-20)' }
+              }
+            },
+            annotations: { readOnlyHint: true },
+            execute: function (args) { return callSyncVietMcp('search_articles', args); }
+          }
+        ];
+
+        tools.forEach(function (tool) {
+          try { Promise.resolve(registerTool(tool)).catch(function () {}); } catch (_) {}
+        });
+      })();
 
       // Prevent accidental pinch-zoom & double-tap zoom on mobile (especially iOS Safari)
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });

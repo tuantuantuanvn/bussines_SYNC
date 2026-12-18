@@ -153,7 +153,7 @@ $previewDomain = $domainBySlug[$slug]
         <h2>Triển khai trang web theo mẫu này</h2>
         <p>Để lại số điện thoại hoặc Zalo — kỹ sư SyncViet sẽ tư vấn tùy biến nhận diện màu sắc và tính năng theo đúng thương hiệu của bạn.</p>
 
-        <form method="POST" action="/lien-he" class="form">
+        <form method="POST" action="/lien-he" class="form" toolname="request_template_implementation" tooldescription="Đặt thiết kế trang web theo mẫu giao diện hiện tại tại SyncViet.">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
           <input type="hidden" name="return_to" value="/demo/<?= $e($slug) ?>">
           <input type="hidden" name="demo_slug" value="<?= $e($slug) ?>">

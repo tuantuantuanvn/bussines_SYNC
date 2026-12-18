@@ -8,7 +8,8 @@ Options -Indexes
         RewriteRule ^admin/demos/(store|\d+/update)$ - [E=nontimeout:1,E=noabort:1]
     </IfModule>
 
-    # Protect hidden files (.env, .htaccess, .git, etc.)
+    # Protect hidden files (.env, .htaccess, .git, etc.) while allowing RFC 8615 /.well-known/ discovery endpoints
+    RewriteCond %{REQUEST_URI} !^/\.well-known(/|$)
     RewriteRule "(^|/)\." - [F,L]
 
     # Flag live demo sandboxes, preview shells & cron endpoint as noindex before serving static files

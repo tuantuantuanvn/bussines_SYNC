@@ -688,7 +688,7 @@ $steps = [
         <h3>Gửi yêu cầu báo giá nhanh</h3>
         <p>Làm việc trực tiếp 1–1 cùng kỹ sư phụ trách dự án.</p>
 
-        <form method="POST" action="/lien-he" class="form">
+        <form method="POST" action="/lien-he" class="form" toolname="request_website_quote" tooldescription="Gửi yêu cầu báo giá thiết kế trang web mới hoặc sửa lỗi, nâng cấp trang web có sẵn tại SyncViet.">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
           <input type="hidden" name="return_to" value="/#bao-gia">
           <input type="hidden" name="demo_slug" id="quoteDemoSlug" value="<?= $e($preselectedDemo) ?>">
@@ -697,22 +697,22 @@ $steps = [
           <div class="field-row">
             <div class="field">
               <label for="full_name">Họ và tên <em>*</em></label>
-              <input id="full_name" name="full_name" type="text" required maxlength="140" placeholder="Nguyễn Minh Anh" class="input">
+              <input id="full_name" name="full_name" type="text" required maxlength="140" placeholder="Nguyễn Minh Anh" toolparamdescription="Họ và tên khách hàng" class="input">
             </div>
             <div class="field">
               <label for="phone">Số điện thoại / Zalo <em>*</em></label>
-              <input id="phone" name="phone" type="tel" required maxlength="60" placeholder="0912 345 678" class="input">
+              <input id="phone" name="phone" type="tel" required maxlength="60" placeholder="0912 345 678" toolparamdescription="Số điện thoại hoặc Zalo liên hệ tư vấn" class="input">
             </div>
           </div>
 
           <div class="field-row">
             <div class="field">
               <label for="service_interest">Hạng mục cần làm</label>
-              <input id="service_interest" name="service_interest" type="text" maxlength="180" value="<?= $e($preselectedPackage !== '' ? $preselectedPackage : $preselectedDemo) ?>" placeholder="VD: Làm theo mẫu / Sửa trang có sẵn" class="input">
+              <input id="service_interest" name="service_interest" type="text" maxlength="180" value="<?= $e($preselectedPackage !== '' ? $preselectedPackage : $preselectedDemo) ?>" placeholder="VD: Làm theo mẫu / Sửa trang có sẵn" toolparamdescription="Mẫu giao diện hoặc hạng mục dịch vụ quan tâm" class="input">
             </div>
             <div class="field">
               <label for="budget">Loại hình dự án</label>
-              <select id="budget" name="budget" class="input">
+              <select id="budget" name="budget" toolparamdescription="Loại hình trang web cần tư vấn" class="input">
                 <option value="">Chọn loại hình cần tư vấn</option>
                 <option value="Sửa lỗi / Làm mới giao diện trang có sẵn">Sửa lỗi / Làm mới giao diện trang có sẵn</option>
                 <option value="Trang đích chạy quảng cáo">Trang đích chạy quảng cáo</option>
