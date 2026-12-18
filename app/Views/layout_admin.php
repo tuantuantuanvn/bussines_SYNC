@@ -14,6 +14,7 @@ $e = static fn (?string $s): string => Helpers::e($s);
 $navItems = [
     ['key' => 'dashboard', 'label' => 'Tổng quan', 'href' => '/admin', 'badge' => 0],
     ['key' => 'demos', 'label' => 'Kho mẫu giao diện', 'href' => '/admin/demos', 'badge' => 0],
+    ['key' => 'industries', 'label' => 'Ngành nghề', 'href' => '/admin/industries', 'badge' => 0],
     ['key' => 'leads', 'label' => 'Khách báo giá', 'href' => '/admin/leads', 'badge' => $newLeadsBadge],
     ['key' => 'packages', 'label' => 'Các gói dịch vụ', 'href' => '/admin/packages', 'badge' => 0],
     ['key' => 'posts', 'label' => 'Bài viết chuyên môn', 'href' => '/admin/posts', 'badge' => 0],
@@ -54,6 +55,38 @@ $navItems = [
     .sv-price-preview{margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#64748b}
     .sv-price-preview strong{color:#0f172a;font-weight:700}
     .sv-price-preview-unit{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:1px 7px;border-radius:999px;line-height:1.35}
+    .sv-card-badges-left{right:92px}
+    .sv-quick-ind{margin-top:10px;padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;transition:border-color .18s,background-color .18s}
+    .sv-quick-ind.is-assigned{background:#f0fdf4;border-color:#bbf7d0}
+    .sv-quick-ind.is-saving{opacity:.75}
+    .sv-quick-ind.is-error{background:#fff1f2;border-color:#fecdd3}
+    .sv-quick-ind-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+    .sv-quick-ind-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+    .sv-quick-ind.is-assigned .sv-quick-ind-lbl{color:#047857}
+    .sv-quick-ind-status{font-size:10.5px;font-weight:700;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+    .sv-quick-ind-status.is-ok{color:#059669}
+    .sv-quick-ind-status.is-err{color:#e11d48}
+    .sv-quick-ind-select{width:100%;border-radius:9px;border:1px solid #cbd5e1;background:#fff;padding:6px 10px;font-size:12px;font-weight:600;color:#0f172a;cursor:pointer;outline:none;transition:border-color .15s,box-shadow .15s}
+    .sv-quick-ind-select:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+    .sv-quick-ind-select.is-empty{color:#64748b;font-weight:500}
+    .sv-admin-filter-select{border-radius:12px;border:1px solid #cbd5e1;background:#fff;padding:8px 12px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;outline:none}
+    .sv-admin-filter-select:focus{border-color:#4f46e5}
+    .z-10{z-index:10}
+    .sv-ind-add-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+    .sv-ind-row{padding:14px 16px;transition:background-color .15s}
+    .sv-ind-row:hover{background-color:#f8fafc}
+    .sv-ind-row-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center}
+    .sv-ind-row-meta{display:flex;align-items:center;gap:10px}
+    .sv-ind-row-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+    .sv-ind-del-btn{border-radius:8px;border:1px solid #fecdd3;background:#fff1f2;padding:6px 10px;font-size:12px;font-weight:600;color:#be123c;cursor:pointer;transition:background-color .15s}
+    .sv-ind-del-btn:hover{background:#ffe4e6}
+    @media (min-width:640px){
+      .sv-ind-add-grid{grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr);align-items:end}
+    }
+    @media (min-width:1024px){
+      .sv-ind-row-grid{grid-template-columns:minmax(0,4fr) minmax(0,3fr) 150px 185px}
+      .sv-ind-row-actions{justify-content:flex-end}
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased">

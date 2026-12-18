@@ -140,7 +140,7 @@ final class Helpers
 
     public static function uniqueSlug(string $table, string $baseSlug, ?int $ignoreId = null): string
     {
-        $allowedTables = ['demos', 'posts'];
+        $allowedTables = ['demos', 'posts', 'industries'];
         if (! in_array($table, $allowedTables, true)) {
             return $baseSlug;
         }

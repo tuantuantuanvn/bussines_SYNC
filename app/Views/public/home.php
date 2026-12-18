@@ -267,19 +267,40 @@ $steps = [
     </div>
 
     <?php
+      $homeIndustries = isset($industries) && is_array($industries) ? $industries : [];
+      $homeIndustryMap = isset($industryMap) && is_array($industryMap) ? $industryMap : [];
       $homeCatCounts = [];
+      $homeIndCounts = [];
       foreach ($demos as $dm) {
           $c = (string) ($dm['category'] ?? 'corporate');
           $homeCatCounts[$c] = ($homeCatCounts[$c] ?? 0) + 1;
+          $indSlugDm = trim((string) ($dm['industry_slug'] ?? ''));
+          if ($indSlugDm !== '') {
+              $homeIndCounts[$indSlugDm] = ($homeIndCounts[$indSlugDm] ?? 0) + 1;
+          }
       }
       $homeFilterItems = [
-          ['key' => 'all', 'label' => 'Tất cả ngành', 'count' => count($demos)],
+          ['key' => 'all', 'label' => 'Tất cả loại', 'count' => count($demos)],
       ];
       foreach ($categories as $code => $label) {
           $homeFilterItems[] = [
               'key' => $code,
               'label' => $label,
               'count' => (int) ($homeCatCounts[$code] ?? 0),
+          ];
+      }
+      $homeIndustryItems = [
+          ['key' => 'all', 'label' => 'Tất cả ngành', 'count' => count($demos)],
+      ];
+      foreach ($homeIndustries as $indRow) {
+          $iSlug = (string) ($indRow['slug'] ?? '');
+          if ($iSlug === '') {
+              continue;
+          }
+          $homeIndustryItems[] = [
+              'key' => $iSlug,
+              'label' => (string) ($indRow['name'] ?? $iSlug),
+              'count' => (int) ($homeIndCounts[$iSlug] ?? 0),
           ];
       }
       $filterBar = [
@@ -291,6 +312,10 @@ $steps = [
           'categoryLabel' => 'Danh mục',
           'items' => $homeFilterItems,
           'active' => 'all',
+          'industryEnabled' => $homeIndustries !== [],
+          'industryLabel' => 'Ngành nghề',
+          'industryItems' => $homeIndustryItems,
+          'activeIndustry' => 'all',
           'priceEnabled' => true,
           'priceLabel' => 'Mức giá',
           'priceItems' => Helpers::demoPriceFilterOptions(),
@@ -308,6 +333,8 @@ $steps = [
           $thumb = $media['img'];
           $liveUrl = $media['live_url'];
           $catCode = (string) ($demo['category'] ?? 'corporate');
+          $indSlug = trim((string) ($demo['industry_slug'] ?? ''));
+          $indLabel = ($indSlug !== '' && isset($homeIndustryMap[$indSlug])) ? $homeIndustryMap[$indSlug] : '';
           $slug = (string) $demo['slug'];
           $cardDomain = $resolveDemoDomain($slug, $liveUrl);
           $priceNum = Helpers::extractPriceAmount((string) ($demo['price_label'] ?? ''));
@@ -315,10 +342,11 @@ $steps = [
               (string) ($demo['title'] ?? '').' '.
               (string) ($demo['tagline'] ?? '').' '.
               (string) ($demo['summary'] ?? '').' '.
-              Helpers::demoCategoryLabel($catCode)
+              Helpers::demoCategoryLabel($catCode).' '.
+              $indLabel
           ), 'UTF-8');
         ?>
-        <article data-category="<?= $e($catCode) ?>" data-price="<?= $priceNum !== null ? $priceNum : -1 ?>" data-order="<?= (int) $demoIdx ?>" data-search="<?= $e($searchHaystack) ?>" class="demo demo-card reveal">
+        <article data-category="<?= $e($catCode) ?>" data-industry="<?= $e($indSlug) ?>" data-price="<?= $priceNum !== null ? $priceNum : -1 ?>" data-order="<?= (int) $demoIdx ?>" data-search="<?= $e($searchHaystack) ?>" class="demo demo-card reveal">
           <div class="demo-chrome">
             <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span class="demo-chrome-url"><?= $e($cardDomain) ?></span>
@@ -337,7 +365,12 @@ $steps = [
 
           <div class="demo-body">
             <div class="demo-meta">
-              <span class="demo-cat"><?= $e(Helpers::demoCategoryLabel($catCode)) ?></span>
+              <div class="demo-meta-l">
+                <span class="demo-cat"><?= $e(Helpers::demoCategoryLabel($catCode)) ?></span>
+                <?php if ($indLabel !== ''): ?>
+                  <span class="demo-ind"><?= $e($indLabel) ?></span>
+                <?php endif; ?>
+              </div>
               <?php if (! empty($demo['delivery_time'])): ?>
                 <span class="demo-time mono"><?= $e((string) $demo['delivery_time']) ?></span>
               <?php endif; ?>

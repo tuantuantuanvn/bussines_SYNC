@@ -11,6 +11,11 @@
  * - categoryLabel: string (default 'Danh mục')
  * - items: list<array{key: string, label: string, count?: int|null, href?: string}>
  * - active: string (currently selected category key, e.g. 'all')
+ * - industryEnabled: bool (default false)
+ * - industryLabel: string (default 'Ngành nghề')
+ * - industryParam: string (default 'industry')
+ * - industryItems: list<array{key: string, label: string, count?: int|null, href?: string}>
+ * - activeIndustry: string (default 'all')
  * - priceEnabled: bool (default false)
  * - priceLabel: string (default 'Mức giá')
  * - priceParam: string (default 'price')
@@ -40,6 +45,12 @@ $fbCatLabel = (string) ($fb['categoryLabel'] ?? 'Danh mục');
 $fbItems = is_array($fb['items'] ?? null) ? $fb['items'] : [];
 $fbActive = (string) ($fb['active'] ?? 'all');
 
+$fbIndustryEnabled = (bool) ($fb['industryEnabled'] ?? false);
+$fbIndustryLabel = (string) ($fb['industryLabel'] ?? 'Ngành nghề');
+$fbIndustryParam = (string) ($fb['industryParam'] ?? 'industry');
+$fbIndustryItems = is_array($fb['industryItems'] ?? null) ? $fb['industryItems'] : [];
+$fbActiveIndustry = (string) ($fb['activeIndustry'] ?? 'all');
+
 $fbPriceEnabled = (bool) ($fb['priceEnabled'] ?? false);
 $fbPriceLabel = (string) ($fb['priceLabel'] ?? 'Mức giá');
 $fbPriceParam = (string) ($fb['priceParam'] ?? 'price');
@@ -61,6 +72,13 @@ foreach ($fbItems as $it) {
         break;
     }
 }
+$activeIndustryItem = $fbIndustryItems[0] ?? ['key' => 'all', 'label' => 'Tất cả ngành', 'count' => null];
+foreach ($fbIndustryItems as $iit) {
+    if ((string) ($iit['key'] ?? '') === $fbActiveIndustry) {
+        $activeIndustryItem = $iit;
+        break;
+    }
+}
 $activePriceItem = $fbPriceItems[0] ?? ['key' => 'all', 'label' => 'Tất cả mức giá'];
 foreach ($fbPriceItems as $pit) {
     if ((string) ($pit['key'] ?? '') === $fbActivePrice) {
@@ -69,7 +87,17 @@ foreach ($fbPriceItems as $pit) {
     }
 }
 $catIsFiltered = ($fbActive !== '' && $fbActive !== 'all');
+$industryIsFiltered = ($fbActiveIndustry !== '' && $fbActiveIndustry !== 'all');
 $priceIsFiltered = ($fbActivePrice !== '' && $fbActivePrice !== 'all');
+
+$hasIndustryDd = $fbIndustryEnabled && $fbIndustryItems !== [];
+$hasPriceDd = $fbPriceEnabled && $fbPriceItems !== [];
+$ddCount = 1 + ($hasIndustryDd ? 1 : 0) + ($hasPriceDd ? 1 : 0);
+$ddCountClass = match ($ddCount) {
+    3 => 'has-three-dd',
+    2 => 'has-two-dd',
+    default => 'has-one-dd',
+};
 ?>
 <div
   id="<?= $e($fbId) ?>"
@@ -79,7 +107,7 @@ $priceIsFiltered = ($fbActivePrice !== '' && $fbActivePrice !== 'all');
   data-sv-grid="<?= $e($fbGrid) ?>"
   data-sv-empty="<?= $e($fbEmptyId) ?>"
 >
-  <div class="sv-filter-bar <?= $fbPriceEnabled ? 'has-two-dd' : 'has-one-dd' ?>">
+  <div class="sv-filter-bar <?= $ddCountClass ?>">
     <div class="sv-dd-group">
       <!-- Dropdown 1: Category -->
       <div class="sv-dd" data-sv-dd="category">
@@ -145,8 +173,74 @@ $priceIsFiltered = ($fbActivePrice !== '' && $fbActivePrice !== 'all');
         </div>
       </div>
 
-      <!-- Dropdown 2: Price Filter & Sort (optional) -->
-      <?php if ($fbPriceEnabled && $fbPriceItems !== []): ?>
+      <!-- Dropdown 2: Industry (optional) -->
+      <?php if ($hasIndustryDd): ?>
+        <div class="sv-dd" data-sv-dd="industry">
+          <button
+            type="button"
+            class="sv-dd-btn <?= $industryIsFiltered ? 'is-filtered' : '' ?>"
+            data-sv-dd-trigger
+            aria-haspopup="listbox"
+            aria-expanded="false"
+          >
+            <span class="sv-dd-ic" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2 13h20"/></svg>
+            </span>
+            <span class="sv-dd-text">
+              <small><?= $e($fbIndustryLabel) ?></small>
+              <b data-sv-dd-value><?= $e((string) ($activeIndustryItem['label'] ?? 'Tất cả ngành')) ?></b>
+            </span>
+            <svg class="sv-dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+
+          <div class="sv-dd-menu is-left is-scroll" role="listbox" aria-label="<?= $e($fbIndustryLabel) ?>">
+            <?php foreach ($fbIndustryItems as $iItem): ?>
+              <?php
+                $iKey = (string) ($iItem['key'] ?? '');
+                $iLabel = (string) ($iItem['label'] ?? '');
+                $iCount = array_key_exists('count', $iItem) && $iItem['count'] !== null ? (int) $iItem['count'] : null;
+                $isIAct = ($iKey === $fbActiveIndustry);
+              ?>
+              <?php if ($fbMode === 'server'): ?>
+                <a
+                  href="<?= $e((string) ($iItem['href'] ?? $fbResetUrl)) ?>"
+                  role="option"
+                  aria-selected="<?= $isIAct ? 'true' : 'false' ?>"
+                  class="sv-dd-opt <?= $isIAct ? 'is-active' : '' ?>"
+                >
+                  <span class="sv-dd-opt-lbl"><?= $e($iLabel) ?></span>
+                  <span class="sv-dd-opt-r">
+                    <?php if ($iCount !== null): ?>
+                      <em class="sv-dd-cnt tnum"><?= $iCount ?></em>
+                    <?php endif; ?>
+                    <span class="sv-dd-check" aria-hidden="true">✓</span>
+                  </span>
+                </a>
+              <?php else: ?>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected="<?= $isIAct ? 'true' : 'false' ?>"
+                  data-industry-key="<?= $e($iKey) ?>"
+                  data-industry-label="<?= $e($iLabel) ?>"
+                  class="sv-dd-opt <?= $isIAct ? 'is-active' : '' ?>"
+                >
+                  <span class="sv-dd-opt-lbl"><?= $e($iLabel) ?></span>
+                  <span class="sv-dd-opt-r">
+                    <?php if ($iCount !== null): ?>
+                      <em class="sv-dd-cnt tnum"><?= $iCount ?></em>
+                    <?php endif; ?>
+                    <span class="sv-dd-check" aria-hidden="true">✓</span>
+                  </span>
+                </button>
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      <?php endif; ?>
+
+      <!-- Dropdown 3: Price Filter & Sort (optional) -->
+      <?php if ($hasPriceDd): ?>
         <div class="sv-dd" data-sv-dd="price">
           <button
             type="button"
@@ -212,7 +306,10 @@ $priceIsFiltered = ($fbActivePrice !== '' && $fbActivePrice !== 'all');
             <?php if ($catIsFiltered): ?>
               <input type="hidden" name="<?= $e($fbCatParam) ?>" value="<?= $e($fbActive) ?>">
             <?php endif; ?>
-            <?php if ($fbPriceEnabled && $priceIsFiltered): ?>
+            <?php if ($hasIndustryDd && $industryIsFiltered): ?>
+              <input type="hidden" name="<?= $e($fbIndustryParam) ?>" value="<?= $e($fbActiveIndustry) ?>">
+            <?php endif; ?>
+            <?php if ($hasPriceDd && $priceIsFiltered): ?>
               <input type="hidden" name="<?= $e($fbPriceParam) ?>" value="<?= $e($fbActivePrice) ?>">
             <?php endif; ?>
             <svg class="sv-fsearch-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -231,7 +328,8 @@ $priceIsFiltered = ($fbActivePrice !== '' && $fbActivePrice !== 'all');
               <?php
                 $clearQs = http_build_query(array_filter([
                     $fbCatParam => $catIsFiltered ? $fbActive : null,
-                    $fbPriceParam => ($fbPriceEnabled && $priceIsFiltered) ? $fbActivePrice : null,
+                    $fbIndustryParam => ($hasIndustryDd && $industryIsFiltered) ? $fbActiveIndustry : null,
+                    $fbPriceParam => ($hasPriceDd && $priceIsFiltered) ? $fbActivePrice : null,
                 ]));
               ?>
               <a

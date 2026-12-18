@@ -1,5 +1,6 @@
 <?php
 /** @var list<array<string, mixed>> $demos */
+/** @var list<array<string, mixed>> $industries */
 /** @var string $csrf */
 
 use SyncViet\Helpers;
@@ -7,16 +8,34 @@ use SyncViet\Helpers;
 $e = static fn (?string $s): string => Helpers::e($s);
 
 $autoLiveIds = [];
+$unassignedCount = 0;
 foreach ($demos as $dItem) {
     $mItem = Helpers::demoMedia($dItem);
     if ($mItem['auto_live'] && $mItem['live_url'] !== '') {
         $autoLiveIds[] = (int) $dItem['id'];
     }
+    if (trim((string) ($dItem['industry_slug'] ?? '')) === '') {
+        $unassignedCount++;
+    }
 }
 ?>
 <div class="flex flex-wrap items-center justify-between gap-3">
-  <p class="text-sm text-slate-600">Tổng cộng <strong><?= count($demos) ?></strong> mẫu giao diện. Khách hàng có thể lọc, chạy thử và đặt làm theo từng mẫu.</p>
+  <p class="text-sm text-slate-600">
+    Tổng cộng <strong><?= count($demos) ?></strong> mẫu giao diện
+    (<span id="unassignedCounter" class="font-semibold <?= $unassignedCount > 0 ? 'text-amber-900' : 'text-emerald-700' ?>"><?= $unassignedCount ?> chưa gắn ngành</span>).
+    Chọn ngành ở từng thẻ sẽ tự lưu ngay.
+  </p>
   <div class="flex flex-wrap items-center gap-2">
+    <select id="adminIndustryFilter" class="sv-admin-filter-select" aria-label="Lọc nhanh kho mẫu theo ngành nghề">
+      <option value="__all">Tất cả ngành (<?= count($demos) ?>)</option>
+      <option value="__empty">Chưa chọn ngành nghề (<?= $unassignedCount ?>)</option>
+      <?php foreach ($industries as $indOpt): ?>
+        <option value="<?= $e((string) $indOpt['slug']) ?>"><?= $e((string) $indOpt['name']) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <a href="/admin/industries" class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+      Quản lý ngành nghề
+    </a>
     <?php if ($autoLiveIds !== []): ?>
       <button
         id="btnBatchCapture"
@@ -45,8 +64,9 @@ foreach ($demos as $dItem) {
       $demoId = (int) $demo['id'];
       $media = Helpers::demoMedia($demo);
       $canCapture = $media['live_url'] !== '';
+      $currentIndustry = trim((string) ($demo['industry_slug'] ?? ''));
     ?>
-    <div id="demoCard-<?= $demoId ?>" class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div id="demoCard-<?= $demoId ?>" data-demo-card data-card-industry="<?= $e($currentIndustry) ?>" class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
       <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden">
         <div class="js-card-media absolute inset-0">
           <?php if ($media['auto_live']): ?>
@@ -55,7 +75,7 @@ foreach ($demos as $dItem) {
             <img src="<?= $e($media['img']) ?>" alt="<?= $e((string) $demo['title']) ?>" class="h-full w-full object-cover">
           <?php endif; ?>
         </div>
-        <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 z-10">
+        <div class="absolute top-2.5 left-2.5 sv-card-badges-left flex flex-wrap gap-1.5 z-10">
           <span class="rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[11px] font-semibold text-white">
             <?= $e(Helpers::demoCategoryLabel((string) $demo['category'])) ?>
           </span>
@@ -79,7 +99,29 @@ foreach ($demos as $dItem) {
           <?= $e(Helpers::publicPriceLabel((string) ($demo['price_label'] ?? ''))) ?> &middot; <?= (int) $demo['views_count'] ?> lượt xem
         </p>
 
-        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+        <!-- Quick Industry Selector (auto-saves on change) -->
+        <div class="sv-quick-ind <?= $currentIndustry !== '' ? 'is-assigned' : '' ?>" data-quick-ind-box="<?= $demoId ?>">
+          <div class="sv-quick-ind-top">
+            <label for="quickInd-<?= $demoId ?>" class="sv-quick-ind-lbl">Ngành nghề</label>
+            <span class="sv-quick-ind-status" data-quick-ind-status="<?= $demoId ?>"><?= $currentIndustry !== '' ? 'Đã gắn' : 'Mặc định trống' ?></span>
+          </div>
+          <select
+            id="quickInd-<?= $demoId ?>"
+            data-quick-industry="<?= $demoId ?>"
+            data-prev-value="<?= $e($currentIndustry) ?>"
+            class="sv-quick-ind-select <?= $currentIndustry === '' ? 'is-empty' : '' ?>"
+          >
+            <option value="">— Chưa chọn ngành nghề —</option>
+            <?php foreach ($industries as $indOpt): ?>
+              <?php $indSlugOpt = (string) $indOpt['slug']; ?>
+              <option value="<?= $e($indSlugOpt) ?>" <?= $currentIndustry === $indSlugOpt ? 'selected' : '' ?>>
+                <?= $e((string) $indOpt['name']) ?><?= empty($indOpt['is_active']) ? ' (Đang ẩn)' : '' ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
           <a href="/admin/demos/<?= $demoId ?>/edit" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-600">Sửa</a>
           <?php if ($canCapture): ?>
             <button
@@ -222,5 +264,109 @@ foreach ($demos as $dItem) {
       })(0);
     });
   }
+
+  // Quick-save Industry dropdown directly on each card (zero page reload)
+  function refreshUnassignedCounter() {
+    var cards = document.querySelectorAll('[data-demo-card]');
+    var emptyCount = 0;
+    cards.forEach(function (c) {
+      if ((c.getAttribute('data-card-industry') || '') === '') emptyCount++;
+    });
+    var counter = document.getElementById('unassignedCounter');
+    if (counter) {
+      counter.textContent = emptyCount + ' chưa gắn ngành';
+      counter.className = 'font-semibold ' + (emptyCount > 0 ? 'text-amber-900' : 'text-emerald-700');
+    }
+    var filterSel = document.getElementById('adminIndustryFilter');
+    if (filterSel) {
+      var emptyOpt = filterSel.querySelector('option[value="__empty"]');
+      if (emptyOpt) emptyOpt.textContent = 'Chưa chọn ngành nghề (' + emptyCount + ')';
+    }
+  }
+
+  function applyAdminIndustryFilter() {
+    var filterSel = document.getElementById('adminIndustryFilter');
+    if (!filterSel) return;
+    var val = filterSel.value;
+    document.querySelectorAll('[data-demo-card]').forEach(function (card) {
+      var ind = card.getAttribute('data-card-industry') || '';
+      var show = (val === '__all') || (val === '__empty' && ind === '') || (val === ind);
+      card.classList.toggle('hidden', !show);
+    });
+  }
+
+  var adminFilterSel = document.getElementById('adminIndustryFilter');
+  if (adminFilterSel) {
+    adminFilterSel.addEventListener('change', applyAdminIndustryFilter);
+  }
+
+  document.addEventListener('change', function (ev) {
+    var sel = ev.target.closest('[data-quick-industry]');
+    if (!sel) return;
+    var demoId = sel.getAttribute('data-quick-industry');
+    var prevVal = sel.getAttribute('data-prev-value') || '';
+    var nextVal = sel.value || '';
+    var box = document.querySelector('[data-quick-ind-box="' + demoId + '"]');
+    var statusEl = document.querySelector('[data-quick-ind-status="' + demoId + '"]');
+    var card = document.getElementById('demoCard-' + demoId);
+
+    sel.disabled = true;
+    if (box) {
+      box.classList.add('is-saving');
+      box.classList.remove('is-error');
+    }
+    if (statusEl) {
+      statusEl.className = 'sv-quick-ind-status';
+      statusEl.textContent = 'Đang lưu...';
+    }
+
+    var fd = new FormData();
+    fd.append('_csrf', csrf);
+    fd.append('industry_slug', nextVal);
+
+    fetch('/admin/demos/' + demoId + '/quick-industry', {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin'
+    })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Lỗi máy chủ (HTTP ' + r.status + ')' }; }); })
+      .then(function (data) {
+        sel.disabled = false;
+        if (box) box.classList.remove('is-saving');
+        if (data && data.ok) {
+          var savedSlug = data.industry_slug || '';
+          sel.setAttribute('data-prev-value', savedSlug);
+          sel.classList.toggle('is-empty', savedSlug === '');
+          if (box) box.classList.toggle('is-assigned', savedSlug !== '');
+          if (card) card.setAttribute('data-card-industry', savedSlug);
+          if (statusEl) {
+            statusEl.className = 'sv-quick-ind-status is-ok';
+            statusEl.textContent = '✓ Đã lưu';
+          }
+          refreshUnassignedCounter();
+        } else {
+          sel.value = prevVal;
+          sel.classList.toggle('is-empty', prevVal === '');
+          if (box) box.classList.add('is-error');
+          if (statusEl) {
+            statusEl.className = 'sv-quick-ind-status is-err';
+            statusEl.textContent = (data && data.error) ? data.error : 'Lưu thất bại';
+          }
+        }
+      })
+      .catch(function () {
+        sel.disabled = false;
+        sel.value = prevVal;
+        sel.classList.toggle('is-empty', prevVal === '');
+        if (box) {
+          box.classList.remove('is-saving');
+          box.classList.add('is-error');
+        }
+        if (statusEl) {
+          statusEl.className = 'sv-quick-ind-status is-err';
+          statusEl.textContent = 'Mất kết nối';
+        }
+      });
+  });
 })();
 </script>

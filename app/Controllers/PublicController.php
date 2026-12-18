@@ -6,6 +6,7 @@ namespace SyncViet\Controllers;
 
 use SyncViet\Database;
 use SyncViet\Helpers;
+use SyncViet\Industries;
 use SyncViet\Seo;
 use SyncViet\Settings;
 
@@ -13,6 +14,7 @@ final class PublicController
 {
     public function home(): void
     {
+        Industries::ensureSchema();
         $pdo = Database::pdo();
         $demos = $pdo->query('SELECT * FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT 12')->fetchAll();
         Helpers::syncInstalledLiveDemos($demos);
@@ -50,6 +52,8 @@ final class PublicController
             'activeNav' => 'home',
             'demos' => $demos,
             'totalDemos' => $totalDemos,
+            'industries' => Industries::all(true),
+            'industryMap' => Industries::map(false),
             'packages' => $packages,
             'posts' => $posts,
             'preselectedDemo' => trim((string) ($_GET['demo'] ?? '')),
@@ -59,13 +63,17 @@ final class PublicController
 
     public function demos(): void
     {
+        Industries::ensureSchema();
         $pdo = Database::pdo();
         $category = trim((string) ($_GET['cat'] ?? 'all'));
+        $industry = trim((string) ($_GET['industry'] ?? 'all'));
         $price = trim((string) ($_GET['price'] ?? 'all'));
         $q = trim((string) ($_GET['q'] ?? ''));
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 12;
 
+        $activeIndustries = Industries::all(true);
+        $industryMap = Industries::map(false);
         $validPrices = array_column(Helpers::demoPriceFilterOptions(), 'key');
         if (! in_array($price, $validPrices, true)) {
             $price = 'all';
@@ -81,13 +89,39 @@ final class PublicController
             $category = 'all';
         }
 
+        if ($industry !== '' && $industry !== 'all' && array_key_exists($industry, $industryMap)) {
+            $where[] = 'industry_slug = ?';
+            $params[] = $industry;
+        } else {
+            $industry = 'all';
+        }
+
         if ($q !== '') {
-            $where[] = '(title LIKE ? OR tagline LIKE ? OR summary LIKE ? OR tech_stack LIKE ?)';
+            $matchingIndustrySlugs = [];
+            $qLower = mb_strtolower($q, 'UTF-8');
+            foreach ($industryMap as $iSlug => $iName) {
+                if (mb_stripos($iName, $qLower, 0, 'UTF-8') !== false) {
+                    $matchingIndustrySlugs[] = $iSlug;
+                }
+            }
             $like = '%'.$q.'%';
-            $params[] = $like;
-            $params[] = $like;
-            $params[] = $like;
-            $params[] = $like;
+            if ($matchingIndustrySlugs !== []) {
+                $placeholders = implode(', ', array_fill(0, count($matchingIndustrySlugs), '?'));
+                $where[] = "(title LIKE ? OR tagline LIKE ? OR summary LIKE ? OR tech_stack LIKE ? OR industry_slug IN ({$placeholders}))";
+                $params[] = $like;
+                $params[] = $like;
+                $params[] = $like;
+                $params[] = $like;
+                foreach ($matchingIndustrySlugs as $ms) {
+                    $params[] = $ms;
+                }
+            } else {
+                $where[] = '(title LIKE ? OR tagline LIKE ? OR summary LIKE ? OR tech_stack LIKE ?)';
+                $params[] = $like;
+                $params[] = $like;
+                $params[] = $like;
+                $params[] = $like;
+            }
         }
 
         $whereSql = implode(' AND ', $where);
@@ -151,6 +185,15 @@ final class PublicController
             $catCounts['all'] += $cNum;
         }
 
+        $indCounts = ['all' => $catCounts['all']];
+        $indRows = $pdo->query("SELECT industry_slug, COUNT(*) AS cnt FROM demos WHERE is_published = 1 AND industry_slug IS NOT NULL AND industry_slug != '' GROUP BY industry_slug")->fetchAll();
+        foreach ($indRows as $ir) {
+            $iKey = (string) ($ir['industry_slug'] ?? '');
+            if ($iKey !== '') {
+                $indCounts[$iKey] = (int) ($ir['cnt'] ?? 0);
+            }
+        }
+
         $this->render('public/demos', [
             'seoPage' => 'demos',
             'seoTitle' => 'Kho Giao Diện Mẫu Thực Tế — '.Settings::get('site_name', 'SyncViet'),
@@ -159,6 +202,10 @@ final class PublicController
             'activeNav' => 'demos',
             'demos' => $demos,
             'category' => $category,
+            'industry' => $industry,
+            'industries' => $activeIndustries,
+            'industryMap' => $industryMap,
+            'industryCounts' => $indCounts,
             'price' => $price,
             'categoryCounts' => $catCounts,
             'q' => $q,
@@ -170,6 +217,7 @@ final class PublicController
 
     public function demoShow(string $slug): void
     {
+        Industries::ensureSchema();
         $pdo = Database::pdo();
         $stmt = $pdo->prepare('SELECT * FROM demos WHERE slug = ? AND is_published = 1 LIMIT 1');
         $stmt->execute([$slug]);
@@ -193,8 +241,14 @@ final class PublicController
         $pdo->prepare('UPDATE demos SET views_count = views_count + 1 WHERE id = ?')->execute([(int) $demo['id']]);
         $demo['views_count'] = (int) $demo['views_count'] + 1;
 
-        $relatedStmt = $pdo->prepare('SELECT * FROM demos WHERE is_published = 1 AND id != ? ORDER BY (category = ?) DESC, sort_order ASC, id DESC LIMIT 3');
-        $relatedStmt->execute([(int) $demo['id'], (string) $demo['category']]);
+        $demoIndSlug = trim((string) ($demo['industry_slug'] ?? ''));
+        if ($demoIndSlug !== '') {
+            $relatedStmt = $pdo->prepare('SELECT * FROM demos WHERE is_published = 1 AND id != ? ORDER BY (industry_slug = ?) DESC, (category = ?) DESC, sort_order ASC, id DESC LIMIT 3');
+            $relatedStmt->execute([(int) $demo['id'], $demoIndSlug, (string) $demo['category']]);
+        } else {
+            $relatedStmt = $pdo->prepare('SELECT * FROM demos WHERE is_published = 1 AND id != ? ORDER BY (category = ?) DESC, sort_order ASC, id DESC LIMIT 3');
+            $relatedStmt->execute([(int) $demo['id'], (string) $demo['category']]);
+        }
         $related = $relatedStmt->fetchAll();
         Helpers::syncInstalledLiveDemos($related);
         foreach ($related as &$r) {
@@ -212,6 +266,7 @@ final class PublicController
             'canonical' => Helpers::baseUrl().'/demo/'.(string) $demo['slug'],
             'activeNav' => 'demos',
             'demo' => $demo,
+            'industryMap' => Industries::map(false),
             'related' => $related,
         ]);
     }

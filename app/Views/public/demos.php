@@ -39,11 +39,16 @@ $domainByCategory = [
     <p class="lead">Hiện có <strong><?= (int) $total ?> mẫu giao diện</strong> đã chuẩn hóa tốc độ và cấu trúc tìm kiếm. Nhấn vào từng mẫu để xem chi tiết tính năng, chạy thử trực tiếp hoặc yêu cầu tùy biến theo thương hiệu riêng.</p>
 
     <?php
+      $industry = isset($industry) && is_string($industry) ? $industry : 'all';
+      $activeIndustries = isset($industries) && is_array($industries) ? $industries : [];
+      $indMap = isset($industryMap) && is_array($industryMap) ? $industryMap : [];
+      $indCounts = isset($industryCounts) && is_array($industryCounts) ? $industryCounts : [];
       $price = isset($price) && is_string($price) ? $price : 'all';
       $catCounts = isset($categoryCounts) && is_array($categoryCounts) ? $categoryCounts : [];
-      $buildDemoUrl = static function (string $c, string $p, string $query): string {
+      $buildDemoUrl = static function (string $c, string $ind, string $p, string $query): string {
           $qs = http_build_query(array_filter([
               'cat' => ($c !== '' && $c !== 'all') ? $c : null,
+              'industry' => ($ind !== '' && $ind !== 'all') ? $ind : null,
               'price' => ($p !== '' && $p !== 'all') ? $p : null,
               'q' => $query !== '' ? $query : null,
           ]));
@@ -54,9 +59,9 @@ $domainByCategory = [
       $demoFilterItems = [
           [
               'key' => 'all',
-              'label' => 'Tất cả ngành',
+              'label' => 'Tất cả loại',
               'count' => isset($catCounts['all']) ? (int) $catCounts['all'] : null,
-              'href' => $buildDemoUrl('all', $price, $q),
+              'href' => $buildDemoUrl('all', $industry, $price, $q),
           ],
       ];
       foreach ($categories as $code => $label) {
@@ -64,7 +69,28 @@ $domainByCategory = [
               'key' => $code,
               'label' => $label,
               'count' => isset($catCounts[$code]) ? (int) $catCounts[$code] : 0,
-              'href' => $buildDemoUrl($code, $price, $q),
+              'href' => $buildDemoUrl($code, $industry, $price, $q),
+          ];
+      }
+
+      $demoIndustryItems = [
+          [
+              'key' => 'all',
+              'label' => 'Tất cả ngành',
+              'count' => isset($indCounts['all']) ? (int) $indCounts['all'] : null,
+              'href' => $buildDemoUrl($category, 'all', $price, $q),
+          ],
+      ];
+      foreach ($activeIndustries as $indRow) {
+          $iSlug = (string) ($indRow['slug'] ?? '');
+          if ($iSlug === '') {
+              continue;
+          }
+          $demoIndustryItems[] = [
+              'key' => $iSlug,
+              'label' => (string) ($indRow['name'] ?? $iSlug),
+              'count' => isset($indCounts[$iSlug]) ? (int) $indCounts[$iSlug] : 0,
+              'href' => $buildDemoUrl($category, $iSlug, $price, $q),
           ];
       }
 
@@ -74,7 +100,7 @@ $domainByCategory = [
               'key' => $po['key'],
               'label' => $po['label'],
               'divider' => ! empty($po['divider']),
-              'href' => $buildDemoUrl($category, $po['key'], $q),
+              'href' => $buildDemoUrl($category, $industry, $po['key'], $q),
           ];
       }
 
@@ -84,6 +110,11 @@ $domainByCategory = [
           'categoryLabel' => 'Danh mục',
           'items' => $demoFilterItems,
           'active' => $category,
+          'industryEnabled' => $activeIndustries !== [],
+          'industryLabel' => 'Ngành nghề',
+          'industryParam' => 'industry',
+          'industryItems' => $demoIndustryItems,
+          'activeIndustry' => $industry,
           'priceEnabled' => true,
           'priceLabel' => 'Mức giá',
           'priceItems' => $demoPriceItems,
@@ -118,6 +149,8 @@ $domainByCategory = [
             $thumb = $media['img'];
             $liveUrl = $media['live_url'];
             $catCode = (string) ($demo['category'] ?? 'corporate');
+            $indSlug = trim((string) ($demo['industry_slug'] ?? ''));
+            $indLabel = ($indSlug !== '' && isset($indMap[$indSlug])) ? $indMap[$indSlug] : '';
             $slug = (string) $demo['slug'];
             $cardDomain = $domainBySlug[$slug]
                 ?? (str_starts_with($liveUrl, '/live/') ? mb_strimwidth('syncviet.com/live/'.$slug, 0, 30, '…') : mb_strimwidth($slug.'.syncviet.com', 0, 28, '…'));
@@ -141,9 +174,14 @@ $domainByCategory = [
 
             <div class="demo-body">
               <div class="demo-meta">
-                <span class="demo-cat"><?= $e(Helpers::demoCategoryLabel($catCode)) ?></span>
+                <div class="demo-meta-l">
+                  <span class="demo-cat"><?= $e(Helpers::demoCategoryLabel($catCode)) ?></span>
+                  <?php if ($indLabel !== ''): ?>
+                    <span class="demo-ind"><?= $e($indLabel) ?></span>
+                  <?php endif; ?>
+                </div>
                 <?php if (! empty($demo['delivery_time'])): ?>
-                  <span class="mono"><?= $e((string) $demo['delivery_time']) ?></span>
+                  <span class="demo-time mono"><?= $e((string) $demo['delivery_time']) ?></span>
                 <?php endif; ?>
               </div>
 
@@ -172,6 +210,7 @@ $domainByCategory = [
             <?php
               $qs = http_build_query(array_filter([
                   'cat' => $category !== 'all' ? $category : null,
+                  'industry' => $industry !== 'all' ? $industry : null,
                   'price' => ($price ?? 'all') !== 'all' ? $price : null,
                   'q' => $q !== '' ? $q : null,
                   'page' => $p > 1 ? $p : null,

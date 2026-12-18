@@ -172,6 +172,28 @@ final class Router
 
             return;
         }
+        if ($method === 'POST' && preg_match('#^/admin/demos/(\d+)/quick-industry$#', $path, $m)) {
+            $admin->demoQuickIndustry((int) $m[1]);
+
+            return;
+        }
+
+        // Admin Industries
+        if ($method === 'GET' && $path === '/admin/industries') {
+            $admin->industriesIndex();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/industries/save') {
+            $admin->industrySave();
+
+            return;
+        }
+        if ($method === 'POST' && preg_match('#^/admin/industries/(\d+)/delete$#', $path, $m)) {
+            $admin->industryDelete((int) $m[1]);
+
+            return;
+        }
 
         // Admin Leads
         if ($method === 'GET' && $path === '/admin/leads') {

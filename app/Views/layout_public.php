@@ -74,7 +74,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=29">
+  <link rel="stylesheet" href="/assets/site.css?v=30">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -498,13 +498,16 @@ $nav = $activeNav ?? '';
         var gridEl = gridSel ? document.querySelector(gridSel) : null;
         var cards = targetSel ? Array.prototype.slice.call(document.querySelectorAll(targetSel)) : [];
         var catDd = bar.querySelector('[data-sv-dd="category"]');
+        var indDd = bar.querySelector('[data-sv-dd="industry"]');
         var priceDd = bar.querySelector('[data-sv-dd="price"]');
         var catOpts = bar.querySelectorAll('[data-filter-key]');
+        var indOpts = bar.querySelectorAll('[data-industry-key]');
         var priceOpts = bar.querySelectorAll('[data-price-key]');
         var searchInput = bar.querySelector('[data-sv-search-input]');
         var clearBtn = bar.querySelector('[data-sv-search-clear]');
         var emptyEl = emptyId ? document.getElementById(emptyId) : null;
         var currentCat = 'all';
+        var currentIndustry = 'all';
         var currentPrice = 'all';
 
         function matchesPrice(num, filterKey) {
@@ -541,9 +544,11 @@ $nav = $activeNav ?? '';
 
           cards.forEach(function (card) {
             var cardCat = card.getAttribute('data-category') || '';
+            var cardInd = card.getAttribute('data-industry') || '';
             var cardPrice = parseInt(card.getAttribute('data-price') || '-1', 10);
             var cardHay = normalizeVi(card.getAttribute('data-search') || card.textContent || '');
             var show = (currentCat === 'all' || cardCat === currentCat)
+              && (currentIndustry === 'all' || cardInd === currentIndustry)
               && matchesPrice(cardPrice, currentPrice)
               && (!normQ || cardHay.indexOf(normQ) !== -1);
             card.classList.toggle('hidden', !show);
@@ -571,6 +576,26 @@ $nav = $activeNav ?? '';
               var btnEl = catDd.querySelector('.sv-dd-btn');
               if (valEl) valEl.textContent = lbl;
               if (btnEl) btnEl.classList.toggle('is-filtered', currentCat !== 'all');
+            }
+            closeAllDropdowns(null);
+            applyClientFilter();
+          });
+        });
+
+        indOpts.forEach(function (opt) {
+          opt.addEventListener('click', function () {
+            currentIndustry = opt.getAttribute('data-industry-key') || 'all';
+            var lbl = opt.getAttribute('data-industry-label') || 'Tất cả ngành';
+            indOpts.forEach(function (o) {
+              var on = o === opt;
+              o.classList.toggle('is-active', on);
+              o.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            if (indDd) {
+              var valEl = indDd.querySelector('[data-sv-dd-value]');
+              var btnEl = indDd.querySelector('.sv-dd-btn');
+              if (valEl) valEl.textContent = lbl;
+              if (btnEl) btnEl.classList.toggle('is-filtered', currentIndustry !== 'all');
             }
             closeAllDropdowns(null);
             applyClientFilter();
@@ -609,10 +634,12 @@ $nav = $activeNav ?? '';
           svFilterResetters[bar.id] = function () {
             if (searchInput) searchInput.value = '';
             var firstCat = bar.querySelector('[data-filter-key="all"]');
+            var firstInd = bar.querySelector('[data-industry-key="all"]');
             var firstPrice = bar.querySelector('[data-price-key="all"]');
             if (firstCat) firstCat.click();
+            if (firstInd) firstInd.click();
             if (firstPrice) firstPrice.click();
-            if (!firstCat && !firstPrice) applyClientFilter();
+            if (!firstCat && !firstInd && !firstPrice) applyClientFilter();
           };
         }
       });

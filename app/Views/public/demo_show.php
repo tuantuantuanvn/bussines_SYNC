@@ -122,7 +122,15 @@ $previewDomain = $domainBySlug[$slug]
         <h1><?= $e((string) $demo['title']) ?></h1>
         <p class="tagline"><?= $e((string) $demo['tagline']) ?></p>
 
+        <?php
+          $indMap = isset($industryMap) && is_array($industryMap) ? $industryMap : [];
+          $demoIndSlug = trim((string) ($demo['industry_slug'] ?? ''));
+          $demoIndLabel = ($demoIndSlug !== '' && isset($indMap[$demoIndSlug])) ? $indMap[$demoIndSlug] : '';
+        ?>
         <dl>
+          <?php if ($demoIndLabel !== ''): ?>
+            <div><dt>Ngành nghề</dt><dd><a href="/demo?industry=<?= urlencode($demoIndSlug) ?>" style="color:var(--accent)"><?= $e($demoIndLabel) ?></a></dd></div>
+          <?php endif; ?>
           <div><dt>Chi phí gói</dt><dd class="price"><?= Helpers::renderPublicPrice((string) ($demo['price_label'] ?? '')) ?></dd></div>
           <div><dt>Tiến độ bàn giao</dt><dd><?= $e((string) ($demo['delivery_time'] ?: '5 – 7 ngày')) ?></dd></div>
           <div><dt>Vận hành &amp; bảo trì</dt><dd>SyncViet lưu trữ &amp; bảo trì 12 tháng</dd></div>
@@ -188,7 +196,16 @@ $previewDomain = $domainBySlug[$slug]
             </a>
             <div class="demo-body">
               <div class="demo-meta">
-                <span class="demo-cat"><?= $e(Helpers::demoCategoryLabel((string) $item['category'])) ?></span>
+                <div class="demo-meta-l">
+                  <span class="demo-cat"><?= $e(Helpers::demoCategoryLabel((string) $item['category'])) ?></span>
+                  <?php
+                    $relIndSlug = trim((string) ($item['industry_slug'] ?? ''));
+                    $relIndLabel = ($relIndSlug !== '' && isset($indMap[$relIndSlug])) ? $indMap[$relIndSlug] : '';
+                  ?>
+                  <?php if ($relIndLabel !== ''): ?>
+                    <span class="demo-ind"><?= $e($relIndLabel) ?></span>
+                  <?php endif; ?>
+                </div>
               </div>
               <a href="/demo/<?= $e($relSlug) ?>" class="demo-title"><?= $e((string) $item['title']) ?></a>
             </div>

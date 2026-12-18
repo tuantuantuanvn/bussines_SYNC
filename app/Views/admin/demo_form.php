@@ -1,5 +1,6 @@
 <?php
 /** @var array<string, mixed>|null $demo */
+/** @var list<array<string, mixed>> $industries */
 /** @var string $csrf */
 
 use SyncViet\Helpers;
@@ -10,6 +11,7 @@ $action = $isEdit ? '/admin/demos/'.(int) $demo['id'].'/update' : '/admin/demos/
 $featuresText = $isEdit ? implode("\n", Helpers::decodeStringList((string) ($demo['features_json'] ?? ''))) : '';
 $gallery = $isEdit ? Helpers::decodeStringList((string) ($demo['gallery_json'] ?? '')) : [];
 $categories = Helpers::demoCategories();
+$selectedIndustry = trim((string) ($demo['industry_slug'] ?? ''));
 ?>
 <form id="demoAdminForm" method="POST" action="<?= $e($action) ?>" enctype="multipart/form-data" class="space-y-6">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
@@ -24,7 +26,7 @@ $categories = Helpers::demoCategories();
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Danh mục ngành</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Danh mục loại trang</label>
           <select name="category" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
             <?php foreach ($categories as $code => $label): ?>
               <option value="<?= $e($code) ?>" <?= (($demo['category'] ?? 'corporate') === $code) ? 'selected' : '' ?>><?= $e($label) ?></option>
@@ -32,9 +34,25 @@ $categories = Helpers::demoCategories();
           </select>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn tĩnh (bỏ trống tự tạo)</label>
-          <input type="text" name="slug" value="<?= $e((string) ($demo['slug'] ?? '')) ?>" placeholder="trang-ban-hang-thoi-trang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-700">Ngành nghề</label>
+            <a href="/admin/industries" target="_blank" class="text-[11px] font-semibold text-indigo-600 hover:underline">Quản lý ngành ↗</a>
+          </div>
+          <select name="industry_slug" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
+            <option value="">— Chưa chọn ngành nghề —</option>
+            <?php foreach ($industries as $indOpt): ?>
+              <?php $indSlugOpt = (string) $indOpt['slug']; ?>
+              <option value="<?= $e($indSlugOpt) ?>" <?= $selectedIndustry === $indSlugOpt ? 'selected' : '' ?>>
+                <?= $e((string) $indOpt['name']) ?><?= empty($indOpt['is_active']) ? ' (Đang ẩn)' : '' ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
         </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Đường dẫn tĩnh (bỏ trống tự tạo)</label>
+        <input type="text" name="slug" value="<?= $e((string) ($demo['slug'] ?? '')) ?>" placeholder="trang-ban-hang-thoi-trang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none">
       </div>
 
       <div>

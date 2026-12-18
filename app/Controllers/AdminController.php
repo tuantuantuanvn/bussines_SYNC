@@ -7,6 +7,7 @@ namespace SyncViet\Controllers;
 use SyncViet\Auth;
 use SyncViet\Database;
 use SyncViet\Helpers;
+use SyncViet\Industries;
 use SyncViet\Seo;
 use SyncViet\Settings;
 
@@ -90,6 +91,7 @@ final class AdminController
     public function demosIndex(): void
     {
         $admin = Auth::requireAdmin();
+        Industries::ensureSchema();
         $demos = Database::pdo()->query('SELECT * FROM demos ORDER BY sort_order ASC, id DESC')->fetchAll();
         Helpers::syncInstalledLiveDemos($demos);
 
@@ -98,17 +100,20 @@ final class AdminController
             'activeMenu' => 'demos',
             'admin' => $admin,
             'demos' => $demos,
+            'industries' => Industries::all(false),
         ]);
     }
 
     public function demoCreateForm(): void
     {
         $admin = Auth::requireAdmin();
+        Industries::ensureSchema();
         $this->render('admin/demo_form', [
             'pageTitle' => 'Thêm Mẫu giao diện mới',
             'activeMenu' => 'demos',
             'admin' => $admin,
             'demo' => null,
+            'industries' => Industries::all(false),
         ]);
     }
 
@@ -116,6 +121,7 @@ final class AdminController
     {
         Auth::requireAdmin();
         $this->requireCsrf('/admin/demos');
+        Industries::ensureSchema();
 
         $data = $this->extractDemoPayload(null);
         if ($data['error'] !== null) {
@@ -126,15 +132,16 @@ final class AdminController
         $now = date('Y-m-d H:i:s');
         $stmt = Database::ensureConnected()->prepare('
             INSERT INTO demos (
-                title, slug, category, tagline, summary, description, features_json,
+                title, slug, category, industry_slug, tagline, summary, description, features_json,
                 tech_stack, price_label, delivery_time, live_url, thumbnail_url, gallery_json,
                 is_featured, is_published, sort_order, views_count, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
         ');
         $stmt->execute([
             $data['title'],
             $data['slug'],
             $data['category'],
+            $data['industry_slug'],
             $data['tagline'],
             $data['summary'],
             $data['description'],
@@ -164,6 +171,7 @@ final class AdminController
     public function demoEditForm(int $id): void
     {
         $admin = Auth::requireAdmin();
+        Industries::ensureSchema();
         $stmt = Database::pdo()->prepare('SELECT * FROM demos WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
         $demo = $stmt->fetch();
@@ -179,6 +187,7 @@ final class AdminController
             'activeMenu' => 'demos',
             'admin' => $admin,
             'demo' => $demo,
+            'industries' => Industries::all(false),
         ]);
     }
 
@@ -186,6 +195,7 @@ final class AdminController
     {
         Auth::requireAdmin();
         $this->requireCsrf('/admin/demos');
+        Industries::ensureSchema();
 
         $stmt = Database::pdo()->prepare('SELECT * FROM demos WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
@@ -203,7 +213,7 @@ final class AdminController
 
         Database::ensureConnected()->prepare('
             UPDATE demos SET
-                title = ?, slug = ?, category = ?, tagline = ?, summary = ?, description = ?,
+                title = ?, slug = ?, category = ?, industry_slug = ?, tagline = ?, summary = ?, description = ?,
                 features_json = ?, tech_stack = ?, price_label = ?, delivery_time = ?, live_url = ?,
                 thumbnail_url = ?, gallery_json = ?, is_featured = ?, is_published = ?, sort_order = ?, updated_at = ?
             WHERE id = ?
@@ -211,6 +221,7 @@ final class AdminController
             $data['title'],
             $data['slug'],
             $data['category'],
+            $data['industry_slug'],
             $data['tagline'],
             $data['summary'],
             $data['description'],
@@ -384,6 +395,8 @@ final class AdminController
         $title = trim((string) ($_POST['title'] ?? ''));
         $rawSlug = trim((string) ($_POST['slug'] ?? ''));
         $category = trim((string) ($_POST['category'] ?? 'corporate'));
+        $rawIndustry = trim((string) ($_POST['industry_slug'] ?? ''));
+        $industrySlug = ($rawIndustry !== '' && Industries::exists($rawIndustry)) ? $rawIndustry : null;
         $tagline = trim((string) ($_POST['tagline'] ?? ''));
         $summary = trim((string) ($_POST['summary'] ?? ''));
         $description = trim((string) ($_POST['description'] ?? ''));
@@ -507,6 +520,7 @@ final class AdminController
             'title' => mb_substr($title, 0, 200),
             'slug' => $slug,
             'category' => $category,
+            'industry_slug' => $industrySlug,
             'tagline' => mb_substr($tagline, 0, 255),
             'summary' => $summary,
             'description' => $description,
@@ -522,6 +536,167 @@ final class AdminController
             'sort_order' => $sortOrder,
             'live_notice' => $liveNotice,
         ];
+    }
+
+    // ==================== QUICK INDUSTRY & INDUSTRIES CRUD ====================
+
+    public function demoQuickIndustry(int $id): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+
+        if (! Auth::check()) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Phiên quản trị đã hết hạn. Vui lòng tải lại trang và đăng nhập lại.'], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+        if (! Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Mã bảo mật không hợp lệ. Vui lòng tải lại trang.'], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+
+        Industries::ensureSchema();
+        $pdo = Database::ensureConnected();
+        $stmt = $pdo->prepare('SELECT id FROM demos WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        if (! $stmt->fetch()) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Không tìm thấy mẫu giao diện này.'], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+
+        $rawSlug = trim((string) ($_POST['industry_slug'] ?? ''));
+        if ($rawSlug !== '' && ! Industries::exists($rawSlug)) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Ngành nghề không tồn tại hoặc đã bị xóa.'], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+
+        $saveSlug = $rawSlug !== '' ? $rawSlug : null;
+        $pdo->prepare('UPDATE demos SET industry_slug = ?, updated_at = ? WHERE id = ?')
+            ->execute([$saveSlug, date('Y-m-d H:i:s'), $id]);
+
+        $label = $saveSlug !== null ? Industries::label($saveSlug) : 'Chưa chọn ngành nghề';
+        echo json_encode([
+            'ok' => true,
+            'industry_slug' => $saveSlug ?? '',
+            'industry_label' => $label,
+            'message' => $saveSlug !== null ? 'Đã lưu: '.$label : 'Đã bỏ chọn ngành nghề',
+        ], JSON_UNESCAPED_UNICODE);
+    }
+
+    public function industriesIndex(): void
+    {
+        $admin = Auth::requireAdmin();
+        Industries::ensureSchema();
+        $industries = Industries::all(false);
+
+        $pdo = Database::pdo();
+        $counts = [];
+        $rows = $pdo->query("SELECT industry_slug, COUNT(*) AS cnt FROM demos WHERE industry_slug IS NOT NULL AND industry_slug != '' GROUP BY industry_slug")->fetchAll();
+        foreach ($rows as $r) {
+            $counts[(string) $r['industry_slug']] = (int) $r['cnt'];
+        }
+        $unassignedCount = (int) $pdo->query("SELECT COUNT(*) FROM demos WHERE industry_slug IS NULL OR industry_slug = ''")->fetchColumn();
+
+        $this->render('admin/industries', [
+            'pageTitle' => 'Quản lý Ngành nghề',
+            'activeMenu' => 'industries',
+            'admin' => $admin,
+            'industries' => $industries,
+            'counts' => $counts,
+            'unassignedCount' => $unassignedCount,
+        ]);
+    }
+
+    public function industrySave(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/industries');
+        Industries::ensureSchema();
+
+        $id = (int) ($_POST['id'] ?? 0);
+        $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 120);
+        $rawSlug = trim((string) ($_POST['slug'] ?? ''));
+        $sortOrder = (int) ($_POST['sort_order'] ?? 0);
+        $isActive = isset($_POST['is_active']) ? 1 : 0;
+
+        if ($name === '') {
+            Helpers::flash('error', 'Vui lòng nhập Tên ngành nghề.');
+            Helpers::redirect('/admin/industries');
+        }
+
+        $pdo = Database::ensureConnected();
+        $now = date('Y-m-d H:i:s');
+
+        if ($id > 0) {
+            $prevStmt = $pdo->prepare('SELECT slug FROM industries WHERE id = ? LIMIT 1');
+            $prevStmt->execute([$id]);
+            $prevSlug = (string) ($prevStmt->fetchColumn() ?: '');
+            if ($prevSlug === '') {
+                Helpers::flash('error', 'Không tìm thấy ngành nghề cần cập nhật.');
+                Helpers::redirect('/admin/industries');
+            }
+
+            $slug = Helpers::uniqueSlug('industries', $rawSlug !== '' ? $rawSlug : $name, $id);
+            $pdo->prepare('
+                UPDATE industries SET name = ?, slug = ?, sort_order = ?, is_active = ?, updated_at = ?
+                WHERE id = ?
+            ')->execute([$name, $slug, $sortOrder, $isActive, $now, $id]);
+
+            if ($prevSlug !== $slug) {
+                $pdo->prepare('UPDATE demos SET industry_slug = ? WHERE industry_slug = ?')
+                    ->execute([$slug, $prevSlug]);
+            }
+
+            Industries::resetCache();
+            Helpers::flash('success', 'Đã cập nhật ngành nghề "'.$name.'".');
+        } else {
+            $slug = Helpers::uniqueSlug('industries', $rawSlug !== '' ? $rawSlug : $name, null);
+            if ($sortOrder === 0) {
+                $maxSort = (int) $pdo->query('SELECT COALESCE(MAX(sort_order), 0) FROM industries')->fetchColumn();
+                $sortOrder = $maxSort + 1;
+            }
+            $pdo->prepare('
+                INSERT INTO industries (name, slug, sort_order, is_active, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ')->execute([$name, $slug, $sortOrder, $isActive, $now, $now]);
+
+            Industries::resetCache();
+            Helpers::flash('success', 'Đã thêm ngành nghề mới "'.$name.'".');
+        }
+
+        Helpers::redirect('/admin/industries');
+    }
+
+    public function industryDelete(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/industries');
+        Industries::ensureSchema();
+
+        $pdo = Database::ensureConnected();
+        $stmt = $pdo->prepare('SELECT slug, name FROM industries WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+
+        if (! $row) {
+            Helpers::flash('error', 'Không tìm thấy ngành nghề để xóa.');
+            Helpers::redirect('/admin/industries');
+        }
+
+        $pdo->prepare('UPDATE demos SET industry_slug = NULL WHERE industry_slug = ?')
+            ->execute([(string) $row['slug']]);
+        $pdo->prepare('DELETE FROM industries WHERE id = ?')->execute([$id]);
+        Industries::resetCache();
+
+        Helpers::flash('success', 'Đã xóa ngành nghề "'.(string) $row['name'].'" (các mẫu liên kết được chuyển về Chưa chọn ngành nghề).');
+        Helpers::redirect('/admin/industries');
     }
 
     // ==================== LEADS ====================

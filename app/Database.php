@@ -146,6 +146,7 @@ final class Database
                 title VARCHAR(200) NOT NULL,
                 slug VARCHAR(220) NOT NULL UNIQUE,
                 category VARCHAR(60) NOT NULL,
+                industry_slug VARCHAR(120) NULL DEFAULT NULL,
                 tagline VARCHAR(255) NOT NULL,
                 summary TEXT NOT NULL,
                 description {$textLong} NULL,
@@ -607,5 +608,7 @@ final class Database
                 ]);
             }
         }
+        // Ensure industries table & default 17 industries are ready
+        Industries::ensureSchema();
     }
 }

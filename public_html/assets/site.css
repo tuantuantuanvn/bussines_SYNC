@@ -1455,6 +1455,10 @@ ul, ol { padding: 0; list-style: none; }
   text-align: left;
   transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
+.sv-filter-bar.has-three-dd .sv-dd-btn {
+  min-width: 178px;
+  max-width: 212px;
+}
 .sv-dd-btn:hover {
   border-color: var(--line-strong);
   background: #FFFFFF;
@@ -1524,7 +1528,7 @@ ul, ol { padding: 0; list-style: none; }
   left: 0;
   min-width: 100%;
   width: max-content;
-  max-width: min(300px, calc(100vw - 44px));
+  max-width: min(320px, calc(100vw - 44px));
   padding: 6px;
   border-radius: 14px;
   border: 1px solid rgba(15, 23, 42, 0.11);
@@ -1537,6 +1541,13 @@ ul, ol { padding: 0; list-style: none; }
   transform: translateY(-6px) scale(0.98);
   transform-origin: top center;
   transition: opacity 0.18s var(--ease), transform 0.2s var(--ease), visibility 0.18s;
+}
+.sv-dd-menu.is-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.18) transparent;
 }
 .sv-dd.is-open .sv-dd-menu {
   opacity: 1;
@@ -1806,13 +1817,41 @@ ul, ol { padding: 0; list-style: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   font-size: 12px;
   color: var(--muted);
+}
+.demo-meta-l {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-width: 0;
 }
 .demo-cat {
   font-weight: 600;
   color: var(--accent);
+  white-space: nowrap;
+}
+.demo-ind {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-2);
+  max-width: 185px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.demo-time {
+  flex: none;
+  white-space: nowrap;
 }
 .demo-title {
   display: block;
@@ -2991,6 +3030,12 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   .ledger-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ledger-item:nth-child(3) { padding-left: 0; border-left: 0; }
   .ledger-item:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .sv-filter-bar.has-three-dd { flex-direction: column; align-items: stretch; gap: 9px; }
+  .sv-filter-bar.has-three-dd .sv-dd-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .sv-filter-bar.has-three-dd .sv-dd-btn { min-width: 0; max-width: none; width: 100%; }
+  .sv-filter-bar.has-three-dd .sv-dd-menu.is-right { left: auto; right: 0; }
+  .sv-filter-bar.has-three-dd .sv-filter-tools,
+  .sv-filter-bar.has-three-dd .sv-fsearch { width: 100%; }
 }
 @media (max-width: 1024px) {
   .nav, .hdr-cta .btn { display: none; }
@@ -2998,6 +3043,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   .fix-card { flex-direction: column; align-items: flex-start; gap: 18px; }
   .sv-filter-bar { flex-direction: column; align-items: stretch; gap: 9px; }
   .sv-dd-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .sv-filter-bar.has-three-dd .sv-dd-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sv-filter-bar.has-one-dd .sv-dd-group { grid-template-columns: minmax(0, 1fr); }
   .sv-dd-btn { min-width: 0; width: 100%; }
   .sv-dd-menu.is-right { left: auto; right: 0; }
@@ -3045,6 +3091,9 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
   .showcase-hover-pill, .demo-thumb-overlay { display: none; }
   .fix-card { padding: 20px 18px; border-radius: 16px; }
   .sv-filter { padding: 9px 10px; border-radius: 14px; margin-bottom: 22px; }
+  .sv-filter-bar.has-three-dd .sv-dd-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sv-filter-bar.has-three-dd .sv-dd[data-sv-dd="industry"] { grid-column: 1 / -1; order: -1; }
+  .sv-filter-bar.has-three-dd .sv-dd[data-sv-dd="industry"] .sv-dd-menu { width: 100%; max-width: 100%; }
   .sv-dd-btn { height: 44px; padding: 0 9px; gap: 7px; }
   .sv-dd-ic { width: 24px; height: 24px; border-radius: 7px; }
   .sv-dd-ic svg { width: 13px; height: 13px; }
