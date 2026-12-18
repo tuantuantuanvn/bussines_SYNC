@@ -1256,7 +1256,7 @@ ul, ol { padding: 0; list-style: none; }
 }
 .vital-cell b {
   display: block;
-  font: 700 20px/1.1 var(--mono);
+  font: 700 15.5px/1.2 var(--display);
   color: var(--mint);
 }
 .vital-cell span {

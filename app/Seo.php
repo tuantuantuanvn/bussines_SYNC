@@ -867,7 +867,7 @@ final class Seo
                 'Thiết kế website doanh nghiệp',
                 'Thiết kế landing page chạy quảng cáo',
                 'Thiết kế website bán hàng',
-                'Tối ưu SEO và tốc độ tải trang',
+                'Tối ưu SEO và trải nghiệm người dùng',
                 'Lưu trữ và bảo trì website trọn gói',
             ],
             'sameAs' => $sameAs,
@@ -903,7 +903,7 @@ final class Seo
                         'name' => 'Tôi đang có sẵn trang web muốn sửa lỗi, làm mới giao diện hoặc gắn thêm tính năng được không?',
                         'acceptedAnswer' => [
                             '@type' => 'Answer',
-                            'text' => 'SyncViet nhận khắc phục lỗi kỹ thuật, làm mới giao diện, tối ưu tốc độ tải và tích hợp thêm thanh toán tự động (SePay, VietQR) cho các trang web đang vận hành.',
+                            'text' => 'SyncViet nhận khắc phục lỗi kỹ thuật, làm mới giao diện, tối ưu trải nghiệm người dùng và tích hợp thêm thanh toán tự động (SePay, VietQR) cho các trang web đang vận hành.',
                         ],
                     ],
                     [

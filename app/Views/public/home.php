@@ -119,7 +119,7 @@ if ($stageItems === []) {
 $steps = [
     ['out' => 'Báo giá rõ ràng', 'title' => 'Chốt mẫu & yêu cầu', 'desc' => 'Chọn mẫu hoặc gửi ý tưởng, thống nhất rõ tính năng và phương án thực hiện.'],
     ['out' => 'Đường dẫn chạy thử', 'title' => 'Thiết kế & lập trình', 'desc' => 'Hoàn thiện giao diện máy tính, điện thoại và gửi bản chạy thật để bạn kiểm tra.'],
-    ['out' => 'Bảo mật & tìm kiếm', 'title' => 'Cấu hình hạ tầng', 'desc' => 'Đấu nối tên miền, bố trí máy chủ lưu trữ tốc độ cao, chứng chỉ bảo mật và cấu trúc tìm kiếm.'],
+    ['out' => 'Bảo mật & tìm kiếm', 'title' => 'Cấu hình hạ tầng', 'desc' => 'Đấu nối tên miền, bố trí hạ tầng lưu trữ ổn định, chứng chỉ bảo mật và cấu trúc tìm kiếm.'],
     ['out' => 'Quản trị & bảo trì', 'title' => 'Bàn giao & đồng hành', 'desc' => 'Bàn giao tài khoản quản trị tiếng Việt, hướng dẫn 1–1, trực tiếp lưu trữ vận hành và bảo trì 12 tháng.'],
 ];
 ?>
@@ -140,7 +140,7 @@ $steps = [
         <?php if ($customHero): ?>
           <?= $e(Helpers::vietnamizePublicText($heroTitle)) ?>
         <?php else: ?>
-          Thiết kế trang web sắc nét, <span class="hero-hl">tải dưới 1 giây</span> &amp; vận hành trọn gói.
+          Thiết kế trang web sắc nét, <span class="hero-hl">thu hút khách hàng</span> &amp; vận hành trọn gói.
         <?php endif; ?>
       </h1>
 
@@ -153,8 +153,8 @@ $steps = [
 
       <div class="hero-metrics">
         <div class="hero-metric">
-          <b class="tnum">&lt; 0,8s</b>
-          <span>Tải mượt trên 4G</span>
+          <b class="tnum">100%</b>
+          <span>Chuẩn mọi màn hình</span>
         </div>
         <div class="hero-metric">
           <b class="tnum">3 – 7 ngày</b>
@@ -217,13 +217,13 @@ $steps = [
           <div class="hero-float-ring">
             <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
               <circle cx="20" cy="20" r="16.5" stroke="#D1EFE2" stroke-width="3.2"/>
-              <circle cx="20" cy="20" r="16.5" stroke="#0D7A57" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="103.67" stroke-dashoffset="3.5" transform="rotate(-90 20 20)"/>
+              <circle cx="20" cy="20" r="16.5" stroke="#0D7A57" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M13.5 20.4l4.2 4.2 8.8-9.2" stroke="#0D7A57" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <em class="hero-float-score">99</em>
           </div>
           <div class="hero-float-text">
-            <b>Tốc độ di động</b>
-            <small>Chuẩn Google · 0,42s</small>
+            <b>Trải nghiệm di động</b>
+            <small>Dễ xem · Dễ chốt đơn</small>
           </div>
         </div>
       </div>
@@ -238,7 +238,7 @@ $steps = [
       $marqueeItems = [
           'Thiết kế riêng theo nhận diện',
           'Chạy thử trực tiếp trước khi chốt',
-          'Tốc độ tải dưới 1 giây',
+          'Trải nghiệm mượt mà trên điện thoại',
           'Thanh toán VietQR & SePay tự động',
           'Báo đơn Telegram & Zalo tức thì',
           'Cấu trúc chuẩn tìm kiếm Google',
@@ -416,7 +416,7 @@ $steps = [
         <span class="fix-tag">Hỗ trợ trang web &amp; hệ thống có sẵn</span>
         <h2>Đang có trang web cần sửa lỗi hoặc làm mới giao diện?</h2>
         <div class="fix-pills">
-          <span>Khắc phục lỗi hiển thị &amp; tốc độ tải</span>
+          <span>Khắc phục lỗi hiển thị &amp; tối ưu trải nghiệm</span>
           <span>Nâng cấp giao diện di động</span>
           <span>Gắn SePay · VietQR · báo đơn Telegram</span>
         </div>
@@ -671,7 +671,7 @@ $steps = [
           <h3>Câu hỏi nhanh</h3>
           <details open>
             <summary>Tôi đang có sẵn trang web muốn sửa lỗi, làm mới giao diện hoặc gắn thêm tính năng được không?</summary>
-            <p>SyncViet nhận khắc phục lỗi kỹ thuật, làm mới giao diện, tối ưu tốc độ tải và tích hợp thêm thanh toán tự động (SePay, VietQR) cho các trang web đang vận hành.</p>
+            <p>SyncViet nhận khắc phục lỗi kỹ thuật, làm mới giao diện, tối ưu trải nghiệm người dùng và tích hợp thêm thanh toán tự động (SePay, VietQR) cho các trang web đang vận hành.</p>
           </details>
           <details>
             <summary>Sau bàn giao tôi tự sửa nội dung, giá bán được không?</summary>
@@ -760,15 +760,6 @@ $steps = [
         </div>
       <?php endforeach; ?>
     </div>
-
-    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:18px">
-      <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
-      <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
-      <div class="row">
-        <button type="button" onclick="window.svResetFilter && window.svResetFilter('homeDemoFilter')" class="btn btn-ghost">Xem tất cả mẫu</button>
-        <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -777,37 +768,37 @@ $steps = [
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">Chất lượng kỹ thuật</span>
+        <span class="eyebrow">Giá trị bàn giao</span>
         <h2 class="h2">Bốn tiêu chuẩn bàn giao <em>mặc định.</em></h2>
       </div>
-      <p class="lead">Tối ưu sẵn tốc độ tải, cấu trúc tìm kiếm Google và thông báo khách hàng tự động.</p>
+      <p class="lead">Tối ưu sẵn trải nghiệm khách hàng, cấu trúc tìm kiếm Google và thông báo đơn hàng tự động.</p>
     </div>
 
     <div class="specimens">
       <article class="specimen specimen-dark reveal">
         <div>
           <div class="specimen-top">
-            <span>01 · TỐC ĐỘ TẢI TRANG</span>
-            <span class="specimen-tag">99/100 Di động</span>
+            <span>01 · TRẢI NGHIỆM KHÁCH HÀNG</span>
+            <span class="specimen-tag">Chuẩn di động</span>
           </div>
-          <h3>Tải dưới 1 giây trên mạng 4G di động</h3>
-          <p>Mã nguồn gọn sạch, nén ảnh tự động, không nhồi tiện ích thừa.</p>
+          <h3>Bố cục rõ ràng, dễ xem &amp; dễ chốt đơn trên điện thoại</h3>
+          <p>Hơn 80% khách hàng xem trang bằng điện thoại — sản phẩm, dịch vụ và nút liên hệ luôn đặt đúng tầm mắt.</p>
         </div>
         <div class="ui-box">
           <div class="vitals-row">
-            <div class="vital-cell"><b>99</b><span>Hiệu năng</span></div>
-            <div class="vital-cell"><b>100</b><span>Tìm kiếm</span></div>
-            <div class="vital-cell"><b>100</b><span>Tiêu chuẩn</span></div>
-            <div class="vital-cell"><b>0,4s</b><span>Phản hồi</span></div>
+            <div class="vital-cell"><b>80%+</b><span>Khách di động</span></div>
+            <div class="vital-cell"><b>1 chạm</b><span>Mở Zalo / Gọi</span></div>
+            <div class="vital-cell"><b>Rõ nét</b><span>Mọi màn hình</span></div>
+            <div class="vital-cell"><b>Tối ưu</b><span>Tỷ lệ chốt đơn</span></div>
           </div>
           <div class="bar-compare">
             <div class="bar-row">
-              <div><span>Kiến trúc SyncViet</span><span class="mono" style="color:#8AD4B2">0,42 giây</span></div>
-              <div class="bar-track"><div class="bar-fill-fast"></div></div>
+              <div><span>Giao diện thiết kế tại SyncViet</span><span class="mono" style="color:#8AD4B2">Dễ xem · Giữ chân khách</span></div>
+              <div class="bar-track"><div class="bar-fill-fast" style="width:92%"></div></div>
             </div>
             <div class="bar-row">
-              <div><span style="color:#A3A297">Mẫu kéo thả đại trà</span><span class="mono" style="color:#A3A297">4,10 giây</span></div>
-              <div class="bar-track"><div class="bar-fill-slow"></div></div>
+              <div><span style="color:#A3A297">Trang rối bố cục, chữ nhỏ</span><span class="mono" style="color:#A3A297">Khách dễ thoát sớm</span></div>
+              <div class="bar-track"><div class="bar-fill-slow" style="width:36%"></div></div>
             </div>
           </div>
         </div>
@@ -840,13 +831,13 @@ $steps = [
             <span>03 · THÔNG BÁO TỨC THÌ</span>
             <span class="specimen-tag">Tích hợp sẵn</span>
           </div>
-          <h3>Báo đơn &amp; khách mới về điện thoại trong 1 giây</h3>
-          <p>Gửi thông báo trực tiếp về điện thoại ngay khi khách vừa bấm gửi biểu mẫu.</p>
+          <h3>Báo đơn &amp; khách mới về điện thoại tức thì</h3>
+          <p>Gửi thông báo trực tiếp về điện thoại ngay khi khách vừa bấm gửi biểu mẫu để bạn tư vấn kịp lúc.</p>
         </div>
         <div class="ui-box">
           <div class="lead-head">
             <b><span class="pulse-dot" aria-hidden="true"></span>Khách hàng vừa đăng ký tư vấn</b>
-            <span>0,6 giây</span>
+            <span>Tức thì</span>
           </div>
           <dl class="lead-grid">
             <dt>Khách hàng</dt><dd>Trần Quốc Bảo · <span class="mono">0908 ··· 868</span></dd>
@@ -903,15 +894,6 @@ $steps = [
           </div>
         </article>
       <?php endforeach; ?>
-    </div>
-
-    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:18px">
-      <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
-      <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
-      <div class="row">
-        <button type="button" onclick="window.svResetFilter && window.svResetFilter('homeDemoFilter')" class="btn btn-ghost">Xem tất cả mẫu</button>
-        <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
-      </div>
     </div>
   </div>
 </section>

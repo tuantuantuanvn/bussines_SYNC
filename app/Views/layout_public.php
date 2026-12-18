@@ -76,7 +76,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=30">
+  <link rel="stylesheet" href="/assets/site.css?v=31">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -711,7 +711,7 @@ $nav = $activeNav ?? '';
           },
           {
             name: 'search_articles',
-            description: 'Tìm bài viết kiến thức về thiết kế trang web, tốc độ tải và tối ưu tìm kiếm Google trên SyncViet.',
+            description: 'Tìm bài viết kiến thức về thiết kế trang web, trải nghiệm khách hàng và tối ưu tìm kiếm Google trên SyncViet.',
             inputSchema: {
               type: 'object',
               properties: {

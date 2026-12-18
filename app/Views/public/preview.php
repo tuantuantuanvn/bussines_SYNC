@@ -20,7 +20,7 @@ $demoTitle = Helpers::vietnamizePublicText((string) ($demo['title'] ?? ''));
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=7">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=7">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=30">
+  <link rel="stylesheet" href="/assets/site.css?v=31">
 </head>
 <body class="pv">
   <header class="pv-bar">

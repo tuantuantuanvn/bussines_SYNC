@@ -34,7 +34,7 @@ $hours = trim($settings['working_hours'] ?? '08:00 – 22:00 (Thứ 2 – Chủ 
       <div class="prose" style="margin-top:0">
         <h2 style="font:800 22px/1.3 var(--display);color:var(--ink)">1. SyncViet làm gì?</h2>
         <p><strong><?= $e($siteName) ?></strong> là đơn vị chuyên thiết kế, lập trình và vận hành trọn gói trang web cho cá nhân kinh doanh, cửa hàng bán lẻ và doanh nghiệp tại Việt Nam. Hiện hệ thống đã xây dựng kho <strong><?= (int) $totalDemos ?> mẫu giao diện chạy thử thực tế</strong> phủ rộng <strong><?= (int) $totalIndustries ?> nhóm ngành nghề</strong>, giúp khách hàng trải nghiệm trực tiếp trên máy tính và điện thoại trước khi quyết định triển khai.</p>
-        <p>Ngoài thiết kế trang web mới (trang đích chạy quảng cáo, trang giới thiệu doanh nghiệp, trang bán hàng, hệ thống quản lý riêng), SyncViet còn nhận khắc phục lỗi kỹ thuật, làm mới giao diện di động, tối ưu tốc độ tải trang và tích hợp thanh toán chuyển khoản tự động (SePay, VietQR), báo đơn tức thì qua Telegram &amp; Zalo.</p>
+        <p>Ngoài thiết kế trang web mới (trang đích chạy quảng cáo, trang giới thiệu doanh nghiệp, trang bán hàng, hệ thống quản lý riêng), SyncViet còn nhận khắc phục lỗi kỹ thuật, làm mới giao diện di động, tối ưu trải nghiệm khách hàng và tích hợp thanh toán chuyển khoản tự động (SePay, VietQR), báo đơn tức thì qua Telegram &amp; Zalo.</p>
 
         <h2 style="font:800 22px/1.3 var(--display);color:var(--ink);margin-top:10px">2. Mô hình bàn giao &amp; đồng hành dài hạn</h2>
         <p>Khác với mô hình giao mã nguồn rời rạc rồi để khách hàng tự xử lý khi phát sinh sự cố kỹ thuật, SyncViet triển khai mô hình <strong>vận hành &amp; bảo trì tập trung trọn gói</strong>:</p>

@@ -393,7 +393,7 @@ final class PublicController
         $this->render('public/blog', [
             'seoPage' => 'blog',
             'seoTitle' => 'Kiến thức Thiết kế Trang web & Tối ưu tìm kiếm — '.Settings::get('site_name', 'SyncViet'),
-            'seoDesc' => 'Chia sẻ kinh nghiệm xây dựng trang web bán hàng, tối ưu tốc độ tải trang, tìm kiếm Google và chuyển đổi quảng cáo hiệu quả.',
+            'seoDesc' => 'Chia sẻ kinh nghiệm xây dựng trang web bán hàng, tối ưu trải nghiệm khách hàng, tìm kiếm Google và chuyển đổi quảng cáo hiệu quả.',
             'canonical' => Helpers::baseUrl().'/bai-viet',
             'markdownAltUrl' => Helpers::baseUrl().'/bai-viet.md',
             'activeNav' => 'blog',

@@ -213,7 +213,7 @@ final class AgentReadiness
             [
                 'name' => 'search_articles',
                 'title' => 'Tìm bài viết kiến thức thiết kế web & SEO',
-                'description' => 'Tìm kiếm các bài viết chuyên môn về thiết kế trang web, tốc độ tải, chuyển đổi quảng cáo và SEO tại SyncViet.',
+                'description' => 'Tìm kiếm các bài viết chuyên môn về thiết kế trang web, trải nghiệm khách hàng, chuyển đổi quảng cáo và SEO tại SyncViet.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -603,7 +603,7 @@ final class AgentReadiness
             '',
             '## Mô hình dịch vụ',
             '- Thiết kế và lập trình trang web trọn gói theo nhận diện thương hiệu riêng (trang đích quảng cáo, trang doanh nghiệp, trang bán hàng, hệ thống quản lý lập trình riêng).',
-            '- Nhận sửa lỗi, làm mới giao diện, tối ưu tốc độ tải và tích hợp thanh toán tự động (SePay, VietQR), báo đơn Telegram cho trang web có sẵn.',
+            '- Nhận sửa lỗi, làm mới giao diện, tối ưu trải nghiệm người dùng và tích hợp thanh toán tự động (SePay, VietQR), báo đơn Telegram cho trang web có sẵn.',
             '- SyncViet trực tiếp lưu trữ vận hành, sao lưu dữ liệu định kỳ, bảo trì kỹ thuật và bảo hành 12 tháng.',
             '',
             '## Trang chính & Pháp lý',
@@ -683,7 +683,7 @@ final class AgentReadiness
         $lines = [
             '# Kho Giao Diện Mẫu Thực Tế — '.$siteName,
             '',
-            '> Tổng cộng '.$total.' mẫu giao diện đã chuẩn hóa tốc độ và cấu trúc tìm kiếm.',
+            '> Tổng cộng '.$total.' mẫu giao diện được thiết kế chỉn chu, tối ưu trải nghiệm khách hàng và cấu trúc tìm kiếm.',
             '',
         ];
         foreach ($demos as $d) {
@@ -820,7 +820,7 @@ final class AgentReadiness
                 '',
                 '## Dịch vụ cốt lõi',
                 '- Thiết kế mới trang đích chạy quảng cáo, trang giới thiệu doanh nghiệp, trang bán hàng và hệ thống quản lý lập trình riêng.',
-                '- Sửa lỗi, tối ưu tốc độ tải trang, làm mới giao diện di động và tích hợp SePay, VietQR, báo đơn Telegram cho trang web có sẵn.',
+                '- Sửa lỗi, tối ưu trải nghiệm khách hàng, làm mới giao diện di động và tích hợp SePay, VietQR, báo đơn Telegram cho trang web có sẵn.',
                 '- Vận hành trọn gói gồm lưu trữ máy chủ, sao lưu dữ liệu, chứng chỉ bảo mật và bảo trì kỹ thuật 12 tháng.',
                 '',
                 '## Liên kết liên quan',

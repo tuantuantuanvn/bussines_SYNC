@@ -36,7 +36,7 @@ $domainByCategory = [
   <div class="wrap">
     <span class="eyebrow">Kho mẫu thực tế</span>
     <h1 class="h1">Hệ thống giao diện mẫu cho <em>từng ngành</em> kinh doanh.</h1>
-    <p class="lead">Hiện có <strong><?= (int) $total ?> mẫu giao diện</strong> đã chuẩn hóa tốc độ và cấu trúc tìm kiếm. Nhấn vào từng mẫu để xem chi tiết tính năng, chạy thử trực tiếp hoặc yêu cầu tùy biến theo thương hiệu riêng.</p>
+    <p class="lead">Hiện có <strong><?= (int) $total ?> mẫu giao diện</strong> được thiết kế chỉn chu, tối ưu trải nghiệm khách hàng và cấu trúc tìm kiếm. Nhấn vào từng mẫu để xem chi tiết tính năng, chạy thử trực tiếp hoặc yêu cầu tùy biến theo thương hiệu riêng.</p>
 
     <?php
       $industry = isset($industry) && is_string($industry) ? $industry : 'all';

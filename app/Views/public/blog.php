@@ -26,7 +26,7 @@ $assetImg = static function (string $url): string {
   <div class="wrap">
     <span class="eyebrow">Góc chuyên môn</span>
     <h1 class="h1">Kinh nghiệm thiết kế trang web, tìm kiếm &amp; <em>tối ưu chuyển đổi.</em></h1>
-    <p class="lead">Chia sẻ thực tế về kiến trúc trang web tốc độ cao, danh mục tối ưu tìm kiếm Google và cách xây dựng trang đích thuyết phục khách hàng doanh nghiệp.</p>
+    <p class="lead">Chia sẻ thực tế về thiết kế trang web thu hút khách hàng, tối ưu tìm kiếm Google và cách xây dựng trang đích nâng cao tỷ lệ chuyển đổi cho doanh nghiệp.</p>
 
     <?php
       $blogFilterItems = [
