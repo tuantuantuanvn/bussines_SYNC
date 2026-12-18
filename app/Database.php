@@ -610,5 +610,6 @@ final class Database
         }
         // Ensure industries table & default 17 industries are ready
         Industries::ensureSchema();
+        Contracts::ensureSchema();
     }
 }

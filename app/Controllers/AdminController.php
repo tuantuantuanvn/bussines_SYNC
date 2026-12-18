@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SyncViet\Controllers;
 
 use SyncViet\Auth;
+use SyncViet\Contracts;
 use SyncViet\Database;
 use SyncViet\Helpers;
 use SyncViet\Industries;
@@ -699,6 +700,527 @@ final class AdminController
         Helpers::redirect('/admin/industries');
     }
 
+    // ==================== CONTRACTS & QUOTES ====================
+
+    public function contractsIndex(): void
+    {
+        $admin = Auth::requireAdmin();
+        Contracts::ensureSchema();
+        $pdo = Database::pdo();
+
+        $statusFilter = trim((string) ($_GET['status'] ?? 'all'));
+        if ($statusFilter !== 'all' && ! array_key_exists($statusFilter, Contracts::statuses())) {
+            $statusFilter = 'all';
+        }
+
+        if ($statusFilter !== 'all') {
+            $stmt = $pdo->prepare('SELECT * FROM contracts WHERE status = ? ORDER BY id DESC');
+            $stmt->execute([$statusFilter]);
+            $contracts = $stmt->fetchAll();
+        } else {
+            $contracts = $pdo->query('SELECT * FROM contracts ORDER BY id DESC')->fetchAll();
+        }
+
+        $allRows = $pdo->query('SELECT status, total_amount, deposit_amount, deposit_paid, final_paid FROM contracts')->fetchAll();
+        $summary = [
+            'total_count' => count($allRows),
+            'signed_count' => 0,
+            'signed_value' => 0,
+            'collected_value' => 0,
+        ];
+        foreach ($allRows as $r) {
+            $st = (string) ($r['status'] ?? '');
+            $tot = (int) ($r['total_amount'] ?? 0);
+            $dep = (int) ($r['deposit_amount'] ?? 0);
+            if (in_array($st, ['signed', 'in_progress', 'completed'], true)) {
+                $summary['signed_count']++;
+                $summary['signed_value'] += $tot;
+            }
+            if (! empty($r['final_paid'])) {
+                $summary['collected_value'] += $tot;
+            } elseif (! empty($r['deposit_paid'])) {
+                $summary['collected_value'] += $dep;
+            }
+        }
+
+        $this->render('admin/contracts', [
+            'pageTitle' => 'Hợp đồng & Bảng giá Online',
+            'activeMenu' => 'contracts',
+            'admin' => $admin,
+            'contracts' => $contracts,
+            'statusFilter' => $statusFilter,
+            'summary' => $summary,
+            'baseUrl' => Helpers::baseUrl(),
+        ]);
+    }
+
+    public function contractCreateForm(): void
+    {
+        $admin = Auth::requireAdmin();
+        Contracts::ensureSchema();
+        $settings = Settings::all();
+
+        $defaultContract = [
+            'id' => 0,
+            'contract_code' => Contracts::generateCode(),
+            'access_token' => '',
+            'title' => 'HỢP ĐỒNG DỊCH VỤ THIẾT KẾ & VẬN HÀNH WEBSITE',
+            'project_name' => '',
+            'contract_date' => date('Y-m-d'),
+            'valid_until' => date('Y-m-d', strtotime('+14 days')),
+            'delivery_estimate' => '5 – 7 ngày làm việc',
+            'client_name' => '',
+            'client_company' => '',
+            'client_phone' => '',
+            'client_email' => '',
+            'client_id_number' => '',
+            'client_address' => '',
+            'provider_name' => $settings['contract_provider_name'] ?? ($settings['site_name'] ?? 'SyncViet'),
+            'provider_rep' => $settings['contract_provider_rep'] ?? ($admin['name'] ?? ''),
+            'provider_id_number' => $settings['contract_provider_id'] ?? '',
+            'provider_phone' => $settings['hotline'] ?? '',
+            'provider_email' => $settings['email'] ?? '',
+            'provider_address' => $settings['address'] ?? 'TP. Hồ Chí Minh, Việt Nam',
+            'items' => Contracts::presetTemplates()['landing']['items'],
+            'discount_amount' => 0,
+            'discount_note' => '',
+            'deposit_percent' => 50,
+            'deposit_paid' => 0,
+            'final_paid' => 0,
+            'renewal_price' => 500000,
+            'renewal_note' => 'Bao gồm gia hạn lưu trữ máy chủ, chứng chỉ bảo mật HTTPS, sao lưu dữ liệu & bảo trì kỹ thuật 12 tháng',
+            'bank_bin' => $settings['contract_bank_bin'] ?? '',
+            'bank_name' => $settings['contract_bank_name'] ?? '',
+            'bank_account' => $settings['contract_bank_account'] ?? '',
+            'bank_holder' => $settings['contract_bank_holder'] ?? '',
+            'clauses' => Contracts::defaultClauses(),
+            'status' => 'sent',
+            'provider_signed_name' => $settings['contract_provider_rep'] ?? ($settings['site_name'] ?? 'SyncViet'),
+            'admin_note' => '',
+        ];
+
+        $this->render('admin/contract_form', [
+            'pageTitle' => 'Tạo Hợp đồng & Bảng giá mới',
+            'activeMenu' => 'contracts',
+            'admin' => $admin,
+            'contract' => $defaultContract,
+            'isEdit' => false,
+            'baseUrl' => Helpers::baseUrl(),
+        ]);
+    }
+
+    public function contractStore(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/contracts');
+        Contracts::ensureSchema();
+
+        $data = $this->extractContractPayload(null);
+        if ($data['error'] !== null) {
+            Helpers::flash('error', (string) $data['error']);
+            Helpers::redirect('/admin/contracts/create');
+        }
+
+        $pdo = Database::ensureConnected();
+        $now = date('Y-m-d H:i:s');
+        $token = Contracts::generateAccessToken();
+
+        $stmt = $pdo->prepare('
+            INSERT INTO contracts (
+                contract_code, access_token, title, project_name, contract_date, valid_until, delivery_estimate,
+                client_name, client_company, client_phone, client_email, client_id_number, client_address,
+                provider_name, provider_rep, provider_id_number, provider_phone, provider_email, provider_address,
+                items_json, discount_amount, discount_note, subtotal_amount, total_amount,
+                deposit_percent, deposit_amount, deposit_paid, deposit_paid_at, final_paid, final_paid_at,
+                renewal_price, renewal_note, bank_bin, bank_name, bank_account, bank_holder,
+                clauses_json, status, provider_signed_name, admin_note, created_at, updated_at
+            ) VALUES (
+                ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?
+            )
+        ');
+        $stmt->execute([
+            $data['contract_code'],
+            $token,
+            $data['title'],
+            $data['project_name'],
+            $data['contract_date'],
+            $data['valid_until'],
+            $data['delivery_estimate'],
+            $data['client_name'],
+            $data['client_company'],
+            $data['client_phone'],
+            $data['client_email'],
+            $data['client_id_number'],
+            $data['client_address'],
+            $data['provider_name'],
+            $data['provider_rep'],
+            $data['provider_id_number'],
+            $data['provider_phone'],
+            $data['provider_email'],
+            $data['provider_address'],
+            $data['items_json'],
+            $data['discount_amount'],
+            $data['discount_note'],
+            $data['subtotal_amount'],
+            $data['total_amount'],
+            $data['deposit_percent'],
+            $data['deposit_amount'],
+            $data['deposit_paid'],
+            $data['deposit_paid'] ? $now : null,
+            $data['final_paid'],
+            $data['final_paid'] ? $now : null,
+            $data['renewal_price'],
+            $data['renewal_note'],
+            $data['bank_bin'],
+            $data['bank_name'],
+            $data['bank_account'],
+            $data['bank_holder'],
+            $data['clauses_json'],
+            $data['status'],
+            $data['provider_signed_name'],
+            $data['admin_note'],
+            $now,
+            $now,
+        ]);
+
+        $newId = (int) $pdo->lastInsertId();
+        Helpers::flash('success', 'Đã tạo hợp đồng '.$data['contract_code'].'! Bạn có thể sao chép link gửi trực tiếp cho khách.');
+        Helpers::redirect("/admin/contracts/{$newId}/edit");
+    }
+
+    public function contractEditForm(int $id): void
+    {
+        $admin = Auth::requireAdmin();
+        Contracts::ensureSchema();
+        $stmt = Database::pdo()->prepare('SELECT * FROM contracts WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+
+        if (! $row) {
+            Helpers::flash('error', 'Không tìm thấy hợp đồng này.');
+            Helpers::redirect('/admin/contracts');
+        }
+
+        $row['items'] = Contracts::decodeItems((string) ($row['items_json'] ?? '[]'));
+        $row['clauses'] = Contracts::decodeClauses((string) ($row['clauses_json'] ?? '[]'));
+
+        $this->render('admin/contract_form', [
+            'pageTitle' => 'Chỉnh sửa Hợp đồng '.$row['contract_code'],
+            'activeMenu' => 'contracts',
+            'admin' => $admin,
+            'contract' => $row,
+            'isEdit' => true,
+            'baseUrl' => Helpers::baseUrl(),
+        ]);
+    }
+
+    public function contractUpdate(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/contracts');
+        Contracts::ensureSchema();
+
+        $pdo = Database::ensureConnected();
+        $stmt = $pdo->prepare('SELECT * FROM contracts WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $existing = $stmt->fetch();
+        if (! $existing) {
+            Helpers::flash('error', 'Không tìm thấy hợp đồng.');
+            Helpers::redirect('/admin/contracts');
+        }
+
+        $data = $this->extractContractPayload($existing);
+        if ($data['error'] !== null) {
+            Helpers::flash('error', (string) $data['error']);
+            Helpers::redirect("/admin/contracts/{$id}/edit");
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $depositPaidAt = $data['deposit_paid']
+            ? ($existing['deposit_paid_at'] ?: $now)
+            : null;
+        $finalPaidAt = $data['final_paid']
+            ? ($existing['final_paid_at'] ?: $now)
+            : null;
+
+        $pdo->prepare('
+            UPDATE contracts SET
+                contract_code = ?, title = ?, project_name = ?, contract_date = ?, valid_until = ?, delivery_estimate = ?,
+                client_name = ?, client_company = ?, client_phone = ?, client_email = ?, client_id_number = ?, client_address = ?,
+                provider_name = ?, provider_rep = ?, provider_id_number = ?, provider_phone = ?, provider_email = ?, provider_address = ?,
+                items_json = ?, discount_amount = ?, discount_note = ?, subtotal_amount = ?, total_amount = ?,
+                deposit_percent = ?, deposit_amount = ?, deposit_paid = ?, deposit_paid_at = ?, final_paid = ?, final_paid_at = ?,
+                renewal_price = ?, renewal_note = ?, bank_bin = ?, bank_name = ?, bank_account = ?, bank_holder = ?,
+                clauses_json = ?, status = ?, provider_signed_name = ?, admin_note = ?, updated_at = ?
+            WHERE id = ?
+        ')->execute([
+            $data['contract_code'],
+            $data['title'],
+            $data['project_name'],
+            $data['contract_date'],
+            $data['valid_until'],
+            $data['delivery_estimate'],
+            $data['client_name'],
+            $data['client_company'],
+            $data['client_phone'],
+            $data['client_email'],
+            $data['client_id_number'],
+            $data['client_address'],
+            $data['provider_name'],
+            $data['provider_rep'],
+            $data['provider_id_number'],
+            $data['provider_phone'],
+            $data['provider_email'],
+            $data['provider_address'],
+            $data['items_json'],
+            $data['discount_amount'],
+            $data['discount_note'],
+            $data['subtotal_amount'],
+            $data['total_amount'],
+            $data['deposit_percent'],
+            $data['deposit_amount'],
+            $data['deposit_paid'],
+            $depositPaidAt,
+            $data['final_paid'],
+            $finalPaidAt,
+            $data['renewal_price'],
+            $data['renewal_note'],
+            $data['bank_bin'],
+            $data['bank_name'],
+            $data['bank_account'],
+            $data['bank_holder'],
+            $data['clauses_json'],
+            $data['status'],
+            $data['provider_signed_name'],
+            $data['admin_note'],
+            $now,
+            $id,
+        ]);
+
+        Helpers::flash('success', 'Đã lưu cập nhật hợp đồng '.$data['contract_code'].'. Link gửi khách đã tự động đồng bộ nội dung mới nhất!');
+        Helpers::redirect("/admin/contracts/{$id}/edit");
+    }
+
+    public function contractResetSignature(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/contracts');
+        Contracts::ensureSchema();
+
+        Database::ensureConnected()->prepare("
+            UPDATE contracts
+            SET client_signed_name = NULL, client_signature_data = NULL, client_signed_note = NULL,
+                client_signed_at = NULL, client_signed_ip = NULL, status = 'sent', updated_at = ?
+            WHERE id = ?
+        ")->execute([date('Y-m-d H:i:s'), $id]);
+
+        Helpers::flash('success', 'Đã mở khóa chữ ký — khách hàng có thể xem bản cập nhật và ký xác nhận lại.');
+        Helpers::redirect("/admin/contracts/{$id}/edit");
+    }
+
+    public function contractDuplicate(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/contracts');
+        Contracts::ensureSchema();
+
+        $pdo = Database::ensureConnected();
+        $stmt = $pdo->prepare('SELECT * FROM contracts WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $src = $stmt->fetch();
+        if (! $src) {
+            Helpers::flash('error', 'Không tìm thấy hợp đồng để nhân bản.');
+            Helpers::redirect('/admin/contracts');
+        }
+
+        $newCode = Contracts::generateCode();
+        $newToken = Contracts::generateAccessToken();
+        $now = date('Y-m-d H:i:s');
+
+        $items = Contracts::decodeItems((string) ($src['items_json'] ?? '[]'));
+        foreach ($items as &$it) {
+            $it['status'] = 'pending';
+        }
+        unset($it);
+
+        $pdo->prepare('
+            INSERT INTO contracts (
+                contract_code, access_token, title, project_name, contract_date, valid_until, delivery_estimate,
+                client_name, client_company, client_phone, client_email, client_id_number, client_address,
+                provider_name, provider_rep, provider_id_number, provider_phone, provider_email, provider_address,
+                items_json, discount_amount, discount_note, subtotal_amount, total_amount,
+                deposit_percent, deposit_amount, deposit_paid, deposit_paid_at, final_paid, final_paid_at,
+                renewal_price, renewal_note, bank_bin, bank_name, bank_account, bank_holder,
+                clauses_json, status, provider_signed_name, admin_note, created_at, updated_at
+            ) VALUES (
+                ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?,
+                ?, ?, 0, NULL, 0, NULL,
+                ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?
+            )
+        ')->execute([
+            $newCode,
+            $newToken,
+            (string) $src['title'],
+            (string) $src['project_name'].' (Bản sao)',
+            date('Y-m-d'),
+            date('Y-m-d', strtotime('+14 days')),
+            (string) ($src['delivery_estimate'] ?? ''),
+            (string) $src['client_name'],
+            $src['client_company'],
+            $src['client_phone'],
+            $src['client_email'],
+            $src['client_id_number'],
+            $src['client_address'],
+            (string) $src['provider_name'],
+            $src['provider_rep'],
+            $src['provider_id_number'],
+            $src['provider_phone'],
+            $src['provider_email'],
+            $src['provider_address'],
+            json_encode($items, JSON_UNESCAPED_UNICODE) ?: '[]',
+            (int) $src['discount_amount'],
+            $src['discount_note'],
+            (int) $src['subtotal_amount'],
+            (int) $src['total_amount'],
+            (int) $src['deposit_percent'],
+            (int) $src['deposit_amount'],
+            (int) $src['renewal_price'],
+            $src['renewal_note'],
+            $src['bank_bin'],
+            $src['bank_name'],
+            $src['bank_account'],
+            $src['bank_holder'],
+            (string) $src['clauses_json'],
+            'draft',
+            $src['provider_signed_name'],
+            $src['admin_note'],
+            $now,
+            $now,
+        ]);
+
+        $newId = (int) $pdo->lastInsertId();
+        Helpers::flash('success', 'Đã nhân bản sang hợp đồng mới '.$newCode.'! Bạn có thể sửa tên khách và giá ngay.');
+        Helpers::redirect("/admin/contracts/{$newId}/edit");
+    }
+
+    public function contractDelete(int $id): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/contracts');
+        Contracts::ensureSchema();
+
+        Database::ensureConnected()->prepare('DELETE FROM contracts WHERE id = ?')->execute([$id]);
+        Helpers::flash('success', 'Đã xóa hợp đồng.');
+        Helpers::redirect('/admin/contracts');
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $existing
+     * @return array<string, mixed>
+     */
+    private function extractContractPayload(?array $existing): array
+    {
+        $pdo = Database::ensureConnected();
+        $rawCode = strtoupper(trim((string) ($_POST['contract_code'] ?? '')));
+        $code = preg_replace('/[^A-Z0-9\-_]/', '', $rawCode) ?? '';
+        if ($code === '') {
+            $code = Contracts::generateCode();
+        }
+        $ignoreId = $existing !== null ? (int) $existing['id'] : 0;
+        $chk = $pdo->prepare('SELECT COUNT(*) FROM contracts WHERE contract_code = ? AND id != ?');
+        $chk->execute([$code, $ignoreId]);
+        if ((int) $chk->fetchColumn() > 0) {
+            return ['error' => 'Mã hợp đồng "'.$code.'" đã tồn tại. Vui lòng chọn mã khác.'];
+        }
+
+        $title = mb_substr(trim((string) ($_POST['title'] ?? 'HỢP ĐỒNG DỊCH VỤ THIẾT KẾ & VẬN HÀNH WEBSITE')), 0, 220);
+        $projectName = mb_substr(trim((string) ($_POST['project_name'] ?? '')), 0, 220);
+        $clientName = mb_substr(trim((string) ($_POST['client_name'] ?? '')), 0, 160);
+        $providerName = mb_substr(trim((string) ($_POST['provider_name'] ?? Settings::get('site_name', 'SyncViet'))), 0, 160);
+
+        if ($projectName === '' || $clientName === '') {
+            return ['error' => 'Vui lòng nhập Tên dự án và Tên khách hàng (Bên A).'];
+        }
+
+        $itemsJsonRaw = (string) ($_POST['items_payload'] ?? '[]');
+        $decodedItems = json_decode($itemsJsonRaw, true);
+        $items = Contracts::normalizeItems(is_array($decodedItems) ? $decodedItems : []);
+        if ($items === []) {
+            return ['error' => 'Bảng kê hạng mục cần ít nhất 1 dòng có tên hạng mục.'];
+        }
+
+        $clausesJsonRaw = (string) ($_POST['clauses_payload'] ?? '[]');
+        $decodedClauses = json_decode($clausesJsonRaw, true);
+        $clauses = Contracts::normalizeClauses(is_array($decodedClauses) ? $decodedClauses : []);
+
+        $discount = (int) (preg_replace('/[^\d]/', '', (string) ($_POST['discount_amount'] ?? '0')) ?? '0');
+        $depositPct = (int) ($_POST['deposit_percent'] ?? 50);
+        $totals = Contracts::computeTotals($items, $discount, $depositPct);
+        $renewalPrice = (int) (preg_replace('/[^\d]/', '', (string) ($_POST['renewal_price'] ?? '0')) ?? '0');
+
+        $status = trim((string) ($_POST['status'] ?? 'sent'));
+        if (! array_key_exists($status, Contracts::statuses())) {
+            $status = 'sent';
+        }
+
+        $bankBin = trim((string) ($_POST['bank_bin'] ?? ''));
+        $bankName = trim((string) ($_POST['bank_name'] ?? ''));
+        if ($bankName === '' && $bankBin !== '' && isset(Contracts::supportedBanks()[$bankBin])) {
+            $bankName = Contracts::supportedBanks()[$bankBin];
+        }
+
+        return [
+            'error' => null,
+            'contract_code' => mb_substr($code, 0, 40),
+            'title' => $title !== '' ? $title : 'HỢP ĐỒNG DỊCH VỤ THIẾT KẾ & VẬN HÀNH WEBSITE',
+            'project_name' => $projectName,
+            'contract_date' => mb_substr(trim((string) ($_POST['contract_date'] ?? date('Y-m-d'))), 0, 30),
+            'valid_until' => mb_substr(trim((string) ($_POST['valid_until'] ?? '')), 0, 30) ?: null,
+            'delivery_estimate' => mb_substr(trim((string) ($_POST['delivery_estimate'] ?? '')), 0, 120),
+            'client_name' => $clientName,
+            'client_company' => mb_substr(trim((string) ($_POST['client_company'] ?? '')), 0, 200) ?: null,
+            'client_phone' => mb_substr(trim((string) ($_POST['client_phone'] ?? '')), 0, 60) ?: null,
+            'client_email' => mb_substr(trim((string) ($_POST['client_email'] ?? '')), 0, 160) ?: null,
+            'client_id_number' => mb_substr(trim((string) ($_POST['client_id_number'] ?? '')), 0, 60) ?: null,
+            'client_address' => mb_substr(trim((string) ($_POST['client_address'] ?? '')), 0, 255) ?: null,
+            'provider_name' => $providerName !== '' ? $providerName : 'SyncViet',
+            'provider_rep' => mb_substr(trim((string) ($_POST['provider_rep'] ?? '')), 0, 160) ?: null,
+            'provider_id_number' => mb_substr(trim((string) ($_POST['provider_id_number'] ?? '')), 0, 60) ?: null,
+            'provider_phone' => mb_substr(trim((string) ($_POST['provider_phone'] ?? '')), 0, 60) ?: null,
+            'provider_email' => mb_substr(trim((string) ($_POST['provider_email'] ?? '')), 0, 160) ?: null,
+            'provider_address' => mb_substr(trim((string) ($_POST['provider_address'] ?? '')), 0, 255) ?: null,
+            'items_json' => json_encode($items, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]',
+            'discount_amount' => $totals['discount'],
+            'discount_note' => mb_substr(trim((string) ($_POST['discount_note'] ?? '')), 0, 200) ?: null,
+            'subtotal_amount' => $totals['subtotal'],
+            'total_amount' => $totals['total'],
+            'deposit_percent' => $totals['deposit_percent'],
+            'deposit_amount' => $totals['deposit_amount'],
+            'deposit_paid' => isset($_POST['deposit_paid']) ? 1 : 0,
+            'final_paid' => isset($_POST['final_paid']) ? 1 : 0,
+            'renewal_price' => max(0, $renewalPrice),
+            'renewal_note' => mb_substr(trim((string) ($_POST['renewal_note'] ?? '')), 0, 255) ?: null,
+            'bank_bin' => mb_substr($bankBin, 0, 30) ?: null,
+            'bank_name' => mb_substr($bankName, 0, 120) ?: null,
+            'bank_account' => mb_substr(trim((string) ($_POST['bank_account'] ?? '')), 0, 60) ?: null,
+            'bank_holder' => mb_substr(trim((string) ($_POST['bank_holder'] ?? '')), 0, 140) ?: null,
+            'clauses_json' => json_encode($clauses, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]',
+            'status' => $status,
+            'provider_signed_name' => mb_substr(trim((string) ($_POST['provider_signed_name'] ?? '')), 0, 160) ?: null,
+            'admin_note' => trim((string) ($_POST['admin_note'] ?? '')) ?: null,
+        ];
+    }
+
     // ==================== LEADS ====================
 
     public function leadsIndex(): void
@@ -1054,6 +1576,8 @@ final class AdminController
             'hotline', 'zalo', 'telegram', 'email', 'facebook', 'address', 'working_hours',
             'telegram_bot_token', 'telegram_chat_id',
             'ga4_measurement_id', 'gsc_verification_meta', 'bing_verification_meta', 'coccoc_verification_meta',
+            'contract_provider_name', 'contract_provider_rep', 'contract_provider_id',
+            'contract_bank_bin', 'contract_bank_name', 'contract_bank_account', 'contract_bank_holder',
         ];
 
         $pairs = [];

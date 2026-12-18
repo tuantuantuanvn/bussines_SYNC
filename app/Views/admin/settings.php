@@ -94,6 +94,44 @@ $e = static fn (?string $s): string => Helpers::e($s);
       </div>
     </div>
 
+    <hr class="border-slate-100">
+
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900">4. Thông tin mặc định Hợp đồng (Bên B) &amp; Thanh toán VietQR</h2>
+      <p class="mt-1 text-xs text-slate-500">Điền 1 lần tại đây — mỗi khi tạo hợp đồng mới ở mục <strong>Hợp đồng &amp; Báo giá</strong>, hệ thống tự điền sẵn (và vẫn cho phép sửa riêng từng hợp đồng).</p>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tên đơn vị / Thương hiệu (Bên B)</label>
+          <input type="text" name="contract_provider_name" value="<?= $e($settings['contract_provider_name'] ?? ($settings['site_name'] ?? 'SyncViet')) ?>" placeholder="VD: SyncViet Web Studio" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Người đại diện ký (Bên B)</label>
+          <input type="text" name="contract_provider_rep" value="<?= $e($settings['contract_provider_rep'] ?? '') ?>" placeholder="VD: Trần Thanh Tuấn" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">CCCD / Mã số thuế (tùy chọn)</label>
+          <input type="text" name="contract_provider_id" value="<?= $e($settings['contract_provider_id'] ?? '') ?>" placeholder="Số CCCD hoặc MST hộ kinh doanh" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ngân hàng tạo mã VietQR</label>
+          <?php $banks = \SyncViet\Contracts::supportedBanks(); $curBank = $settings['contract_bank_bin'] ?? ''; ?>
+          <select name="contract_bank_bin" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+            <?php foreach ($banks as $bCode => $bLabel): ?>
+              <option value="<?= $e($bCode) ?>" <?= $curBank === $bCode ? 'selected' : '' ?>><?= $e($bLabel) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Số tài khoản nhận thanh toán</label>
+          <input type="text" name="contract_bank_account" value="<?= $e($settings['contract_bank_account'] ?? '') ?>" placeholder="VD: 09123456789" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Chủ tài khoản (IN HOA không dấu)</label>
+          <input type="text" name="contract_bank_holder" value="<?= $e($settings['contract_bank_holder'] ?? '') ?>" placeholder="VD: TRAN THANH TUAN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+      </div>
+    </div>
+
     <button type="submit" class="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-700 cursor-pointer">
       Lưu toàn bộ cài đặt
     </button>

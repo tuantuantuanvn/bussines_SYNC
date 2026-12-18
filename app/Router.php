@@ -128,6 +128,16 @@ final class Router
 
             return;
         }
+        if ($isRead && preg_match('#^/(?:hop-dong|hd)/([a-f0-9]{12,48})$#i', $path, $m)) {
+            $public->contractShow(strtolower($m[1]));
+
+            return;
+        }
+        if ($method === 'POST' && preg_match('#^/(?:hop-dong|hd)/([a-f0-9]{12,48})/sign$#i', $path, $m)) {
+            $public->contractSign(strtolower($m[1]));
+
+            return;
+        }
         if ($method === 'POST' && ($path === '/lien-he' || $path === '/contact')) {
             $public->submitLead();
 
@@ -222,6 +232,48 @@ final class Router
         }
         if ($method === 'POST' && preg_match('#^/admin/industries/(\d+)/delete$#', $path, $m)) {
             $admin->industryDelete((int) $m[1]);
+
+            return;
+        }
+
+        // Admin Contracts & Online Proposals
+        if ($method === 'GET' && $path === '/admin/contracts') {
+            $admin->contractsIndex();
+
+            return;
+        }
+        if ($method === 'GET' && $path === '/admin/contracts/create') {
+            $admin->contractCreateForm();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/contracts/store') {
+            $admin->contractStore();
+
+            return;
+        }
+        if ($method === 'GET' && preg_match('#^/admin/contracts/(\d+)/edit$#', $path, $m)) {
+            $admin->contractEditForm((int) $m[1]);
+
+            return;
+        }
+        if ($method === 'POST' && preg_match('#^/admin/contracts/(\d+)/update$#', $path, $m)) {
+            $admin->contractUpdate((int) $m[1]);
+
+            return;
+        }
+        if ($method === 'POST' && preg_match('#^/admin/contracts/(\d+)/reset-signature$#', $path, $m)) {
+            $admin->contractResetSignature((int) $m[1]);
+
+            return;
+        }
+        if ($method === 'POST' && preg_match('#^/admin/contracts/(\d+)/duplicate$#', $path, $m)) {
+            $admin->contractDuplicate((int) $m[1]);
+
+            return;
+        }
+        if ($method === 'POST' && preg_match('#^/admin/contracts/(\d+)/delete$#', $path, $m)) {
+            $admin->contractDelete((int) $m[1]);
 
             return;
         }

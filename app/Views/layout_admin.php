@@ -16,6 +16,7 @@ $navItems = [
     ['key' => 'demos', 'label' => 'Kho mẫu giao diện', 'href' => '/admin/demos', 'badge' => 0],
     ['key' => 'industries', 'label' => 'Ngành nghề', 'href' => '/admin/industries', 'badge' => 0],
     ['key' => 'leads', 'label' => 'Khách báo giá', 'href' => '/admin/leads', 'badge' => $newLeadsBadge],
+    ['key' => 'contracts', 'label' => 'Hợp đồng & Báo giá', 'href' => '/admin/contracts', 'badge' => 0],
     ['key' => 'packages', 'label' => 'Các gói dịch vụ', 'href' => '/admin/packages', 'badge' => 0],
     ['key' => 'posts', 'label' => 'Bài viết chuyên môn', 'href' => '/admin/posts', 'badge' => 0],
     ['key' => 'seo', 'label' => 'SEO & Lập chỉ mục', 'href' => '/admin/seo', 'badge' => 0],
@@ -87,6 +88,38 @@ $navItems = [
       .sv-ind-row-grid{grid-template-columns:minmax(0,4fr) minmax(0,3fr) 150px 185px}
       .sv-ind-row-actions{justify-content:flex-end}
     }
+    .sv-ct-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    @media (min-width:900px){.sv-ct-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .sv-ct-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px 18px}
+    .sv-ct-kpi small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+    .sv-ct-kpi b{display:block;margin-top:6px;font-size:20px;font-weight:800;color:#0f172a}
+    .sv-ct-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px 20px;transition:border-color .18s}
+    .sv-ct-card:hover{border-color:#cbd5e1}
+    .sv-ct-badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;line-height:1.3;white-space:nowrap}
+    .sv-ct-st-draft{background:#f1f5f9;color:#475569}
+    .sv-ct-st-sent{background:#eff6ff;color:#1d4ed8}
+    .sv-ct-st-signed{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+    .sv-ct-st-in_progress{background:#fef3c7;color:#92400e}
+    .sv-ct-st-completed{background:#0f172a;color:#fff}
+    .sv-ct-st-cancelled{background:#fff1f2;color:#be123c}
+    .sv-ct-item-row{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;display:grid;gap:10px}
+    .sv-ct-item-top{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+    .sv-ct-item-bot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    @media (min-width:768px){
+      .sv-ct-item-top{grid-template-columns:minmax(0,2fr) minmax(0,2.4fr) 150px 120px}
+      .sv-ct-item-bot{grid-template-columns:minmax(0,1.6fr) 110px 80px 140px 130px auto}
+    }
+    .sv-ct-clause-row{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;display:grid;gap:8px}
+    .sv-ct-mini-btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:11.5px;font-weight:700;color:#334155;cursor:pointer}
+    .sv-ct-mini-btn:hover{background:#f1f5f9}
+    .sv-ct-mini-btn.is-del{border-color:#fecdd3;background:#fff1f2;color:#be123c}
+    .sv-ct-mini-btn.is-del:hover{background:#ffe4e6}
+    .sv-ct-total-bar{background:#0f172a;color:#f8fafc;border-radius:16px;padding:18px 20px;display:grid;gap:10px}
+    .sv-ct-total-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    @media (min-width:768px){.sv-ct-total-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .sv-ct-total-cell small{display:block;font-size:11px;color:#94a3b8}
+    .sv-ct-total-cell b{display:block;margin-top:4px;font-size:16px;font-weight:800;color:#fff}
+    .sv-ct-total-cell.is-main b{color:#6ee7b7;font-size:19px}
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased">

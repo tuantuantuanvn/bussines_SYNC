@@ -12,8 +12,8 @@ Options -Indexes
     RewriteCond %{REQUEST_URI} !^/\.well-known(/|$)
     RewriteRule "(^|/)\." - [F,L]
 
-    # Flag live demo sandboxes, preview shells & cron endpoint as noindex before serving static files
-    RewriteRule ^(live|preview|cron)(/|$) - [E=NOINDEX_ROUTE:1]
+    # Flag live demo sandboxes, preview shells, cron & private contracts as noindex before serving static files
+    RewriteRule ^(live|preview|cron|hop-dong|hd)(/|$) - [E=NOINDEX_ROUTE:1]
 
     # Serve existing static files directly
     RewriteCond %{REQUEST_FILENAME} -f [OR]

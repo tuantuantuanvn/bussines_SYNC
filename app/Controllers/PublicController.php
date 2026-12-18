@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SyncViet\Controllers;
 
 use SyncViet\AgentReadiness;
+use SyncViet\Auth;
+use SyncViet\Contracts;
 use SyncViet\Database;
 use SyncViet\Helpers;
 use SyncViet\Industries;
@@ -559,6 +561,130 @@ final class PublicController
         AgentReadiness::handleMcpEndpoint($method);
     }
 
+    public function contractShow(string $token): void
+    {
+        Contracts::ensureSchema();
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare('SELECT * FROM contracts WHERE access_token = ? LIMIT 1');
+        $stmt->execute([$token]);
+        $contract = $stmt->fetch();
+
+        if (! $contract) {
+            $this->notFound();
+
+            return;
+        }
+
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Cache-Control: no-store, private');
+
+        // Count client views (skip admin previewing their own contract)
+        if (! Auth::check()) {
+            $pdo->prepare('UPDATE contracts SET views_count = views_count + 1, last_viewed_at = ? WHERE id = ?')
+                ->execute([date('Y-m-d H:i:s'), (int) $contract['id']]);
+            $contract['views_count'] = (int) $contract['views_count'] + 1;
+        }
+
+        $settings = Settings::all();
+        $flash = Helpers::pullFlash();
+        $csrf = Helpers::csrfToken();
+        require SYNCVIET_APP.'/Views/public/contract_view.php';
+    }
+
+    public function contractSign(string $token): void
+    {
+        Contracts::ensureSchema();
+        $backUrl = '/hop-dong/'.$token.'#ky-xac-nhan';
+
+        if (! Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
+            Helpers::flash('error', 'Phiên ký xác nhận đã hết hạn. Vui lòng tải lại trang và thử lại.');
+            Helpers::redirect($backUrl);
+        }
+
+        $ip = Helpers::clientIp();
+        if (! Helpers::hitRateLimit('contract-sign:'.$ip, 10, 600)) {
+            Helpers::flash('error', 'Bạn thao tác quá nhanh. Vui lòng đợi ít phút rồi thử lại.');
+            Helpers::redirect($backUrl);
+        }
+
+        $pdo = Database::ensureConnected();
+        $stmt = $pdo->prepare('SELECT * FROM contracts WHERE access_token = ? LIMIT 1');
+        $stmt->execute([$token]);
+        $contract = $stmt->fetch();
+        if (! $contract) {
+            $this->notFound();
+
+            return;
+        }
+
+        if (! empty($contract['client_signed_at'])) {
+            Helpers::flash('success', 'Hợp đồng này đã được ký xác nhận trước đó.');
+            Helpers::redirect('/hop-dong/'.$token);
+        }
+        if (($contract['status'] ?? '') === 'cancelled') {
+            Helpers::flash('error', 'Hợp đồng này đã bị hủy và không thể ký xác nhận.');
+            Helpers::redirect('/hop-dong/'.$token);
+        }
+
+        $signedName = mb_substr(trim((string) ($_POST['signed_name'] ?? '')), 0, 140);
+        $signedNote = mb_substr(trim((string) ($_POST['signed_note'] ?? '')), 0, 400);
+        $sigData = trim((string) ($_POST['signature_data'] ?? ''));
+        $agreed = ! empty($_POST['agree_terms']);
+
+        if ($signedName === '') {
+            Helpers::flash('error', 'Vui lòng nhập họ tên người ký xác nhận.');
+            Helpers::redirect($backUrl);
+        }
+        if (! $agreed) {
+            Helpers::flash('error', 'Vui lòng tích chọn đồng ý với nội dung hợp đồng và bảng giá.');
+            Helpers::redirect($backUrl);
+        }
+        if (! str_starts_with($sigData, 'data:image/png;base64,') || strlen($sigData) > 350000 || strlen($sigData) < 120) {
+            Helpers::flash('error', 'Chữ ký tay chưa hợp lệ. Vui lòng vẽ chữ ký vào khung ký và bấm xác nhận lại.');
+            Helpers::redirect($backUrl);
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $nextStatus = in_array((string) $contract['status'], ['in_progress', 'completed'], true)
+            ? (string) $contract['status']
+            : 'signed';
+
+        $pdo->prepare('
+            UPDATE contracts
+            SET client_signed_name = ?, client_signature_data = ?, client_signed_note = ?,
+                client_signed_at = ?, client_signed_ip = ?, status = ?, updated_at = ?
+            WHERE id = ?
+        ')->execute([
+            $signedName,
+            $sigData,
+            $signedNote !== '' ? $signedNote : null,
+            $now,
+            $ip,
+            $nextStatus,
+            $now,
+            (int) $contract['id'],
+        ]);
+
+        // Instant Telegram alert to SyncViet owner
+        $base = Helpers::baseUrl();
+        $tgLines = [
+            '✍️ <b>KHÁCH HÀNG ĐÃ KÝ HỢP ĐỒNG ONLINE!</b>',
+            '• <b>Mã HĐ:</b> <code>'.Helpers::e((string) $contract['contract_code']).'</code>',
+            '• <b>Dự án:</b> '.Helpers::e((string) $contract['project_name']),
+            '• <b>Người ký (Bên A):</b> '.Helpers::e($signedName),
+            '• <b>Tổng giá trị:</b> <b>'.Helpers::e(Contracts::formatVnd((int) $contract['total_amount'])).'</b>',
+            '• <b>Cọc Đợt 1 ('.(int) $contract['deposit_percent'].'%):</b> '.Helpers::e(Contracts::formatVnd((int) $contract['deposit_amount'])),
+        ];
+        if ($signedNote !== '') {
+            $tgLines[] = '• <b>Ghi chú từ khách:</b> '.Helpers::e($signedNote);
+        }
+        $tgLines[] = '👉 <a href="'.Helpers::e($base.'/admin/contracts/'.(int) $contract['id'].'/edit').'">Mở trong Quản trị</a> · <a href="'.Helpers::e($base.'/hop-dong/'.$token).'">Xem bản đã ký</a>';
+        Helpers::sendTelegramNotification(implode("\n", $tgLines));
+
+        Helpers::flash('success', 'Đã ký xác nhận hợp đồng điện tử thành công! Bạn có thể bấm "In / Lưu PDF" để lưu bản hợp đồng này.');
+        Helpers::redirect('/hop-dong/'.$token);
+    }
+
     public function submitLead(): void
     {
         $backUrl = trim((string) ($_POST['return_to'] ?? '/#bao-gia'));
@@ -800,7 +926,9 @@ final class PublicController
         echo "Disallow: /admin/\n";
         echo "Disallow: /preview/\n";
         echo "Disallow: /live/\n";
-        echo "Disallow: /cron/\n\n";
+        echo "Disallow: /cron/\n";
+        echo "Disallow: /hop-dong/\n";
+        echo "Disallow: /hd/\n\n";
         echo "Sitemap: {$base}/sitemap.xml\n";
     }
 
