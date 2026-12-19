@@ -66,7 +66,7 @@ $nav = $activeNav ?? '';
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="<?= $e($seoImg) ?>">
-  <meta name="theme-color" content="#0D9488">
+  <meta name="theme-color" content="#090A0C">
 
   <link rel="icon" href="/favicon.ico?v=7" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=7">
@@ -75,8 +75,8 @@ $nav = $activeNav ?? '';
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=32">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css?v=33">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -108,26 +108,7 @@ $nav = $activeNav ?? '';
     <script type="application/ld+json"><?= json_encode($schemaObj, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
   <?php endforeach; ?>
 </head>
-<body>
-  <!-- Studio Status & Direct Verification Bar -->
-  <div class="topbar">
-    <div class="wrap topbar-in">
-      <div class="topbar-status">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span>Đang nhận lịch thiết kế &amp; bàn giao trọn gói (3 – 14 ngày)</span>
-      </div>
-      <div class="topbar-meta">
-        <span>Vận hành, lưu trữ &amp; bảo trì trọn gói</span>
-        <span class="topbar-sep">|</span>
-        <span><?= $e($settings['working_hours'] ?? '08:00 – 22:00 (T2 – CN)') ?></span>
-        <?php if ($zaloObf !== ''): ?>
-          <span class="topbar-sep">|</span>
-          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="ch-lbl" style="color:var(--on-ink);font-weight:600"><?= Helpers::brandIcon('zalo', 16) ?><span>Zalo tư vấn 1–1 ↗</span></button>
-        <?php endif; ?>
-      </div>
-    </div>
-  </div>
-
+<body class="<?= $nav === 'home' ? 'has-dark-hero' : '' ?>">
   <header id="siteHeader" class="hdr">
     <div class="wrap hdr-in">
       <a href="/" class="logo" aria-label="<?= $e($siteName) ?> — Trang chủ">
@@ -267,12 +248,21 @@ $nav = $activeNav ?? '';
     <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="zalo-pill"><?= Helpers::brandIcon('zalo', 22) ?><span>Zalo tư vấn 1–1</span></button>
   <?php endif; ?>
 
+  <div id="svCursor" class="sv-cursor" aria-hidden="true">
+    <span class="sv-cursor-dot"></span>
+    <span id="svCursorText">Xem mẫu ↗</span>
+  </div>
+
   <script>
     (function () {
       var header = document.getElementById('siteHeader');
+      var heroEl = document.getElementById('heroSection');
+      var cinemaFrame = document.getElementById('heroShowcaseFrame');
       var bar = document.getElementById('svScrollBar');
       var btn = document.getElementById('mobileMenuBtn');
       var menu = document.getElementById('mobileMenu');
+      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
       if (btn && menu) {
         btn.addEventListener('click', function () {
@@ -291,19 +281,114 @@ $nav = $activeNav ?? '';
       if (toast) setTimeout(function () { toast.remove(); }, 6500);
 
       var ticking = false;
+      function revealInView() {
+        var vh = window.innerHeight || 900;
+        document.querySelectorAll('.reveal:not(.is-visible)').forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r.top < vh + 90) {
+            el.classList.add('is-visible');
+          }
+        });
+      }
       function onScroll() {
         ticking = false;
         var y = window.scrollY || 0;
-        if (header) header.classList.toggle('is-stuck', y > 8);
+        if (header) {
+          header.classList.toggle('is-stuck', y > 8);
+          if (heroEl && document.body.classList.contains('has-dark-hero')) {
+            var heroRect = heroEl.getBoundingClientRect();
+            header.classList.toggle('is-light-bar', heroRect.bottom <= 76);
+          }
+        }
+        if (cinemaFrame && !reducedMotion) {
+          var cr = cinemaFrame.getBoundingClientRect();
+          var vh = window.innerHeight || 900;
+          var progress = Math.max(0, Math.min(1, (vh - cr.top) / (vh * 0.65)));
+          var scale = 0.968 + (0.032 * progress);
+          cinemaFrame.style.setProperty('--stage-scale', scale.toFixed(4));
+        }
         if (bar) {
           var h = document.documentElement.scrollHeight - window.innerHeight;
           bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, y / h) : 0).toFixed(4) + ')';
         }
+        revealInView();
       }
       window.addEventListener('scroll', function () {
         if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
       }, { passive: true });
+      window.addEventListener('load', onScroll);
+      window.addEventListener('resize', onScroll, { passive: true });
+      window.addEventListener('scrollend', onScroll, { passive: true });
+      window.addEventListener('hashchange', function () { setTimeout(onScroll, 60); });
       onScroll();
+      setTimeout(onScroll, 180);
+      setTimeout(onScroll, 650);
+
+      // Pointer-reactive Hero Aurora (desktop fine pointer)
+      if (heroEl && finePointer && !reducedMotion) {
+        heroEl.addEventListener('pointermove', function (ev) {
+          var rect = heroEl.getBoundingClientRect();
+          heroEl.style.setProperty('--hx', (ev.clientX - rect.left).toFixed(1) + 'px');
+          heroEl.style.setProperty('--hy', (ev.clientY - rect.top).toFixed(1) + 'px');
+        }, { passive: true });
+      }
+
+      // Magnetic tactile studio buttons (desktop fine pointer)
+      if (finePointer && !reducedMotion) {
+        document.querySelectorAll('.btn-mag').forEach(function (mag) {
+          mag.addEventListener('pointermove', function (ev) {
+            var r = mag.getBoundingClientRect();
+            var dx = ((ev.clientX - r.left) / r.width - 0.5) * 9;
+            var dy = ((ev.clientY - r.top) / r.height - 0.5) * 6;
+            mag.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + (dy - 1.5).toFixed(2) + 'px,0)';
+          }, { passive: true });
+          mag.addEventListener('pointerleave', function () {
+            mag.style.transform = '';
+          });
+        });
+      }
+
+      // Custom Floating Spring Cursor Pill over Interactive Showcases
+      var cursorEl = document.getElementById('svCursor');
+      var cursorText = document.getElementById('svCursorText');
+      if (cursorEl && cursorText && finePointer && !reducedMotion) {
+        var cx = -120, cy = -120, tx = -120, ty = -120, active = false, rafId = 0;
+        function renderCursor() {
+          cx += (tx - cx) * 0.22;
+          cy += (ty - cy) * 0.22;
+          cursorEl.style.transform = 'translate3d(' + (cx + 16).toFixed(1) + 'px,' + (cy - 18).toFixed(1) + 'px,0) scale(' + (active ? '1' : '0.78') + ')';
+          if (active || Math.abs(tx - cx) > 0.4 || Math.abs(ty - cy) > 0.4) {
+            rafId = requestAnimationFrame(renderCursor);
+          } else {
+            rafId = 0;
+          }
+        }
+        function kickCursor() {
+          if (!rafId) rafId = requestAnimationFrame(renderCursor);
+        }
+        document.addEventListener('pointermove', function (ev) {
+          tx = ev.clientX;
+          ty = ev.clientY;
+          var target = ev.target && ev.target.closest ? ev.target.closest('[data-cursor]') : null;
+          if (target) {
+            var label = target.getAttribute('data-cursor') || 'Xem mẫu ↗';
+            if (cursorText.textContent !== label) cursorText.textContent = label;
+            if (!active) {
+              active = true;
+              cursorEl.classList.add('is-active');
+            }
+            kickCursor();
+          } else if (active) {
+            active = false;
+            cursorEl.classList.remove('is-active');
+            kickCursor();
+          }
+        }, { passive: true });
+        document.addEventListener('pointerleave', function () {
+          active = false;
+          cursorEl.classList.remove('is-active');
+        });
+      }
 
       var els = document.querySelectorAll('.reveal');
       if ('IntersectionObserver' in window) {
@@ -311,10 +396,10 @@ $nav = $activeNav ?? '';
           entries.forEach(function (en) {
             if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); }
           });
-        }, { threshold: 0.06, rootMargin: '0px 0px -36px 0px' });
+        }, { threshold: 0.01, rootMargin: '80px 0px 80px 0px' });
         els.forEach(function (el) {
           var r = el.getBoundingClientRect();
-          if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('is-visible');
+          if (r.top < window.innerHeight + 90) el.classList.add('is-visible');
           else io.observe(el);
         });
       } else {

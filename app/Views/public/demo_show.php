@@ -182,17 +182,15 @@ $previewDomain = $domainBySlug[$slug]
             $relDomain = $domainBySlug[$relSlug]
                 ?? (str_starts_with($relMedia['live_url'], '/live/') ? mb_strimwidth('syncviet.com/live/'.$relSlug, 0, 30, '…') : mb_strimwidth($relSlug.'.syncviet.com', 0, 28, '…'));
           ?>
-          <article class="demo">
-            <div class="demo-chrome">
-              <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span><?= $e($relDomain) ?></span>
-            </div>
-            <a href="/demo/<?= $e($relSlug) ?>" class="demo-thumb">
+          <article class="demo sv-glow-card">
+            <a href="/demo/<?= $e($relSlug) ?>" class="demo-thumb" data-cursor="Xem chi tiết →">
+              <span class="demo-domain-chip" aria-hidden="true"><i></i><?= $e($relDomain) ?></span>
               <?php if ($relMedia['auto_live']): ?>
                 <?= Helpers::renderLiveShot($relMedia['live_url']) ?>
               <?php else: ?>
                 <img src="<?= $e($relMedia['img']) ?>" alt="<?= $e((string) $item['title']) ?>" loading="lazy" decoding="async">
               <?php endif; ?>
+              <span class="demo-thumb-overlay" aria-hidden="true"></span>
             </a>
             <div class="demo-body">
               <div class="demo-meta">

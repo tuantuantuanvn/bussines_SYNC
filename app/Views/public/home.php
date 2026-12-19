@@ -16,7 +16,6 @@ $zaloObf = Helpers::obfuscateContact($zalo);
 $telegram = ltrim(trim($settings['telegram'] ?? ''), '@');
 $hotline = trim($settings['hotline'] ?? '');
 $hotlineDigits = preg_replace('/[^\d+]/', '', $hotline) ?? '';
-$hotlineMask = $hotlineDigits !== '' ? Helpers::maskPhone($hotline) : '';
 $hotlineObf = Helpers::obfuscateContact($hotlineDigits);
 $email = trim($settings['email'] ?? '');
 $categories = Helpers::demoCategories();
@@ -33,11 +32,10 @@ $assetImg = static function (string $url): string {
 $heroTitle = trim((string) ($settings['hero_title'] ?? ''));
 $legacyHeroTitles = ['Thiết kế Website Chuyên Nghiệp — Sẵn Sàng Ra Đơn Cho Doanh Nghiệp'];
 $customHero = $heroTitle !== '' && ! in_array($heroTitle, $legacyHeroTitles, true);
-$heroParts = preg_split('/\s*[—–]\s*/u', $heroTitle, 2) ?: [$heroTitle];
 
 $heroSub = trim((string) ($settings['hero_subtitle'] ?? ''));
 if ($heroSub === '' || str_starts_with($heroSub, 'Giao diện hiện đại, tốc độ tải dưới 1,5 giây')) {
-    $heroSub = 'Thiết kế riêng theo nhận diện thương hiệu, vận hành lưu trữ ổn định và bảo trì kỹ thuật trọn gói. Trải nghiệm bản chạy thử thực tế trước khi nghiệm thu.';
+    $heroSub = 'Thiết kế riêng theo nhận diện thương hiệu, vận hành lưu trữ ổn định và bảo trì kỹ thuật 12 tháng. Chạy thử trực tiếp trên máy tính và điện thoại trước khi nghiệm thu.';
 }
 
 $domainBySlug = [
@@ -48,19 +46,13 @@ $domainBySlug = [
     'skyline-realty-website-bat-dong-san' => 'batdongsan-mau.vn',
     'bookflow-pro-he-thong-dat-lich-quan-ly' => 'datlich-mau.vn',
 ];
-$domainByCategory = [
-    'ecommerce' => 'thoitrang-mau.vn',
-    'saas' => 'sanphamso-mau.vn',
-    'landing' => 'nhakhoa-mau.vn',
-    'corporate' => 'kientruc-mau.vn',
-];
 
 $resolveDemoDomain = static function (string $slug, string $liveUrl) use ($domainBySlug): string {
     if (isset($domainBySlug[$slug])) {
         return $domainBySlug[$slug];
     }
     if (str_starts_with($liveUrl, '/live/')) {
-        return mb_strimwidth('syncviet.com/live/'.$slug, 0, 30, '…');
+        return mb_strimwidth('syncviet.com/live/'.$slug, 0, 32, '…');
     }
     if (preg_match('#^https?://([^/]+)#i', $liveUrl, $m)) {
         return strtolower($m[1]);
@@ -71,7 +63,7 @@ $resolveDemoDomain = static function (string $slug, string $liveUrl) use ($domai
 
 $fallbackStage = [
     ['tab' => 'Bán hàng', 'short_title' => 'Mẫu Thời trang & Bán lẻ', 'cat_label' => 'Trang bán hàng', 'price' => 'Liên hệ báo giá', 'domain' => 'thoitrang-mau.vn', 'img' => '/assets/demos/demo-ecommerce.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Trang bán hàng Thời trang & Bán lẻ', 'meta' => 'Bàn giao 7 – 10 ngày', 'badge' => 'Tối ưu di động', 'slug' => 'aura-commerce-web-ban-hang-thoi-trang'],
-    ['tab' => 'Hệ thống quản lý', 'short_title' => 'Chợ Sản phẩm số', 'cat_label' => 'Hệ thống quản lý', 'price' => 'Liên hệ báo giá', 'domain' => 'sanphamso-mau.vn', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Nền tảng Sản phẩm số & Dịch vụ trực tuyến', 'meta' => 'Bàn giao 14 – 21 ngày', 'badge' => 'Đa phân quyền', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
+    ['tab' => 'Hệ thống', 'short_title' => 'Chợ Sản phẩm số', 'cat_label' => 'Hệ thống quản lý', 'price' => 'Liên hệ báo giá', 'domain' => 'sanphamso-mau.vn', 'img' => '/assets/demos/demo-saas.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Nền tảng Sản phẩm số & Dịch vụ trực tuyến', 'meta' => 'Bàn giao 14 – 21 ngày', 'badge' => 'Đa phân quyền', 'slug' => 'nexahub-cho-san-pham-so-cong-cu-ai'],
     ['tab' => 'Trang đích', 'short_title' => 'Nha khoa & Phòng khám', 'cat_label' => 'Trang đích quảng cáo', 'price' => 'Liên hệ báo giá', 'domain' => 'nhakhoa-mau.vn', 'img' => '/assets/demos/demo-landing.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Trang đích Nha khoa & Phòng khám', 'meta' => 'Bàn giao 2 – 3 ngày', 'badge' => 'Tối ưu chuyển đổi', 'slug' => 'lumina-dental-landing-page-nha-khoa-spa'],
     ['tab' => 'Doanh nghiệp', 'short_title' => 'Kiến trúc & Nội thất', 'cat_label' => 'Trang doanh nghiệp', 'price' => 'Liên hệ báo giá', 'domain' => 'kientruc-mau.vn', 'img' => '/assets/demos/demo-corporate.png?v=5', 'auto_live' => false, 'live_url' => '', 'title' => 'Trang doanh nghiệp Kiến trúc & Nội thất', 'meta' => 'Bàn giao 5 – 7 ngày', 'badge' => 'Chuẩn tìm kiếm', 'slug' => 'vesta-arch-website-kien-truc-noi-that'],
 ];
@@ -86,8 +78,8 @@ if ($demos !== []) {
         $slug = (string) $d['slug'];
         $media = Helpers::demoMedia($d);
         $baseTab = $tabLabels[$cat] ?? Helpers::demoCategoryLabel($cat);
+        $shortTitle = trim((string) (preg_split('/\s*[—–|-]\s*/u', (string) $d['title'], 2)[0] ?? $d['title']));
         if (isset($usedTabs[$baseTab])) {
-            $shortTitle = trim((string) (preg_split('/\s*[—–|-]\s*/u', (string) $d['title'], 2)[0] ?? $d['title']));
             $tabName = $shortTitle !== '' ? mb_strimwidth($shortTitle, 0, 18, '…') : $baseTab.' #'.($idx + 1);
         } else {
             $tabName = $baseTab;
@@ -95,10 +87,9 @@ if ($demos !== []) {
         $usedTabs[$tabName] = true;
         $publicPrice = Helpers::publicPriceLabel((string) ($d['price_label'] ?? ''));
         $metaParts = array_filter([$publicPrice, (string) ($d['delivery_time'] ? 'Bàn giao '.$d['delivery_time'] : '')]);
-        $shortTitle = trim((string) (preg_split('/\s*[—–|-]\s*/u', (string) $d['title'], 2)[0] ?? $d['title']));
         $stageItems[] = [
             'tab' => $tabName,
-            'short_title' => $shortTitle !== '' ? mb_strimwidth($shortTitle, 0, 28, '…') : (string) $d['title'],
+            'short_title' => $shortTitle !== '' ? mb_strimwidth($shortTitle, 0, 30, '…') : (string) $d['title'],
             'cat_label' => Helpers::demoCategoryLabel($cat),
             'price' => $publicPrice,
             'domain' => $resolveDemoDomain($slug, $media['live_url']),
@@ -124,146 +115,177 @@ $steps = [
 ];
 ?>
 
-<!-- 1. FLAGSHIP INTERACTIVE HERO STAGE -->
-<section id="heroSection" class="hero-clean">
-  <div class="hero-bg-grid" aria-hidden="true"></div>
-  <div class="hero-bg-glow" aria-hidden="true"></div>
+<!-- ======================================================================
+     1. FLAGSHIP OBSIDIAN CINEMA HERO (Editorial × Interactive Showcase)
+     ====================================================================== -->
+<section id="heroSection" class="hero-cinema" data-dark-hero>
+  <div class="hero-cinema-grid-bg" aria-hidden="true"></div>
+  <div class="hero-cinema-aurora" aria-hidden="true"></div>
+  <div class="hero-cinema-grain" aria-hidden="true"></div>
 
-  <div class="wrap hero-clean-grid">
-    <div class="hero-clean-copy">
-      <div class="hero-kicker">
-        <span class="pulse-dot" aria-hidden="true"></span>
-        <span>Thiết kế mới &middot; Sửa lỗi &amp; nâng cấp trang có sẵn</span>
+  <div class="wrap">
+    <!-- Top Studio Coordinates Strip -->
+    <div class="hero-coord">
+      <div class="hero-coord-live">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Đang nhận lịch thiết kế mới &amp; nâng cấp trang có sẵn</span>
       </div>
+      <div class="hero-coord-r">
+        <span><?= $e($settings['working_hours'] ?? '08:00 – 22:00 (T2 – CN)') ?></span>
+        <?php if ($zaloObf !== ''): ?>
+          <span style="opacity:.3">|</span>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="hero-coord-zalo">
+            <?= Helpers::brandIcon('zalo', 16) ?><span>Zalo kỹ thuật 1–1 ↗</span>
+          </button>
+        <?php endif; ?>
+      </div>
+    </div>
 
-      <h1 class="hero-clean-title">
+    <!-- Asymmetric Monumental Editorial Header -->
+    <div class="hero-ed">
+      <h1 class="hero-ed-title">
         <?php if ($customHero): ?>
-          <?= $e(Helpers::vietnamizePublicText($heroTitle)) ?>
+          <span class="h-line"><span><?= $e(Helpers::vietnamizePublicText($heroTitle)) ?></span></span>
         <?php else: ?>
-          Thiết kế trang web sắc nét, <span class="hero-hl">thu hút khách hàng</span> &amp; vận hành trọn gói.
+          <span class="h-line"><span>Thiết kế trang web</span></span>
+          <span class="h-line"><span><em>sắc nét</em>, chuyển đổi cao</span></span>
+          <span class="h-line"><span>&amp; vận hành trọn gói.</span></span>
         <?php endif; ?>
       </h1>
 
-      <p class="hero-clean-desc"><?= $e(Helpers::vietnamizePublicText($heroSub)) ?></p>
+      <div class="hero-ed-side">
+        <p class="hero-ed-desc"><?= $e(Helpers::vietnamizePublicText($heroSub)) ?></p>
 
-      <div class="hero-actions">
-        <a href="/demo" class="btn btn-primary btn-glow">Xem kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">→</span></a>
-        <a href="#bao-gia" class="btn btn-ghost">Nhận báo giá nhanh</a>
-      </div>
-
-      <div class="hero-metrics">
-        <div class="hero-metric">
-          <b class="tnum">100%</b>
-          <span>Chuẩn mọi màn hình</span>
-        </div>
-        <div class="hero-metric">
-          <b class="tnum">3 – 7 ngày</b>
-          <span>Bàn giao chạy thật</span>
-        </div>
-        <div class="hero-metric">
-          <b class="tnum">12 tháng</b>
-          <span>Lưu trữ &amp; bảo trì</span>
+        <div class="hero-ed-actions">
+          <a href="/demo" class="btn btn-light btn-mag">
+            <span class="btn-roll">
+              <span>Khám phá kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">↗</span></span>
+              <span aria-hidden="true">Khám phá kho mẫu (<?= (int) $totalDemos ?>) <span class="arrow">↗</span></span>
+            </span>
+          </a>
+          <a href="#bao-gia" class="btn btn-outline-light btn-mag">
+            <span class="btn-roll">
+              <span>Nhận báo giá 1–1</span>
+              <span aria-hidden="true">Nhận báo giá 1–1</span>
+            </span>
+          </a>
         </div>
       </div>
     </div>
 
-    <div class="hero-showcase">
-      <div class="showcase-stage-wrap">
-        <div class="showcase-frame sv-glow-card" id="heroShowcaseFrame">
-          <!-- Interactive Studio Browser Chrome -->
-          <div class="showcase-chrome">
-            <div class="showcase-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="showcase-url">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-              <span id="heroStageDomain"><?= $e($stageItems[0]['domain']) ?></span>
-            </div>
-            <span id="heroStageBadge" class="showcase-badge"><?= $e($stageItems[0]['badge']) ?></span>
+    <!-- Architectural 3-Column Metrics Rail -->
+    <div class="hero-rail">
+      <div class="hero-rail-item">
+        <span class="hero-rail-idx">01</span>
+        <div class="hero-rail-main">
+          <b class="tnum">100% Chuẩn mọi màn hình</b>
+          <span>Trải nghiệm mượt trên điện thoại, máy tính bảng &amp; desktop</span>
+        </div>
+      </div>
+      <div class="hero-rail-item">
+        <span class="hero-rail-idx">02</span>
+        <div class="hero-rail-main">
+          <b class="tnum">3 – 7 ngày bàn giao thật</b>
+          <span>Chạy thử tương tác thực tế trước khi nghiệm thu tất toán</span>
+        </div>
+      </div>
+      <div class="hero-rail-item">
+        <span class="hero-rail-idx">03</span>
+        <div class="hero-rail-main">
+          <b class="tnum">12 tháng lưu trữ &amp; bảo trì</b>
+          <span>SyncViet trực tiếp quản lý hạ tầng, sao lưu &amp; hỗ trợ 1–1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Width Interactive Cinema Showcase Stage -->
+    <div class="cinema-wrap">
+      <div class="cinema-frame" id="heroShowcaseFrame">
+        <div class="cinema-chrome">
+          <div class="cinema-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="cinema-url">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <span id="heroStageDomain"><?= $e($stageItems[0]['domain']) ?></span>
           </div>
-
-          <div class="showcase-screen" id="heroStageScreen" onclick="handleHeroStageAction()" title="Bấm để xem rộng">
-            <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
-            <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
-              <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
-            </div>
-            <span id="heroZoomLabel" class="showcase-hover-pill"><?= ! empty($stageItems[0]['auto_live']) ? 'Mở bản chạy thử ↗' : 'Xem ảnh sắc nét ↗' ?></span>
-            <div class="showcase-progress" aria-hidden="true"><i id="heroStageProgress"></i></div>
-          </div>
-
-          <div class="showcase-bar">
-            <div class="showcase-caption">
-              <a id="heroStageLink" href="/demo/<?= $e($stageItems[0]['slug']) ?>">
-                <b id="heroStageTitle"><?= $e($stageItems[0]['short_title'] ?? $stageItems[0]['title']) ?></b>
-              </a>
-              <span id="heroStageMeta"><?= $e(($stageItems[0]['cat_label'] ?? $stageItems[0]['tab']).' · '.($stageItems[0]['price'] ?? '')) ?></span>
-            </div>
-
-            <div class="showcase-controls">
-              <div class="showcase-nums" role="tablist" aria-label="Chuyển mẫu xem trước">
-                <?php foreach ($stageItems as $idx => $item): ?>
-                  <button type="button" role="tab" data-stage-idx="<?= $idx ?>" class="showcase-num hero-stage-tab tnum <?= $idx === 0 ? 'is-active' : '' ?>" title="<?= $e($item['title']) ?>">
-                    <?= sprintf('%02d', $idx + 1) ?>
-                  </button>
-                <?php endforeach; ?>
-              </div>
-              <a id="heroStageLiveBtn" href="<?= $e(! empty($stageItems[0]['live_url']) ? '/preview/'.$stageItems[0]['slug'] : '/demo/'.$stageItems[0]['slug']) ?>" <?= ! empty($stageItems[0]['live_url']) ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="showcase-open">
-                <?= ! empty($stageItems[0]['live_url']) ? 'Chạy thử ↗' : 'Xem mẫu →' ?>
-              </a>
-            </div>
+          <div class="cinema-chrome-r">
+            <span id="heroStageBadge" class="cinema-badge"><?= $e($stageItems[0]['badge']) ?></span>
+            <a id="heroStageLiveBtn" href="<?= $e(! empty($stageItems[0]['live_url']) ? '/preview/'.$stageItems[0]['slug'] : '/demo/'.$stageItems[0]['slug']) ?>" <?= ! empty($stageItems[0]['live_url']) ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="cinema-open">
+              <?= ! empty($stageItems[0]['live_url']) ? 'Chạy thử ↗' : 'Xem mẫu →' ?>
+            </a>
           </div>
         </div>
 
-        <!-- Floating Live Craft Badge (Desktop) -->
-        <div class="hero-float-badge" aria-hidden="true">
-          <div class="hero-float-ring">
-            <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
-              <circle cx="20" cy="20" r="16.5" stroke="#D1EFE2" stroke-width="3.2"/>
-              <circle cx="20" cy="20" r="16.5" stroke="#0D7A57" stroke-width="3.2" stroke-linecap="round"/>
-              <path d="M13.5 20.4l4.2 4.2 8.8-9.2" stroke="#0D7A57" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+        <div
+          class="cinema-screen"
+          id="heroStageScreen"
+          onclick="handleHeroStageAction()"
+          data-cursor="<?= ! empty($stageItems[0]['live_url']) ? 'Mở bản chạy thử ↗' : 'Xem ảnh sắc nét ↗' ?>"
+          title="Bấm để trải nghiệm trực tiếp"
+        >
+          <img id="heroStageImg" src="<?= $e($stageItems[0]['img']) ?>" alt="<?= $e($stageItems[0]['title']) ?>" loading="eager" class="<?= ! empty($stageItems[0]['auto_live']) ? 'is-hidden' : '' ?>">
+          <div id="heroStageLive" class="sv-live-shot <?= ! empty($stageItems[0]['auto_live']) ? '' : 'is-hidden' ?>" data-live-src="<?= $e(! empty($stageItems[0]['auto_live']) ? (string) $stageItems[0]['live_url'] : '') ?>" data-eager="1" aria-hidden="true">
+            <iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>
           </div>
-          <div class="hero-float-text">
-            <b>Trải nghiệm di động</b>
-            <small>Dễ xem · Dễ chốt đơn</small>
-          </div>
+          <div class="cinema-progress" aria-hidden="true"><i id="heroStageProgress"></i></div>
+        </div>
+
+        <!-- 4-Column Editorial Filmstrip Switcher -->
+        <div class="cinema-strip" role="tablist" aria-label="Chọn dự án xem trước">
+          <?php foreach ($stageItems as $idx => $item): ?>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="<?= $idx === 0 ? 'true' : 'false' ?>"
+              data-stage-idx="<?= $idx ?>"
+              class="cinema-tab hero-stage-tab <?= $idx === 0 ? 'is-active' : '' ?>"
+            >
+              <span class="cinema-tab-top">
+                <span class="tnum"><?= sprintf('%02d', $idx + 1) ?></span>
+                <span><?= $e($item['cat_label'] ?? $item['tab']) ?></span>
+              </span>
+              <span class="cinema-tab-title"><?= $e($item['short_title'] ?? $item['title']) ?></span>
+              <span class="cinema-tab-meta"><?= $e($item['price'] ?? 'Liên hệ báo giá') ?></span>
+            </button>
+          <?php endforeach; ?>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- LIVE CAPABILITIES TICKER STRIP -->
-<div class="sv-marquee" aria-hidden="true">
-  <div class="sv-marquee-track">
+<!-- QUIET-LUXURY MONOCHROME DISCIPLINES TICKER -->
+<div class="sv-ticker" aria-hidden="true">
+  <div class="sv-ticker-track">
     <?php
       $marqueeItems = [
-          'Thiết kế riêng theo nhận diện',
-          'Chạy thử trực tiếp trước khi chốt',
-          'Trải nghiệm mượt mà trên điện thoại',
+          'Thiết kế độc bản theo thương hiệu',
+          'Chạy thử thực tế trước khi chốt',
+          'Trải nghiệm mượt trên di động',
           'Thanh toán VietQR & SePay tự động',
           'Báo đơn Telegram & Zalo tức thì',
-          'Cấu trúc chuẩn tìm kiếm Google',
+          'Chuẩn cấu trúc tìm kiếm Google',
           'Lưu trữ & bảo trì 12 tháng',
           'Nhận sửa lỗi & nâng cấp trang có sẵn',
       ];
       for ($rep = 0; $rep < 2; $rep++):
         foreach ($marqueeItems as $mText):
     ?>
-      <span class="sv-marquee-item"><i></i><?= $e($mText) ?></span>
+      <span class="sv-ticker-item"><?= $e($mText) ?></span>
     <?php endforeach; endfor; ?>
   </div>
 </div>
 
-<!-- ==================== TIER 1: CORE CONVERSION SECTIONS ==================== -->
-
-<!-- 1. STUDIO PORTFOLIO / KHO MẪU THỰC TẾ -->
-<section id="kho-demo" class="sec sec-alt">
+<!-- ======================================================================
+     2. CURATED PORTFOLIO GALLERY (#kho-demo)
+     ====================================================================== -->
+<section id="kho-demo" class="sec">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">Kho giao diện thực tế</span>
+        <span class="eyebrow">01 / Kho giao diện thực tế</span>
         <h2 class="h2">Bấm trải nghiệm trực tiếp <em>từng mẫu chạy thật.</em></h2>
       </div>
-      <p class="lead">Tùy biến 100% màu sắc, bố cục và tính năng theo thương hiệu riêng của bạn.</p>
+      <p class="lead">Tùy biến 100% màu sắc, bố cục và tính năng theo nhận diện riêng — không dùng bộ khung rập khuôn.</p>
     </div>
 
     <?php
@@ -346,21 +368,20 @@ $steps = [
               $indLabel
           ), 'UTF-8');
         ?>
-        <article data-category="<?= $e($catCode) ?>" data-industry="<?= $e($indSlug) ?>" data-price="<?= $priceNum !== null ? $priceNum : -1 ?>" data-order="<?= (int) $demoIdx ?>" data-search="<?= $e($searchHaystack) ?>" class="demo demo-card reveal">
-          <div class="demo-chrome">
-            <span class="demo-chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="demo-chrome-url"><?= $e($cardDomain) ?></span>
-          </div>
-
-          <a href="<?= $liveUrl !== '' ? '/preview/'.$e($slug) : '/demo/'.$e($slug) ?>" <?= $liveUrl !== '' ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="demo-thumb">
+        <article data-category="<?= $e($catCode) ?>" data-industry="<?= $e($indSlug) ?>" data-price="<?= $priceNum !== null ? $priceNum : -1 ?>" data-order="<?= (int) $demoIdx ?>" data-search="<?= $e($searchHaystack) ?>" class="demo demo-card sv-glow-card reveal">
+          <a
+            href="<?= $liveUrl !== '' ? '/preview/'.$e($slug) : '/demo/'.$e($slug) ?>"
+            <?= $liveUrl !== '' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>
+            class="demo-thumb"
+            data-cursor="<?= $liveUrl !== '' ? 'Chạy thử trực tiếp ↗' : 'Xem chi tiết →' ?>"
+          >
+            <span class="demo-domain-chip" aria-hidden="true"><i></i><?= $e($cardDomain) ?></span>
             <?php if ($media['auto_live']): ?>
               <?= Helpers::renderLiveShot($liveUrl) ?>
             <?php else: ?>
               <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy" decoding="async">
             <?php endif; ?>
-            <span class="demo-thumb-overlay" aria-hidden="true">
-              <span class="demo-thumb-cta"><?= $liveUrl !== '' ? 'Mở bản chạy thử ↗' : 'Xem chi tiết mẫu →' ?></span>
-            </span>
+            <span class="demo-thumb-overlay" aria-hidden="true"></span>
           </a>
 
           <div class="demo-body">
@@ -397,7 +418,7 @@ $steps = [
       <?php endforeach; ?>
     </div>
 
-    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:18px">
+    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:22px">
       <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
       <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
       <div class="row">
@@ -405,41 +426,64 @@ $steps = [
         <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
       </div>
     </div>
+
+    <?php if ((int) $totalDemos > count($demos)): ?>
+      <div class="gallery-more reveal">
+        <p>Đang hiển thị <strong><?= count($demos) ?> mẫu tiêu biểu</strong> trong tổng số <strong><?= (int) $totalDemos ?> giao diện thực tế</strong>.</p>
+        <a href="/demo" class="btn btn-primary btn-mag">
+          <span class="btn-roll">
+            <span>Mở toàn bộ kho mẫu (<?= (int) $totalDemos ?>) →</span>
+            <span aria-hidden="true">Mở toàn bộ kho mẫu (<?= (int) $totalDemos ?>) →</span>
+          </span>
+        </a>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
 
-<!-- EXISTING TEMPLATE / SYSTEM FIX & UPGRADE FLOATING BENTO CARD -->
+<!-- ======================================================================
+     3. ARCHITECTURAL FIX & UPGRADE PANEL (#sua-web)
+     ====================================================================== -->
 <section id="sua-web" class="fix-band-wrap">
   <div class="wrap">
     <div class="fix-card reveal">
       <div class="fix-copy">
-        <span class="fix-tag">Hỗ trợ trang web &amp; hệ thống có sẵn</span>
-        <h2>Đang có trang web cần sửa lỗi hoặc làm mới giao diện?</h2>
-        <div class="fix-pills">
-          <span>Khắc phục lỗi hiển thị &amp; tối ưu trải nghiệm</span>
-          <span>Nâng cấp giao diện di động</span>
-          <span>Gắn SePay · VietQR · báo đơn Telegram</span>
-        </div>
+        <span class="eyebrow" style="color:var(--on-ink-muted)">Dịch vụ sửa lỗi &amp; nâng cấp</span>
+        <h2>Đang có trang web cần khắc phục lỗi hoặc <em>làm mới toàn diện?</em></h2>
       </div>
-      <div class="fix-cta">
-        <button type="button" onclick="selectFixWebService()" class="btn btn-light">Gửi trang cần sửa <span class="arrow">→</span></button>
-        <?php if ($zaloObf !== ''): ?>
-          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 19) ?><span>Nhắn Zalo ↗</span></button>
-        <?php endif; ?>
+      <div class="fix-right">
+        <ul class="fix-list">
+          <li><b>Khắc phục lỗi hiển thị &amp; tối ưu chuyển đổi</b><span>01</span></li>
+          <li><b>Làm mới giao diện di động chuẩn mượt</b><span>02</span></li>
+          <li><b>Gắn SePay · VietQR · báo đơn Telegram</b><span>03</span></li>
+        </ul>
+        <div class="fix-cta">
+          <button type="button" onclick="selectFixWebService()" class="btn btn-light btn-mag">
+            <span class="btn-roll">
+              <span>Gửi trang cần sửa →</span>
+              <span aria-hidden="true">Gửi trang cần sửa →</span>
+            </span>
+          </button>
+          <?php if ($zaloObf !== ''): ?>
+            <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 18) ?><span>Nhắn Zalo ↗</span></button>
+          <?php endif; ?>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 2. SOLUTION PACKAGES -->
+<!-- ======================================================================
+     4. SWISS ARCHITECTURAL SOLUTION PACKAGES (#bang-gia)
+     ====================================================================== -->
 <section id="bang-gia" class="sec">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">Các gói giải pháp</span>
+        <span class="eyebrow">02 / Gói giải pháp</span>
         <h2 class="h2">Triển khai trọn gói, <em>vận hành ổn định</em> dài lâu.</h2>
       </div>
-      <p class="lead">Minh bạch phạm vi từng gói, đã bao gồm lưu trữ và bảo trì kỹ thuật 12 tháng.</p>
+      <p class="lead">Minh bạch phạm vi từng gói, đã bao gồm hạ tầng lưu trữ và bảo trì kỹ thuật 12 tháng.</p>
     </div>
 
     <div class="pkgs">
@@ -468,24 +512,17 @@ $steps = [
         </div>
       <?php endforeach; ?>
     </div>
-
-    <div id="homeDemoEmpty" class="empty hidden" style="margin-top:18px">
-      <b>Chưa tìm thấy mẫu phù hợp với bộ lọc này</b>
-      <p>Bạn có thể xóa bộ lọc để xem toàn bộ kho mẫu hoặc gửi yêu cầu thiết kế riêng theo ngành của bạn.</p>
-      <div class="row">
-        <button type="button" onclick="window.svResetFilter && window.svResetFilter('homeDemoFilter')" class="btn btn-ghost">Xem tất cả mẫu</button>
-        <a href="#bao-gia" class="btn btn-primary">Đặt thiết kế riêng <span class="arrow">→</span></a>
-      </div>
-    </div>
   </div>
 </section>
 
-<!-- 3. INTERACTIVE FEATURE CONFIGURATOR (ZERO PUBLIC PRICING) -->
+<!-- ======================================================================
+     5. OBSIDIAN INTERACTIVE FEATURE CONFIGURATOR (#uoc-tinh-chi-phi)
+     ====================================================================== -->
 <section id="uoc-tinh-chi-phi" class="sec sec-ink">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">Tự chọn cấu hình</span>
+        <span class="eyebrow">03 / Tự chọn cấu hình</span>
         <h2 class="h2">Chọn loại trang web &amp; <em>tính năng cần tích hợp.</em></h2>
       </div>
       <p class="lead">Tích chọn các hạng mục bên dưới để nhận báo giá chi tiết trong 15 phút.</p>
@@ -581,7 +618,7 @@ $steps = [
         </div>
       </div>
 
-      <!-- Configuration Summary Card -->
+      <!-- Engraved Alabaster Dossier Summary -->
       <div class="calc-sum">
         <div class="proposal-head">
           <span>Tóm tắt cấu hình đã chọn</span>
@@ -616,12 +653,14 @@ $steps = [
   </div>
 </section>
 
-<!-- 4. CONSULTATION DESK / ĐẶT THIẾT KẾ & SỬA TRANG WEB -->
+<!-- ======================================================================
+     6. CONSULTATION DESK (#bao-gia)
+     ====================================================================== -->
 <section id="bao-gia" class="sec">
   <div class="wrap">
     <div class="contact">
       <div class="reveal">
-        <span class="eyebrow">Liên hệ triển khai</span>
+        <span class="eyebrow">04 / Liên hệ triển khai</span>
         <h2 class="h2">Đặt làm trang mới hoặc <em>gửi trang cần sửa.</em></h2>
         <p class="lead">Kỹ sư SyncViet phản hồi trực tiếp trong 15 phút với phương án và báo giá cụ thể.</p>
 
@@ -645,7 +684,7 @@ $steps = [
           <div class="social-proof-grid">
             <a href="https://www.tiktok.com/@sync.vit" target="_blank" rel="noopener noreferrer" class="social-card">
               <span class="social-ava">
-                <img src="/assets/icons/syncviet-avatar.png?v=1" alt="SyncViet TikTok" width="52" height="52" loading="lazy">
+                <img src="/assets/icons/syncviet-avatar.png?v=1" alt="SyncViet TikTok" width="48" height="48" loading="lazy">
                 <span class="social-badge"><?= Helpers::brandIcon('tiktok', 20) ?></span>
               </span>
               <span class="social-meta">
@@ -656,7 +695,7 @@ $steps = [
 
             <a href="https://www.facebook.com/profile.php?id=61595115157925&amp;locale=vi_VN" target="_blank" rel="noopener noreferrer" class="social-card">
               <span class="social-ava">
-                <img src="/assets/icons/syncviet-avatar.png?v=1" alt="SyncViet Facebook" width="52" height="52" loading="lazy">
+                <img src="/assets/icons/syncviet-avatar.png?v=1" alt="SyncViet Facebook" width="48" height="48" loading="lazy">
                 <span class="social-badge"><?= Helpers::brandIcon('facebook', 20) ?></span>
               </span>
               <span class="social-meta">
@@ -735,14 +774,14 @@ $steps = [
   </div>
 </section>
 
-<!-- ==================== TIER 2: COMPACT PROCESS, TECH PROOF & BLOG ==================== -->
-
-<!-- 5. COMPACT 4-STEP PROCESS -->
+<!-- ======================================================================
+     7. EDITORIAL 4-STEP PROCESS (#quy-trinh)
+     ====================================================================== -->
 <section id="quy-trinh" class="sec sec-alt">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">Quy trình triển khai</span>
+        <span class="eyebrow">05 / Quy trình triển khai</span>
         <h2 class="h2">Bốn bước gọn gàng, <em>nghiệm thu mới tất toán.</em></h2>
       </div>
       <p class="lead">Làm việc trực tiếp 1–1 với kỹ sư triển khai, không qua trung gian.</p>
@@ -752,7 +791,7 @@ $steps = [
       <?php foreach ($steps as $i => $st): ?>
         <div class="step reveal">
           <div class="step-top">
-            <span class="step-n">Bước <?= sprintf('%02d', $i + 1) ?></span>
+            <span class="step-n"><?= sprintf('%02d', $i + 1) ?></span>
             <span class="step-out"><?= $e($st['out']) ?></span>
           </div>
           <h3><?= $e($st['title']) ?></h3>
@@ -763,12 +802,14 @@ $steps = [
   </div>
 </section>
 
-<!-- 6. VISUAL TECHNICAL STANDARDS (100% VIETNAMESE) -->
+<!-- ======================================================================
+     8. TECHNICAL STANDARDS BENTO (#nang-luc)
+     ====================================================================== -->
 <section id="nang-luc" class="sec">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">Giá trị bàn giao</span>
+        <span class="eyebrow">06 / Tiêu chuẩn bàn giao</span>
         <h2 class="h2">Bốn tiêu chuẩn bàn giao <em>mặc định.</em></h2>
       </div>
       <p class="lead">Tối ưu sẵn trải nghiệm khách hàng, cấu trúc tìm kiếm Google và thông báo đơn hàng tự động.</p>
@@ -793,11 +834,11 @@ $steps = [
           </div>
           <div class="bar-compare">
             <div class="bar-row">
-              <div><span>Giao diện thiết kế tại SyncViet</span><span class="mono" style="color:#8AD4B2">Dễ xem · Giữ chân khách</span></div>
+              <div><span>Giao diện thiết kế tại SyncViet</span><span class="mono" style="color:var(--mint)">Dễ xem · Giữ chân khách</span></div>
               <div class="bar-track"><div class="bar-fill-fast" style="width:92%"></div></div>
             </div>
             <div class="bar-row">
-              <div><span style="color:#A3A297">Trang rối bố cục, chữ nhỏ</span><span class="mono" style="color:#A3A297">Khách dễ thoát sớm</span></div>
+              <div><span style="color:var(--on-ink-muted)">Trang rối bố cục, chữ nhỏ</span><span class="mono" style="color:var(--on-ink-muted)">Khách dễ thoát sớm</span></div>
               <div class="bar-track"><div class="bar-fill-slow" style="width:36%"></div></div>
             </div>
           </div>
@@ -841,7 +882,7 @@ $steps = [
           </div>
           <dl class="lead-grid">
             <dt>Khách hàng</dt><dd>Trần Quốc Bảo · <span class="mono">0908 ··· 868</span></dd>
-            <dt>Trạng thái</dt><dd style="color:#165B40">Đã báo về điện thoại tức thì</dd>
+            <dt>Trạng thái</dt><dd style="color:var(--accent)">Đã báo về điện thoại tức thì</dd>
           </dl>
         </div>
       </article>
@@ -867,13 +908,15 @@ $steps = [
   </div>
 </section>
 
-<!-- 7. TECHNICAL & SEO ARTICLES (SECONDARY REFERENCE CONTENT AT BOTTOM) -->
+<!-- ======================================================================
+     9. EDITORIAL ARTICLES
+     ====================================================================== -->
 <?php if ($posts !== []): ?>
 <section class="sec sec-alt">
   <div class="wrap">
     <div class="sec-head reveal">
       <div>
-        <span class="eyebrow">Kiến thức tham khảo</span>
+        <span class="eyebrow">07 / Kiến thức tham khảo</span>
         <h2 class="h2">Kinh nghiệm làm trang web &amp; <em>tối ưu chuyển đổi.</em></h2>
       </div>
       <p class="lead"><a href="/bai-viet" class="link">Xem tất cả bài viết chuyên môn <span class="arrow">→</span></a></p>
@@ -883,8 +926,8 @@ $steps = [
       <?php foreach ($posts as $post): ?>
         <article class="post reveal">
           <?php if (! empty($post['cover_url'])): ?>
-            <a href="/bai-viet/<?= $e((string) $post['slug']) ?>" class="post-thumb">
-              <img src="<?= $e($assetImg((string) $post['cover_url'])) ?>" alt="<?= $e((string) $post['title']) ?>" loading="lazy">
+            <a href="/bai-viet/<?= $e((string) $post['slug']) ?>" class="post-thumb" data-cursor="Đọc bài viết →">
+              <img src="<?= $e($assetImg((string) $post['cover_url'])) ?>" alt="<?= $e((string) $post['title']) ?>" loading="lazy" decoding="async">
             </a>
           <?php endif; ?>
           <div class="post-body">
@@ -909,22 +952,19 @@ $steps = [
 </div>
 
 <script>
-  // 1. Hero studio browser canvas switcher (auto-play + smooth progress bar)
+  // 1. Hero Cinema Theater Switcher (auto-play + smooth laser progress bar)
   const stageData = <?= json_encode($stageItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
   let currentStageIdx = 0;
   let stageAutoTimer = null;
   let stagePaused = false;
-  const STAGE_DURATION = 5800;
+  const STAGE_DURATION = 6000;
   const stageFrame = document.getElementById('heroShowcaseFrame');
+  const stageScreen = document.getElementById('heroStageScreen');
   const stageProgress = document.getElementById('heroStageProgress');
   const stageImg = document.getElementById('heroStageImg');
   const stageLive = document.getElementById('heroStageLive');
-  const stageZoomLabel = document.getElementById('heroZoomLabel');
   const stageDomain = document.getElementById('heroStageDomain');
   const stageBadge = document.getElementById('heroStageBadge');
-  const stageTitle = document.getElementById('heroStageTitle');
-  const stageMeta = document.getElementById('heroStageMeta');
-  const stageLink = document.getElementById('heroStageLink');
   const stageLiveBtn = document.getElementById('heroStageLiveBtn');
   const stageTabs = document.querySelectorAll('.hero-stage-tab');
 
@@ -956,26 +996,28 @@ $steps = [
     const item = stageData[index];
     if (!item || !stageImg) return;
     currentStageIdx = index;
-    stageTabs.forEach((btn, i) => btn.classList.toggle('is-active', i === index));
+    stageTabs.forEach((btn, i) => {
+      const active = i === index;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
     stageImg.classList.add('is-switching');
     setTimeout(() => {
       if (item.auto_live && stageLive) {
         stageImg.classList.add('is-hidden');
         stageLive.classList.remove('is-hidden');
         if (window.svMountLiveShot) window.svMountLiveShot(stageLive, item.live_url);
-        if (stageZoomLabel) stageZoomLabel.textContent = 'Mở bản chạy thử ↗';
       } else {
         if (stageLive) stageLive.classList.add('is-hidden');
         stageImg.classList.remove('is-hidden');
         stageImg.src = item.img;
         stageImg.alt = item.title;
-        if (stageZoomLabel) stageZoomLabel.textContent = item.live_url ? 'Mở bản chạy thử ↗' : 'Xem ảnh sắc nét ↗';
+      }
+      if (stageScreen) {
+        stageScreen.setAttribute('data-cursor', item.live_url ? 'Mở bản chạy thử ↗' : 'Xem ảnh sắc nét ↗');
       }
       if (stageDomain) stageDomain.textContent = item.domain;
       if (stageBadge) stageBadge.textContent = item.badge;
-      if (stageTitle) stageTitle.textContent = item.short_title || item.title;
-      if (stageMeta) stageMeta.textContent = (item.cat_label || item.tab) + ' · ' + (item.price || '');
-      if (stageLink) stageLink.href = '/demo/' + item.slug;
       if (stageLiveBtn) {
         if (item.live_url) {
           stageLiveBtn.href = '/preview/' + item.slug;
@@ -1010,9 +1052,7 @@ $steps = [
   }
   restartStageProgress();
 
-  // 2. Demo filter is handled automatically by the shared [data-sv-filter] controller in layout_public.php
-
-  // 3. Interactive Feature Configurator (no public pricing)
+  // 2. Interactive Feature Configurator (no public pricing)
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let selectedType = { name: 'Trang web Doanh nghiệp', days: 6, scale: 'Trang doanh nghiệp / Dịch vụ' };
 
@@ -1069,7 +1109,7 @@ $steps = [
     setTimeout(() => document.getElementById('full_name')?.focus({ preventScroll: true }), 600);
   });
 
-  // 4. Quote prefill helpers + lightbox
+  // 3. Quote prefill helpers + lightbox
   function selectQuotePackage(pkgName) {
     const input = document.getElementById('service_interest');
     if (input) input.value = 'Gói: ' + pkgName;
