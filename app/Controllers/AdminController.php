@@ -485,6 +485,82 @@ final class AdminController
         Helpers::redirect('/admin/demos');
     }
 
+    public function demoRemoveLive(int $id): void
+    {
+        Auth::requireAdmin();
+        $isAjax = strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+            || str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'application/json');
+
+        if (! Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                http_response_code(419);
+                echo json_encode(['ok' => false, 'error' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang.'], JSON_UNESCAPED_UNICODE);
+
+                return;
+            }
+            Helpers::flash('error', 'Phiên làm việc đã hết hạn. Vui lòng thử lại.');
+            Helpers::redirect('/admin/demos/'.$id.'/edit');
+        }
+
+        $pdo = Database::ensureConnected();
+        $stmt = $pdo->prepare('SELECT id, slug, live_url, thumbnail_url FROM demos WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $demo = $stmt->fetch();
+        if (! $demo) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                http_response_code(404);
+                echo json_encode(['ok' => false, 'error' => 'Không tìm thấy mẫu giao diện.'], JSON_UNESCAPED_UNICODE);
+
+                return;
+            }
+            Helpers::flash('error', 'Không tìm thấy mẫu giao diện.');
+            Helpers::redirect('/admin/demos');
+        }
+
+        $slug = (string) ($demo['slug'] ?? '');
+        $liveUrl = (string) ($demo['live_url'] ?? '');
+        $liveSlug = Helpers::extractLiveSlug($liveUrl);
+
+        if ($liveSlug !== '') {
+            Helpers::removeDemoPackage($liveSlug);
+        }
+        if ($slug !== '' && $slug !== $liveSlug) {
+            Helpers::removeDemoPackage($slug);
+        }
+
+        $thumb = (string) ($demo['thumbnail_url'] ?? '');
+        $nextThumb = $thumb;
+        $thumbClean = explode('?', $thumb, 2)[0];
+        if (
+            ($slug !== '' && (str_contains($thumbClean, '/auto-'.$slug.'.webp') || str_contains($thumbClean, '/snap-'.$slug.'-')))
+            || ($liveSlug !== '' && (str_contains($thumbClean, '/auto-'.$liveSlug.'.webp') || str_contains($thumbClean, '/snap-'.$liveSlug.'-')))
+        ) {
+            $nextThumb = null;
+        }
+
+        $pdo->prepare('UPDATE demos SET live_url = NULL, thumbnail_url = ?, updated_at = ? WHERE id = ?')
+            ->execute([$nextThumb !== '' ? $nextThumb : null, date('Y-m-d H:i:s'), $id]);
+
+        Performance::flushPublicCache();
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            header('Cache-Control: no-store');
+            echo json_encode([
+                'ok' => true,
+                'message' => 'Đã xóa sạch gói chạy thử cũ trên máy chủ & cơ sở dữ liệu. Bạn có thể chọn tệp .zip mới để tải lên ngay!',
+                'cleared_thumb' => ($nextThumb !== $thumb),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            return;
+        }
+
+        Helpers::flash('success', 'Đã xóa sạch gói chạy thử cũ. Bạn có thể tải tệp .zip mới ngay bây giờ.');
+        Helpers::redirect('/admin/demos/'.$id.'/edit');
+    }
+
     public function demoCaptureThumb(?int $id = null): void
     {
         header('Content-Type: application/json; charset=UTF-8');
@@ -620,38 +696,57 @@ final class AdminController
         $ignoreId = $existing !== null ? (int) $existing['id'] : null;
         $slug = Helpers::uniqueSlug('demos', $rawSlug !== '' ? $rawSlug : $title, $ignoreId);
 
-        // Handle live demo package (.zip — any language / framework) -> /live/<slug>/
+        // Handle live demo package (.zip — any language / framework) -> /live/<slug>/?v=<ts>
         $liveNotice = '';
-        if (! empty($_FILES['demo_zip']['name'])) {
+        $hasNewZip = ! empty($_FILES['demo_zip']['name']);
+        if ($hasNewZip) {
+            // Wipe any previous live package folders cleanly before unpacking the new zip
+            if ($existing !== null) {
+                $oldLiveSlug = Helpers::extractLiveSlug((string) ($existing['live_url'] ?? ''));
+                if ($oldLiveSlug !== '') {
+                    Helpers::removeDemoPackage($oldLiveSlug);
+                }
+                $oldSlug = (string) ($existing['slug'] ?? '');
+                if ($oldSlug !== '' && $oldSlug !== $oldLiveSlug) {
+                    Helpers::removeDemoPackage($oldSlug);
+                }
+            }
+            Helpers::removeDemoPackage($slug);
+
             $pkg = Helpers::installDemoPackage($_FILES['demo_zip'], $slug);
             if (! $pkg['ok']) {
                 return ['error' => (string) ($pkg['error'] ?? 'Lỗi tải gói mã nguồn mẫu.')];
             }
-            $liveUrl = (string) $pkg['url'];
+            $baseLiveUrl = rtrim(explode('?', (string) $pkg['url'], 2)[0], '/').'/';
+            $liveUrl = $baseLiveUrl.'?v='.time();
             $liveNotice = sprintf(
                 ' Đã bung bản chạy thử [%s]: %d tệp (%.1f MB) tại %s',
                 (string) ($pkg['label'] ?? 'Tự động'),
                 (int) ($pkg['files'] ?? 0),
                 ((int) ($pkg['size'] ?? 0)) / 1048576,
-                $liveUrl
+                $baseLiveUrl
             );
-        } elseif ($existing !== null) {
-            $oldSlug = (string) ($existing['slug'] ?? '');
-            if ($oldSlug !== '' && $oldSlug !== $slug && str_starts_with((string) ($existing['live_url'] ?? ''), '/live/'.$oldSlug.'/')) {
-                Helpers::renameDemoPackage($oldSlug, $slug);
-                $liveUrl = '/live/'.$slug.'/';
+        } elseif (! empty($_POST['remove_live_package']) && $existing !== null) {
+            $oldLiveSlug = Helpers::extractLiveSlug((string) ($existing['live_url'] ?? ''));
+            if ($oldLiveSlug !== '') {
+                Helpers::removeDemoPackage($oldLiveSlug);
             }
-        }
-        if (! empty($_POST['remove_live_package']) && $existing !== null) {
             Helpers::removeDemoPackage((string) ($existing['slug'] ?? ''));
             Helpers::removeDemoPackage($slug);
             if (str_starts_with($liveUrl, '/live/')) {
                 $liveUrl = '';
             }
-        } elseif ($liveUrl === '') {
+        } elseif ($existing !== null) {
+            $oldSlug = (string) ($existing['slug'] ?? '');
+            if ($oldSlug !== '' && $oldSlug !== $slug && str_starts_with((string) ($existing['live_url'] ?? ''), '/live/'.$oldSlug.'/')) {
+                Helpers::renameDemoPackage($oldSlug, $slug);
+                $liveUrl = '/live/'.$slug.'/?v='.time();
+            }
+        }
+        if (! $hasNewZip && empty($_POST['remove_live_package']) && $liveUrl === '') {
             $liveDir = Helpers::liveDemoDir($slug);
             if (is_file($liveDir.'/index.html') || is_file($liveDir.'/index.htm') || is_file($liveDir.'/index.php')) {
-                $liveUrl = '/live/'.$slug.'/';
+                $liveUrl = '/live/'.$slug.'/?v='.time();
             }
         }
 

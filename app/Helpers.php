@@ -628,6 +628,18 @@ final class Helpers
         @rmdir($dir);
     }
 
+    public static function extractLiveSlug(string $liveUrl): string
+    {
+        $path = explode('?', trim($liveUrl), 2)[0];
+        if (! str_starts_with($path, '/live/')) {
+            return '';
+        }
+        $rest = trim(substr($path, strlen('/live/')), '/');
+        $first = explode('/', $rest, 2)[0];
+
+        return preg_match('/^[a-z0-9-]+$/', $first) ? $first : '';
+    }
+
     public static function removeDemoPackage(string $slug): void
     {
         if ($slug !== '' && preg_match('/^[a-z0-9-]+$/', $slug)) {
@@ -2550,9 +2562,9 @@ HTML;
         // Detect single-file React (.tsx/.jsx) live runner so we pick a wait-capable renderer first
         $isClientReact = false;
         if ($isLocalLive) {
-            $liveSlug = trim(substr($cleanLive, strlen('/live/')), '/');
-            $indexHtml = SYNCVIET_PUBLIC.'/live/'.$liveSlug.'/index.html';
-            if (is_file($indexHtml)) {
+            $liveSlug = self::extractLiveSlug($cleanLive);
+            $indexHtml = $liveSlug !== '' ? SYNCVIET_PUBLIC.'/live/'.$liveSlug.'/index.html' : '';
+            if ($indexHtml !== '' && is_file($indexHtml)) {
                 $headSample = (string) @file_get_contents($indexHtml, false, null, 0, 4096);
                 if (str_contains($headSample, 'sv-react-boot') || str_contains($headSample, '@babel/standalone')) {
                     $isClientReact = true;

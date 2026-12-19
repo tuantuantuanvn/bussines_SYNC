@@ -243,6 +243,11 @@ final class Router
 
             return;
         }
+        if ($method === 'POST' && preg_match('#^/admin/demos/(\d+)/remove-live$#', $path, $m)) {
+            $admin->demoRemoveLive((int) $m[1]);
+
+            return;
+        }
 
         // Admin Industries
         if ($method === 'GET' && $path === '/admin/industries') {

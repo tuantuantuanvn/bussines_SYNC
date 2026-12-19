@@ -175,9 +175,20 @@ $selectedIndustry = trim((string) ($demo['industry_slug'] ?? ''));
             <label class="block text-xs font-bold text-emerald-900 mb-1.5">Tải gói dự án (.zip) hoặc tệp đơn (.tsx, .jsx, .html)</label>
             <input type="file" name="demo_zip" accept=".zip,.tsx,.jsx,.html,.htm,application/zip" class="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
             <p class="mt-1.5 text-[11px] leading-relaxed text-emerald-900/80">Hỗ trợ cả tệp đơn React (<code>.tsx</code> / <code>.jsx</code>), <code>.html</code> hoặc nguyên gói dự án <code>.zip</code> (tối đa 150 MB): hệ thống tự động dựng bản chạy thử tại <code>/live/&lt;đường-dẫn&gt;/</code>.</p>
-            <?php if (! empty($demo['live_url']) && str_starts_with((string) $demo['live_url'], '/live/')): ?>
-              <label class="mt-2 flex items-center gap-2 text-[11px] font-semibold text-red-700"><input type="checkbox" name="remove_live_package" value="1"> Gỡ bản chạy thử hiện tại (<?= $e((string) $demo['live_url']) ?>)</label>
+            <?php if ($isEdit && ! empty($demo['live_url']) && str_starts_with((string) $demo['live_url'], '/live/')): ?>
+              <div id="liveZipActiveBox" class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 space-y-2">
+                <div class="text-[11px] text-red-700 leading-relaxed" style="word-break:break-all">
+                  Đang dùng gói chạy thử: <code class="font-bold"><?= $e(explode('?', (string) $demo['live_url'], 2)[0]) ?></code>
+                </div>
+                <button
+                  type="button"
+                  id="btnRemoveLiveZip"
+                  data-endpoint="/admin/demos/<?= (int) $demo['id'] ?>/remove-live"
+                  class="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-slate-50 cursor-pointer"
+                >Xóa gói zip chạy thử hiện tại</button>
+              </div>
             <?php endif; ?>
+            <p id="removeLiveStatusMsg" class="mt-2 hidden rounded-lg border border-emerald-200 bg-white px-3 py-2 text-[11px] font-semibold text-emerald-700"></p>
           </div>
           <p class="mt-1 text-[11px] text-slate-500">Khi có bản chạy thử, khách sẽ thấy nút <strong>Chạy thử</strong> mở khung trải nghiệm Máy tính / Máy tính bảng / Điện thoại.</p>
         </div>
@@ -279,6 +290,56 @@ $selectedIndustry = trim((string) ($demo['industry_slug'] ?? ''));
 
   // 1-Click Auto Capture Crisp 1440x900 WebP Thumbnail
   var capBtn = document.getElementById('btnAutoCaptureThumb');
+  var removeLiveBtn = document.getElementById('btnRemoveLiveZip');
+  var liveActiveBox = document.getElementById('liveZipActiveBox');
+  var removeLiveMsg = document.getElementById('removeLiveStatusMsg');
+
+  if (removeLiveBtn) {
+    removeLiveBtn.addEventListener('click', function () {
+      if (!confirm('Xóa sạch gói chạy thử (.zip) hiện tại trên máy chủ & cơ sở dữ liệu để tải gói mới?')) {
+        return;
+      }
+      var endpoint = removeLiveBtn.getAttribute('data-endpoint');
+      if (!endpoint) return;
+      var origText = removeLiveBtn.textContent;
+      removeLiveBtn.disabled = true;
+      removeLiveBtn.textContent = 'Đang xóa gói zip...';
+      if (removeLiveMsg) removeLiveMsg.classList.add('hidden');
+
+      var fd = new FormData();
+      if (csrfInput && csrfInput.value) fd.append('_csrf', csrfInput.value);
+
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+        body: fd,
+        credentials: 'same-origin'
+      })
+        .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Phản hồi không hợp lệ.' }; }); })
+        .then(function (data) {
+          if (data && data.ok) {
+            if (liveUrlInput) liveUrlInput.value = '';
+            if (zipInput) zipInput.value = '';
+            if (data.cleared_thumb && thumbUrlInput) thumbUrlInput.value = '';
+            if (liveActiveBox) liveActiveBox.remove();
+            if (removeLiveMsg) {
+              removeLiveMsg.textContent = data.message || 'Đã xóa sạch gói chạy thử cũ. Bạn có thể tải gói .zip mới ngay bên trên!';
+              removeLiveMsg.classList.remove('hidden');
+            }
+            if (zipInput) zipInput.focus();
+          } else {
+            removeLiveBtn.disabled = false;
+            removeLiveBtn.textContent = origText;
+            alert((data && data.error) ? data.error : 'Không thể xóa gói chạy thử. Vui lòng thử lại.');
+          }
+        })
+        .catch(function () {
+          removeLiveBtn.disabled = false;
+          removeLiveBtn.textContent = origText;
+          alert('Lỗi kết nối khi xóa gói chạy thử.');
+        });
+    });
+  }
   var capText = document.getElementById('captureBtnText');
   var capMsg = document.getElementById('captureStatusMsg');
   var previewWrap = document.getElementById('thumbPreviewWrap');
