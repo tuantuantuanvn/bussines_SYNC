@@ -121,7 +121,6 @@ $steps = [
 <section id="heroSection" class="hero-cinema" data-dark-hero>
   <div class="hero-cinema-grid-bg" aria-hidden="true"></div>
   <div class="hero-cinema-aurora" aria-hidden="true"></div>
-  <div class="hero-cinema-grain" aria-hidden="true"></div>
 
   <div class="wrap">
     <!-- Top Studio Coordinates Strip -->

@@ -76,7 +76,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=33">
+  <link rel="stylesheet" href="/assets/site.css?v=34">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -257,7 +257,6 @@ $nav = $activeNav ?? '';
     (function () {
       var header = document.getElementById('siteHeader');
       var heroEl = document.getElementById('heroSection');
-      var cinemaFrame = document.getElementById('heroShowcaseFrame');
       var bar = document.getElementById('svScrollBar');
       var btn = document.getElementById('mobileMenuBtn');
       var menu = document.getElementById('mobileMenu');
@@ -280,12 +279,24 @@ $nav = $activeNav ?? '';
       var toast = document.getElementById('flashToast');
       if (toast) setTimeout(function () { toast.remove(); }, 6500);
 
+      // Zero-layout-thrashing 60fps scroll handler (cached metrics, zero DOM reads inside scroll tick)
+      var heroSwitchY = 0;
+      var maxScrollY = 1;
+      var hasDarkHero = !!(heroEl && document.body.classList.contains('has-dark-hero'));
+      var lastStuck = false;
+      var lastLightBar = false;
       var ticking = false;
+
+      function measureScrollMetrics() {
+        maxScrollY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (hasDarkHero && heroEl) {
+          heroSwitchY = Math.max(120, heroEl.offsetTop + heroEl.offsetHeight - 76);
+        }
+      }
       function revealInView() {
         var vh = window.innerHeight || 900;
         document.querySelectorAll('.reveal:not(.is-visible)').forEach(function (el) {
-          var r = el.getBoundingClientRect();
-          if (r.top < vh + 90) {
+          if (el.getBoundingClientRect().top < vh + 90) {
             el.classList.add('is-visible');
           }
         });
@@ -294,44 +305,33 @@ $nav = $activeNav ?? '';
         ticking = false;
         var y = window.scrollY || 0;
         if (header) {
-          header.classList.toggle('is-stuck', y > 8);
-          if (heroEl && document.body.classList.contains('has-dark-hero')) {
-            var heroRect = heroEl.getBoundingClientRect();
-            header.classList.toggle('is-light-bar', heroRect.bottom <= 76);
+          var stuck = y > 8;
+          if (stuck !== lastStuck) {
+            lastStuck = stuck;
+            header.classList.toggle('is-stuck', stuck);
+          }
+          if (hasDarkHero) {
+            var light = y >= heroSwitchY;
+            if (light !== lastLightBar) {
+              lastLightBar = light;
+              header.classList.toggle('is-light-bar', light);
+            }
           }
         }
-        if (cinemaFrame && !reducedMotion) {
-          var cr = cinemaFrame.getBoundingClientRect();
-          var vh = window.innerHeight || 900;
-          var progress = Math.max(0, Math.min(1, (vh - cr.top) / (vh * 0.65)));
-          var scale = 0.968 + (0.032 * progress);
-          cinemaFrame.style.setProperty('--stage-scale', scale.toFixed(4));
-        }
         if (bar) {
-          var h = document.documentElement.scrollHeight - window.innerHeight;
-          bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, y / h) : 0).toFixed(4) + ')';
+          bar.style.transform = 'scaleX(' + Math.min(1, y / maxScrollY).toFixed(4) + ')';
         }
-        revealInView();
       }
       window.addEventListener('scroll', function () {
         if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
       }, { passive: true });
-      window.addEventListener('load', onScroll);
-      window.addEventListener('resize', onScroll, { passive: true });
-      window.addEventListener('scrollend', onScroll, { passive: true });
-      window.addEventListener('hashchange', function () { setTimeout(onScroll, 60); });
+      window.addEventListener('load', function () { measureScrollMetrics(); onScroll(); revealInView(); });
+      window.addEventListener('resize', function () { measureScrollMetrics(); onScroll(); }, { passive: true });
+      window.addEventListener('scrollend', revealInView, { passive: true });
+      window.addEventListener('hashchange', function () { setTimeout(function () { measureScrollMetrics(); onScroll(); revealInView(); }, 80); });
+      measureScrollMetrics();
       onScroll();
-      setTimeout(onScroll, 180);
-      setTimeout(onScroll, 650);
-
-      // Pointer-reactive Hero Aurora (desktop fine pointer)
-      if (heroEl && finePointer && !reducedMotion) {
-        heroEl.addEventListener('pointermove', function (ev) {
-          var rect = heroEl.getBoundingClientRect();
-          heroEl.style.setProperty('--hx', (ev.clientX - rect.left).toFixed(1) + 'px');
-          heroEl.style.setProperty('--hy', (ev.clientY - rect.top).toFixed(1) + 'px');
-        }, { passive: true });
-      }
+      revealInView();
 
       // Magnetic tactile studio buttons (desktop fine pointer)
       if (finePointer && !reducedMotion) {
@@ -525,9 +525,9 @@ $nav = $activeNav ?? '';
           }
         }
       });
-      // Subtle pointer-follow specular sheen on flagship cards (desktop fine pointer only)
-      if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
-        document.querySelectorAll('.sv-glow-card, .pkg.is-pop, .fix-card, .specimen-dark').forEach(function (card) {
+      // Subtle pointer-follow specular sheen on flagship dark cards (desktop fine pointer only)
+      if (finePointer && !reducedMotion) {
+        document.querySelectorAll('.fix-card, .specimen-dark').forEach(function (card) {
           card.addEventListener('pointermove', function (ev) {
             var rect = card.getBoundingClientRect();
             card.style.setProperty('--mx', (ev.clientX - rect.left).toFixed(1) + 'px');
