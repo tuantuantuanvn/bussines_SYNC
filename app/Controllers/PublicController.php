@@ -327,11 +327,11 @@ final class PublicController
             return;
         }
         Helpers::syncInstalledLiveDemo($demo);
-        $media = Helpers::demoMedia($demo);
-        if ($media['live_url'] === '') {
+        $cleanLive = Helpers::sanitizeUrl((string) ($demo['live_url'] ?? ''));
+        if ($cleanLive === '') {
             Helpers::redirect('/demo/'.(string) $demo['slug']);
         }
-        $demo['live_url'] = $media['live_url'];
+        $demo['live_url'] = $cleanLive;
 
         header('X-Robots-Tag: noindex, nofollow');
         $settings = Settings::all();

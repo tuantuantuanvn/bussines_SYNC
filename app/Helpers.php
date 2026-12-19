@@ -465,26 +465,10 @@ final class Helpers
             return $u;
         };
 
-        // Guard against dead local /live/{slug}/ URLs (prevent 403/404 when package folder is missing)
-        if (str_starts_with($liveUrl, '/live/')) {
-            $livePath = explode('?', $liveUrl, 2)[0];
-            $fsPath = SYNCVIET_PUBLIC.$livePath;
-            $validLive = false;
-            if (is_file($fsPath)) {
-                $validLive = true;
-            } elseif (is_dir($fsPath)) {
-                $dirTrim = rtrim($fsPath, '/\\');
-                $validLive = is_file($dirTrim.'/index.html') || is_file($dirTrim.'/index.htm');
-            }
-            if (! $validLive) {
-                $liveUrl = '';
-            }
-        }
-
-        // Guard against broken local thumbnails (missing files on disk)
-        if ($rawThumb !== '' && str_starts_with($rawThumb, '/')) {
-            $thumbPath = explode('?', $rawThumb, 2)[0];
-            if (! is_file(SYNCVIET_PUBLIC.$thumbPath)) {
+        // Guard against missing local thumbnails only when public uploads dir is reachable
+        if ($rawThumb !== '' && str_starts_with($rawThumb, '/uploads/')) {
+            $thumbPath = rawurldecode(explode('?', $rawThumb, 2)[0]);
+            if (is_dir(SYNCVIET_PUBLIC.'/uploads') && ! is_file(SYNCVIET_PUBLIC.$thumbPath)) {
                 $rawThumb = '';
             }
         }

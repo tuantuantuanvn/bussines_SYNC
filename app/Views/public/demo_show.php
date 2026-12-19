@@ -141,7 +141,9 @@ $previewDomain = $domainBySlug[$slug]
 
         <div class="btns">
           <?php if ($liveUrl !== ''): ?>
-            <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Mở bản chạy thử (Máy tính &amp; Điện thoại) <span class="arrow">↗</span></a>
+            <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-brand btn-block">Xem demo trực tiếp (Máy tính &amp; Điện thoại) <span class="arrow">↗</span></a>
+          <?php else: ?>
+            <button type="button" onclick="handleMainShowcaseClick()" class="btn btn-brand btn-block">Xem giao diện toàn màn hình <span class="arrow">↗</span></button>
           <?php endif; ?>
           <?php if ($zaloObf !== ''): ?>
             <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-ghost btn-block"><?= Helpers::brandIcon('zalo', 19) ?><span>Trao đổi mẫu này qua Zalo ↗</span></button>
