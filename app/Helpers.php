@@ -437,20 +437,25 @@ final class Helpers
      * @param  array<string, mixed>  $demo
      * @return array{auto_live: bool, live_url: string, img: string, og_img: string, has_custom_thumb: bool}
      */
-    public static function demoMedia(array $demo): array
+    public static function fallbackThumbForCategory(string $cat): string
     {
-        $rawThumb = trim((string) ($demo['thumbnail_url'] ?? ''));
-        $liveUrl = self::sanitizeUrl((string) ($demo['live_url'] ?? ''));
-        $slug = (string) ($demo['slug'] ?? '');
-        $cat = (string) ($demo['category'] ?? 'corporate');
-
         $catFallbacks = [
             'ecommerce' => '/assets/demos/demo-ecommerce.png?v=5',
             'landing' => '/assets/demos/demo-landing.png?v=5',
             'corporate' => '/assets/demos/demo-corporate.png?v=5',
             'saas' => '/assets/demos/demo-saas.png?v=5',
         ];
-        $fallbackImg = $catFallbacks[$cat] ?? '/assets/demos/demo-corporate.png?v=5';
+
+        return $catFallbacks[$cat] ?? '/assets/demos/demo-corporate.png?v=5';
+    }
+
+    public static function demoMedia(array $demo): array
+    {
+        $rawThumb = trim((string) ($demo['thumbnail_url'] ?? ''));
+        $liveUrl = self::sanitizeUrl((string) ($demo['live_url'] ?? ''));
+        $slug = (string) ($demo['slug'] ?? '');
+        $cat = (string) ($demo['category'] ?? 'corporate');
+        $fallbackImg = self::fallbackThumbForCategory($cat);
 
         $formatAsset = static function (string $u): string {
             if (str_starts_with($u, '/assets/demos/')) {
@@ -459,6 +464,30 @@ final class Helpers
 
             return $u;
         };
+
+        // Guard against dead local /live/{slug}/ URLs (prevent 403/404 when package folder is missing)
+        if (str_starts_with($liveUrl, '/live/')) {
+            $livePath = explode('?', $liveUrl, 2)[0];
+            $fsPath = SYNCVIET_PUBLIC.$livePath;
+            $validLive = false;
+            if (is_file($fsPath)) {
+                $validLive = true;
+            } elseif (is_dir($fsPath)) {
+                $dirTrim = rtrim($fsPath, '/\\');
+                $validLive = is_file($dirTrim.'/index.html') || is_file($dirTrim.'/index.htm');
+            }
+            if (! $validLive) {
+                $liveUrl = '';
+            }
+        }
+
+        // Guard against broken local thumbnails (missing files on disk)
+        if ($rawThumb !== '' && str_starts_with($rawThumb, '/')) {
+            $thumbPath = explode('?', $rawThumb, 2)[0];
+            if (! is_file(SYNCVIET_PUBLIC.$thumbPath)) {
+                $rawThumb = '';
+            }
+        }
 
         $hasLocalLive = str_starts_with($liveUrl, '/live/');
         $hasCustomThumb = $rawThumb !== '' && (! $hasLocalLive || ! self::isDefaultSeededThumb($rawThumb));
@@ -471,6 +500,7 @@ final class Helpers
                 'live_url' => $liveUrl,
                 'img' => $img,
                 'og_img' => $img,
+                'fallback' => $fallbackImg,
                 'has_custom_thumb' => true,
             ];
         }
@@ -486,6 +516,7 @@ final class Helpers
                 'live_url' => $liveUrl,
                 'img' => $ogImg,
                 'og_img' => $ogImg,
+                'fallback' => $fallbackImg,
                 'has_custom_thumb' => false,
             ];
         }
@@ -497,16 +528,18 @@ final class Helpers
             'live_url' => $liveUrl,
             'img' => $img,
             'og_img' => $img,
+            'fallback' => $fallbackImg,
             'has_custom_thumb' => $rawThumb !== '' && ! self::isDefaultSeededThumb($rawThumb),
         ];
     }
 
-    public static function renderLiveShot(string $liveUrl, bool $eager = false): string
+    public static function renderLiveShot(string $liveUrl, bool $eager = false, string $fallbackImg = ''): string
     {
         $srcAttr = self::e($liveUrl);
         $eagerAttr = $eager ? ' data-eager="1"' : '';
+        $fbAttr = $fallbackImg !== '' ? ' data-fallback-img="'.self::e($fallbackImg).'"' : '';
 
-        return '<div class="sv-live-shot" data-live-src="'.$srcAttr.'"'.$eagerAttr.' aria-hidden="true">'
+        return '<div class="sv-live-shot" data-live-src="'.$srcAttr.'"'.$eagerAttr.$fbAttr.' aria-hidden="true">'
             .'<iframe title="Xem trước giao diện" tabindex="-1" scrolling="no" sandbox="allow-scripts allow-same-origin"></iframe>'
             .'</div>';
     }

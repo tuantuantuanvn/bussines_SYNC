@@ -321,15 +321,17 @@ final class PublicController
         $stmt->execute([$slug]);
         $demo = $stmt->fetch();
 
-        if ($demo) {
-            Helpers::syncInstalledLiveDemo($demo);
-        }
-
-        if (! $demo || trim((string) ($demo['live_url'] ?? '')) === '') {
+        if (! $demo) {
             $this->notFound();
 
             return;
         }
+        Helpers::syncInstalledLiveDemo($demo);
+        $media = Helpers::demoMedia($demo);
+        if ($media['live_url'] === '') {
+            Helpers::redirect('/demo/'.(string) $demo['slug']);
+        }
+        $demo['live_url'] = $media['live_url'];
 
         header('X-Robots-Tag: noindex, nofollow');
         $settings = Settings::all();

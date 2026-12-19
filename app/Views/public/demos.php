@@ -151,51 +151,45 @@ $domainByCategory = [
             $liveUrl = $media['live_url'];
             $catCode = (string) ($demo['category'] ?? 'corporate');
             $indSlug = trim((string) ($demo['industry_slug'] ?? ''));
-            $indLabel = ($indSlug !== '' && isset($indMap[$indSlug])) ? $indMap[$indSlug] : '';
+            $indLabel = ($indSlug !== '' && isset($indMap[$indSlug])) ? $indMap[$indSlug] : Helpers::demoCategoryLabel($catCode);
             $slug = (string) $demo['slug'];
-            $cardDomain = $domainBySlug[$slug]
-                ?? (str_starts_with($liveUrl, '/live/') ? mb_strimwidth('syncviet.com/live/'.$slug, 0, 30, '…') : mb_strimwidth($slug.'.syncviet.com', 0, 28, '…'));
+            $demoLink = $liveUrl !== '' ? '/preview/'.$slug : '/demo/'.$slug;
           ?>
-          <article class="demo sv-glow-card reveal">
+          <article class="demo">
             <a
-              href="<?= $liveUrl !== '' ? '/preview/'.$e($slug) : '/demo/'.$e($slug) ?>"
+              href="<?= $e($demoLink) ?>"
               <?= $liveUrl !== '' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>
               class="demo-thumb"
-              data-cursor="<?= $liveUrl !== '' ? 'Chạy thử trực tiếp ↗' : 'Xem chi tiết →' ?>"
             >
-              <span class="demo-domain-chip" aria-hidden="true"><i></i><?= $e($cardDomain) ?></span>
+              <span class="sv-fold-sm" aria-hidden="true"></span>
               <?php if ($media['auto_live']): ?>
-                <?= Helpers::renderLiveShot($liveUrl) ?>
+                <?= Helpers::renderLiveShot($liveUrl, false, $media['fallback']) ?>
               <?php else: ?>
-                <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy" decoding="async">
+                <img src="<?= $e($thumb) ?>" data-fallback="<?= $e($media['fallback']) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy" decoding="async">
               <?php endif; ?>
-              <span class="demo-thumb-overlay" aria-hidden="true"></span>
             </a>
 
             <div class="demo-body">
               <div class="demo-meta">
                 <div class="demo-meta-l">
-                  <span class="demo-cat"><?= $e(Helpers::demoCategoryLabel($catCode)) ?></span>
-                  <?php if ($indLabel !== ''): ?>
-                    <span class="demo-ind"><?= $e($indLabel) ?></span>
+                  <span class="demo-cat"><?= $e($indLabel) ?></span>
+                  <?php if ($indLabel !== Helpers::demoCategoryLabel($catCode)): ?>
+                    <span class="demo-ind"><?= $e(Helpers::demoCategoryLabel($catCode)) ?></span>
                   <?php endif; ?>
                 </div>
                 <?php if (! empty($demo['delivery_time'])): ?>
-                  <span class="demo-time mono"><?= $e((string) $demo['delivery_time']) ?></span>
+                  <span class="mono"><?= $e((string) $demo['delivery_time']) ?></span>
                 <?php endif; ?>
               </div>
 
               <a href="/demo/<?= $e($slug) ?>" class="demo-title"><?= $e((string) $demo['title']) ?></a>
-              <p class="demo-sum"><?= $e((string) ($demo['tagline'] ?: $demo['summary'])) ?></p>
 
               <div class="demo-foot">
                 <div class="demo-foot-in">
                   <b class="demo-price"><?= Helpers::renderPublicPrice((string) ($demo['price_label'] ?? '')) ?></b>
                   <div class="demo-actions">
-                    <a href="/demo/<?= $e($slug) ?>" class="primary-act">Chi tiết →</a>
-                    <?php if ($liveUrl !== ''): ?>
-                      <a href="/preview/<?= $e($slug) ?>" target="_blank" rel="noopener noreferrer">Chạy thử ↗</a>
-                    <?php endif; ?>
+                    <a href="<?= $e($demoLink) ?>" <?= $liveUrl !== '' ? 'target="_blank" rel="noopener noreferrer"' : '' ?> class="primary-act">Xem demo ↗</a>
+                    <a href="/?demo=<?= urlencode($slug) ?>#bao-gia">Chọn mẫu</a>
                   </div>
                 </div>
               </div>

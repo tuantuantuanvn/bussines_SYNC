@@ -15,7 +15,6 @@ $e = static fn (?string $s): string => Helpers::e($s);
 $siteName = $settings['site_name'] ?? 'SyncViet';
 $hotline = trim($settings['hotline'] ?? '');
 $hotlineDigits = preg_replace('/[^\d+]/', '', $hotline) ?? '';
-$hotlineMask = $hotlineDigits !== '' ? Helpers::maskPhone($hotline) : '';
 $hotlineObf = Helpers::obfuscateContact($hotlineDigits);
 $zalo = preg_replace('/[^\d]/', '', $settings['zalo'] ?? '') ?? '';
 $zaloObf = Helpers::obfuscateContact($zalo);
@@ -66,7 +65,7 @@ $nav = $activeNav ?? '';
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="<?= $e($seoImg) ?>">
-  <meta name="theme-color" content="#090A0C">
+  <meta name="theme-color" content="#F7F6F1">
 
   <link rel="icon" href="/favicon.ico?v=7" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=7">
@@ -75,9 +74,8 @@ $nav = $activeNav ?? '';
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=34">
-  <script>document.documentElement.classList.add('js');</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css?v=35">
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
     <script async src="https://www.googletagmanager.com/gtag/js?id=<?= $e($ga4) ?>"></script>
@@ -108,51 +106,48 @@ $nav = $activeNav ?? '';
     <script type="application/ld+json"><?= json_encode($schemaObj, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
   <?php endforeach; ?>
 </head>
-<body class="<?= $nav === 'home' ? 'has-dark-hero' : '' ?>">
+<body>
   <header id="siteHeader" class="hdr">
     <div class="wrap hdr-in">
       <a href="/" class="logo" aria-label="<?= $e($siteName) ?> — Trang chủ">
         <span class="logo-mark" aria-hidden="true">
-          <img src="/favicon.svg?v=7" alt="" width="36" height="36">
+          <img src="/favicon.svg?v=7" alt="" width="32" height="32">
         </span>
         <span class="logo-text">
           <b><?= $e($siteName) ?></b>
-          <i>Thiết kế &amp; Lập trình</i>
+          <i>Studio Thiết Kế Web</i>
         </span>
       </a>
 
       <nav class="nav" aria-label="Điều hướng chính">
         <a href="/demo" class="<?= $nav === 'demos' ? 'is-active' : '' ?>">Kho mẫu</a>
-        <a href="/#sua-web">Sửa &amp; nâng cấp</a>
-        <a href="/#bang-gia">Gói dịch vụ</a>
+        <a href="/#sua-web">Sửa web</a>
+        <a href="/#bang-gia">Bảng giá</a>
+        <a href="/#quy-trinh">Quy trình</a>
         <a href="/bai-viet" class="<?= $nav === 'blog' ? 'is-active' : '' ?>">Kiến thức</a>
         <a href="/about" class="<?= $nav === 'about' ? 'is-active' : '' ?>">Giới thiệu</a>
         <a href="/contact" class="<?= $nav === 'contact' ? 'is-active' : '' ?>">Liên hệ</a>
       </nav>
 
       <div class="hdr-cta">
-        <?php if ($hotlineObf !== ''): ?>
-          <button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" class="hdr-tel" title="Bấm để gọi tư vấn trực tiếp"><?= Helpers::brandIcon('phone', 18) ?><span class="tel-lbl">Gọi tư vấn</span></button>
-        <?php endif; ?>
-        <a href="/#bao-gia" class="btn btn-primary btn-sm">Nhận báo giá <span class="arrow">→</span></a>
+        <a href="/#bao-gia" class="btn btn-brand btn-sm">Nhận báo giá</a>
         <button type="button" id="mobileMenuBtn" class="burger" aria-label="Mở trình đơn" aria-expanded="false" aria-controls="mobileMenu">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
         </button>
       </div>
     </div>
-    <div class="progress" aria-hidden="true"><i id="svScrollBar"></i></div>
 
     <div id="mobileMenu" class="mnav">
       <div class="wrap">
         <a href="/demo"><span>Kho giao diện mẫu</span><span>→</span></a>
         <a href="/#sua-web"><span>Sửa lỗi &amp; nâng cấp trang có sẵn</span><span>→</span></a>
-        <a href="/#bang-gia"><span>Các gói dịch vụ</span><span>→</span></a>
-        <a href="/#uoc-tinh-chi-phi"><span>Chọn cấu hình tính năng</span><span>→</span></a>
-        <a href="/#quy-trinh"><span>Quy trình 4 bước</span><span>→</span></a>
-        <a href="/bai-viet"><span>Kiến thức &amp; kinh nghiệm</span><span>→</span></a>
+        <a href="/#bang-gia"><span>Bảng giá dịch vụ</span><span>→</span></a>
+        <a href="/#uoc-tinh-chi-phi"><span>Công cụ dự toán</span><span>→</span></a>
+        <a href="/#quy-trinh"><span>Quy trình làm việc</span><span>→</span></a>
+        <a href="/bai-viet"><span>Kiến thức chuyên môn</span><span>→</span></a>
         <a href="/about"><span>Giới thiệu SyncViet</span><span>→</span></a>
-        <a href="/contact"><span>Liên hệ &amp; nhận báo giá</span><span>→</span></a>
-        <a href="/#bao-gia" class="btn btn-primary btn-block">Nhận báo giá miễn phí</a>
+        <a href="/contact"><span>Liên hệ</span><span>→</span></a>
+        <a href="/#bao-gia" class="btn btn-brand btn-block">Nhận báo giá ngay</a>
       </div>
     </div>
   </header>
@@ -170,11 +165,11 @@ $nav = $activeNav ?? '';
 
   <footer class="ftr">
     <div class="wrap">
-      <h2 class="ftr-cta">Xây dựng một trang web chỉn chu để khách hàng <em>tin tưởng</em> ngay lần đầu ghé thăm.</h2>
+      <h2 class="ftr-cta">Xây dựng trang web có <em>bản sắc riêng</em> để khách hàng tin tưởng ngay lần đầu ghé thăm.</h2>
       <div class="ftr-actions">
-        <a href="/#bao-gia" class="btn btn-light">Nhận báo giá <span class="arrow">→</span></a>
+        <a href="/#bao-gia" class="btn btn-jade">Nhận báo giá <span class="arrow">→</span></a>
         <?php if ($zaloObf !== ''): ?>
-          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 19) ?><span>Nhắn qua Zalo ↗</span></button>
+          <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="btn btn-outline-light"><?= Helpers::brandIcon('zalo', 18) ?><span>Nhắn Zalo 1–1 ↗</span></button>
         <?php endif; ?>
       </div>
 
@@ -182,39 +177,40 @@ $nav = $activeNav ?? '';
         <div>
           <a href="/" class="logo">
             <span class="logo-mark" aria-hidden="true">
-              <img src="/favicon.svg?v=7" alt="" width="36" height="36">
+              <img src="/favicon.svg?v=7" alt="" width="32" height="32">
             </span>
             <span class="logo-text">
               <b><?= $e($siteName) ?></b>
-              <i>Thiết kế &amp; Lập trình</i>
+              <i>Studio Thiết Kế Web</i>
             </span>
           </a>
           <p class="ftr-about"><?= $e(Helpers::vietnamizePublicText((string) ($settings['site_description'] ?? ''))) ?></p>
           <p class="ftr-about">
             <?= $e($settings['address'] ?? 'TP. Hồ Chí Minh, Việt Nam') ?><br>
-            Giờ hỗ trợ: <?= $e($settings['working_hours'] ?? '08:00 – 22:00 (Thứ 2 – Chủ Nhật)') ?>
+            Giờ làm việc: <?= $e($settings['working_hours'] ?? '08:00 – 22:00 (Thứ 2 – Chủ Nhật)') ?>
           </p>
         </div>
 
         <div>
-          <h4>Danh mục</h4>
+          <h4>Điều hướng</h4>
           <ul>
             <li><a href="/demo">Kho giao diện mẫu</a></li>
             <li><a href="/#sua-web">Sửa &amp; nâng cấp trang có sẵn</a></li>
-            <li><a href="/#bang-gia">Các gói dịch vụ</a></li>
-            <li><a href="/bai-viet">Bài viết chuyên môn</a></li>
+            <li><a href="/#bang-gia">Bảng giá dịch vụ</a></li>
+            <li><a href="/#uoc-tinh-chi-phi">Công cụ dự toán</a></li>
+            <li><a href="/bai-viet">Kiến thức</a></li>
             <li><a href="/about">Giới thiệu SyncViet</a></li>
-            <li><a href="/contact">Liên hệ nhận báo giá</a></li>
+            <li><a href="/contact">Liên hệ</a></li>
             <li><a href="/terms">Điều khoản dịch vụ</a></li>
             <li><a href="/privacy">Chính sách bảo mật</a></li>
           </ul>
         </div>
 
         <div>
-          <h4>Kênh làm việc 1–1</h4>
+          <h4>Kênh liên hệ trực tiếp</h4>
           <ul>
             <?php if ($hotlineObf !== ''): ?>
-              <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('phone', 18) ?><span>Điện thoại</span></span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" title="Bấm để gọi trực tiếp"><b class="tel-lbl">Bấm để gọi</b></button></li>
+              <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('phone', 18) ?><span>Điện thoại</span></span><button type="button" data-sv-tel="<?= $e($hotlineObf) ?>" title="Bấm để gọi trực tiếp"><b class="tel-lbl">Bấm để hiện số</b></button></li>
             <?php endif; ?>
             <?php if ($zaloObf !== ''): ?>
               <li class="row"><span class="ch-lbl"><?= Helpers::brandIcon('zalo', 18) ?><span>Zalo kỹ thuật</span></span><button type="button" data-sv-zalo="<?= $e($zaloObf) ?>"><b>Nhắn Zalo 1–1 ↗</b></button></li>
@@ -232,7 +228,7 @@ $nav = $activeNav ?? '';
       </div>
 
       <div class="ftr-bot">
-        <p>&copy; <?= date('Y') ?> <?= $e($siteName) ?>. Thiết kế &amp; phát triển hệ thống trang web theo tiêu chuẩn riêng.</p>
+        <p>&copy; <?= date('Y') ?> <?= $e($siteName) ?>. Thiết kế &amp; vận hành hệ thống trang web theo tiêu chuẩn riêng.</p>
         <div>
           <a href="/about">Giới thiệu</a>
           <a href="/contact">Liên hệ</a>
@@ -245,24 +241,14 @@ $nav = $activeNav ?? '';
   </footer>
 
   <?php if ($zaloObf !== ''): ?>
-    <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="zalo-pill"><?= Helpers::brandIcon('zalo', 22) ?><span>Zalo tư vấn 1–1</span></button>
+    <button type="button" data-sv-zalo="<?= $e($zaloObf) ?>" class="zalo-pill"><?= Helpers::brandIcon('zalo', 20) ?><span>Zalo 1–1</span></button>
   <?php endif; ?>
-
-  <div id="svCursor" class="sv-cursor" aria-hidden="true">
-    <span class="sv-cursor-dot"></span>
-    <span id="svCursorText">Xem mẫu ↗</span>
-  </div>
 
   <script>
     (function () {
-      var header = document.getElementById('siteHeader');
-      var heroEl = document.getElementById('heroSection');
-      var bar = document.getElementById('svScrollBar');
+      // Mobile menu toggle
       var btn = document.getElementById('mobileMenuBtn');
       var menu = document.getElementById('mobileMenu');
-      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
       if (btn && menu) {
         btn.addEventListener('click', function () {
           var open = menu.classList.toggle('is-open');
@@ -279,137 +265,34 @@ $nav = $activeNav ?? '';
       var toast = document.getElementById('flashToast');
       if (toast) setTimeout(function () { toast.remove(); }, 6500);
 
-      // Zero-layout-thrashing 60fps scroll handler (cached metrics, zero DOM reads inside scroll tick)
-      var heroSwitchY = 0;
-      var maxScrollY = 1;
-      var hasDarkHero = !!(heroEl && document.body.classList.contains('has-dark-hero'));
-      var lastStuck = false;
-      var lastLightBar = false;
-      var ticking = false;
-
-      function measureScrollMetrics() {
-        maxScrollY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        if (hasDarkHero && heroEl) {
-          heroSwitchY = Math.max(120, heroEl.offsetTop + heroEl.offsetHeight - 76);
-        }
+      // Resilient image 403/404 fallback (never display broken image icons or 403 error tiles)
+      function applyImgFallback(img) {
+        if (!img || img.dataset.fbApplied === '1') return;
+        var fb = img.getAttribute('data-fallback') || '/assets/demos/demo-corporate.png?v=5';
+        img.dataset.fbApplied = '1';
+        if (img.src !== fb) img.src = fb;
       }
-      function revealInView() {
-        var vh = window.innerHeight || 900;
-        document.querySelectorAll('.reveal:not(.is-visible)').forEach(function (el) {
-          if (el.getBoundingClientRect().top < vh + 90) {
-            el.classList.add('is-visible');
-          }
+      document.addEventListener('error', function (ev) {
+        var el = ev.target;
+        if (el && el.tagName === 'IMG' && el.hasAttribute('data-fallback')) {
+          applyImgFallback(el);
+        }
+      }, true);
+      window.addEventListener('load', function () {
+        document.querySelectorAll('img[data-fallback]').forEach(function (img) {
+          if (img.complete && img.naturalWidth === 0) applyImgFallback(img);
         });
-      }
-      function onScroll() {
-        ticking = false;
-        var y = window.scrollY || 0;
-        if (header) {
-          var stuck = y > 8;
-          if (stuck !== lastStuck) {
-            lastStuck = stuck;
-            header.classList.toggle('is-stuck', stuck);
-          }
-          if (hasDarkHero) {
-            var light = y >= heroSwitchY;
-            if (light !== lastLightBar) {
-              lastLightBar = light;
-              header.classList.toggle('is-light-bar', light);
-            }
-          }
-        }
-        if (bar) {
-          bar.style.transform = 'scaleX(' + Math.min(1, y / maxScrollY).toFixed(4) + ')';
-        }
-      }
-      window.addEventListener('scroll', function () {
-        if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
-      }, { passive: true });
-      window.addEventListener('load', function () { measureScrollMetrics(); onScroll(); revealInView(); });
-      window.addEventListener('resize', function () { measureScrollMetrics(); onScroll(); }, { passive: true });
-      window.addEventListener('scrollend', revealInView, { passive: true });
-      window.addEventListener('hashchange', function () { setTimeout(function () { measureScrollMetrics(); onScroll(); revealInView(); }, 80); });
-      measureScrollMetrics();
-      onScroll();
-      revealInView();
+      });
 
-      // Magnetic tactile studio buttons (desktop fine pointer)
-      if (finePointer && !reducedMotion) {
-        document.querySelectorAll('.btn-mag').forEach(function (mag) {
-          mag.addEventListener('pointermove', function (ev) {
-            var r = mag.getBoundingClientRect();
-            var dx = ((ev.clientX - r.left) / r.width - 0.5) * 9;
-            var dy = ((ev.clientY - r.top) / r.height - 0.5) * 6;
-            mag.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + (dy - 1.5).toFixed(2) + 'px,0)';
-          }, { passive: true });
-          mag.addEventListener('pointerleave', function () {
-            mag.style.transform = '';
-          });
-        });
-      }
-
-      // Custom Floating Spring Cursor Pill over Interactive Showcases
-      var cursorEl = document.getElementById('svCursor');
-      var cursorText = document.getElementById('svCursorText');
-      if (cursorEl && cursorText && finePointer && !reducedMotion) {
-        var cx = -120, cy = -120, tx = -120, ty = -120, active = false, rafId = 0;
-        function renderCursor() {
-          cx += (tx - cx) * 0.22;
-          cy += (ty - cy) * 0.22;
-          cursorEl.style.transform = 'translate3d(' + (cx + 16).toFixed(1) + 'px,' + (cy - 18).toFixed(1) + 'px,0) scale(' + (active ? '1' : '0.78') + ')';
-          if (active || Math.abs(tx - cx) > 0.4 || Math.abs(ty - cy) > 0.4) {
-            rafId = requestAnimationFrame(renderCursor);
-          } else {
-            rafId = 0;
-          }
-        }
-        function kickCursor() {
-          if (!rafId) rafId = requestAnimationFrame(renderCursor);
-        }
-        document.addEventListener('pointermove', function (ev) {
-          tx = ev.clientX;
-          ty = ev.clientY;
-          var target = ev.target && ev.target.closest ? ev.target.closest('[data-cursor]') : null;
-          if (target) {
-            var label = target.getAttribute('data-cursor') || 'Xem mẫu ↗';
-            if (cursorText.textContent !== label) cursorText.textContent = label;
-            if (!active) {
-              active = true;
-              cursorEl.classList.add('is-active');
-            }
-            kickCursor();
-          } else if (active) {
-            active = false;
-            cursorEl.classList.remove('is-active');
-            kickCursor();
-          }
-        }, { passive: true });
-        document.addEventListener('pointerleave', function () {
-          active = false;
-          cursorEl.classList.remove('is-active');
-        });
-      }
-
-      var els = document.querySelectorAll('.reveal');
-      if ('IntersectionObserver' in window) {
-        var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (en) {
-            if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); }
-          });
-        }, { threshold: 0.01, rootMargin: '80px 0px 80px 0px' });
-        els.forEach(function (el) {
-          var r = el.getBoundingClientRect();
-          if (r.top < window.innerHeight + 90) el.classList.add('is-visible');
-          else io.observe(el);
-        });
-      } else {
-        els.forEach(function (el) { el.classList.add('is-visible'); });
-      }
-
-      // Scaled 1440x900 live project thumbnails (when Admin leaves thumbnail in Auto mode)
+      // Scaled 1440x900 live project thumbnails with 403/404 iframe guard
       function scaleShot(el) {
         var w = el.clientWidth;
         if (w > 0) el.style.setProperty('--sv-shot-scale', (w / 1440).toFixed(5));
+      }
+      function replaceShotWithFallback(el) {
+        var fb = el.getAttribute('data-fallback-img') || '/assets/demos/demo-corporate.png?v=5';
+        el.innerHTML = '<img src="' + fb.replace(/"/g, '&quot;') + '" alt="Xem trước giao diện" style="width:100%;height:100%;object-fit:cover;object-position:top center">';
+        el.classList.add('is-ready');
       }
       function mountShot(el) {
         if (el.dataset.mounted === '1') return;
@@ -421,14 +304,23 @@ $nav = $activeNav ?? '';
         ifr.addEventListener('load', function () {
           try {
             var doc = ifr.contentDocument;
-            if (doc && doc.head) {
-              var st = doc.createElement('style');
-              st.textContent = 'html,body{overflow:hidden!important;scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}';
-              doc.head.appendChild(st);
+            if (doc) {
+              var title = (doc.title || '').toLowerCase();
+              var bodyTxt = (doc.body && doc.body.innerText ? doc.body.innerText.slice(0, 200) : '').toLowerCase();
+              if (title.indexOf('403') !== -1 || title.indexOf('404') !== -1 || title.indexOf('forbidden') !== -1 || bodyTxt.indexOf('403 forbidden') !== -1 || bodyTxt.indexOf('404 not found') !== -1) {
+                replaceShotWithFallback(el);
+                return;
+              }
+              if (doc.head) {
+                var st = doc.createElement('style');
+                st.textContent = 'html,body{overflow:hidden!important;scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}';
+                doc.head.appendChild(st);
+              }
             }
           } catch (_) {}
           el.classList.add('is-ready');
         });
+        ifr.addEventListener('error', function () { replaceShotWithFallback(el); });
         ifr.src = src;
       }
       var ro = 'ResizeObserver' in window ? new ResizeObserver(function (entries) {
@@ -486,7 +378,7 @@ $nav = $activeNav ?? '';
               enqueueShot(en.target);
             }
           });
-        }, { rootMargin: '260px 0px' }) : null;
+        }, { rootMargin: '240px 0px' }) : null;
         shots.forEach(function (el) {
           scaleShot(el);
           if (ro) ro.observe(el);
@@ -495,7 +387,8 @@ $nav = $activeNav ?? '';
           else shotIo.observe(el);
         });
       }
-      // Anti-scraper click-to-reveal Hotline & JS-only Zalo opener (zero plaintext phone numbers in HTML)
+
+      // Anti-scraper click-to-reveal Hotline & JS-only Zalo opener
       function decodeContact(b64) {
         try { return atob(b64).split('').reverse().join(''); } catch (_) { return ''; }
       }
@@ -525,30 +418,10 @@ $nav = $activeNav ?? '';
           }
         }
       });
-      // Subtle pointer-follow specular sheen on flagship dark cards (desktop fine pointer only)
-      if (finePointer && !reducedMotion) {
-        document.querySelectorAll('.fix-card, .specimen-dark').forEach(function (card) {
-          card.addEventListener('pointermove', function (ev) {
-            var rect = card.getBoundingClientRect();
-            card.style.setProperty('--mx', (ev.clientX - rect.left).toFixed(1) + 'px');
-            card.style.setProperty('--my', (ev.clientY - rect.top).toFixed(1) + 'px');
-          }, { passive: true });
-        });
-      }
 
-      // Stagger child reveal transitions naturally
-      document.querySelectorAll('.demo-grid .reveal, .pkgs .reveal, .steps .reveal, .specimens .reveal, .posts .reveal').forEach(function (el, idx) {
-        el.style.transitionDelay = ((idx % 4) * 55) + 'ms';
-      });
-
-      // Shared Reusable Dropdown Filter Toolbar Controller ([data-sv-filter])
+      // Shared Dropdown + Mobile Bottom Sheet Filter Controller ([data-sv-filter])
       function normalizeVi(str) {
-        return String(str || '')
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/đ/g, 'd')
-          .trim();
+        return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
       }
       function closeAllDropdowns(exceptEl) {
         document.querySelectorAll('.sv-dd.is-open').forEach(function (dd) {
@@ -569,12 +442,7 @@ $nav = $activeNav ?? '';
           trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
           return;
         }
-        if (!ev.target.closest('.sv-dd')) {
-          closeAllDropdowns(null);
-        }
-      });
-      document.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape') closeAllDropdowns(null);
+        if (!ev.target.closest('.sv-dd')) closeAllDropdowns(null);
       });
 
       var svFilterResetters = {};
@@ -584,6 +452,27 @@ $nav = $activeNav ?? '';
 
       document.querySelectorAll('[data-sv-filter]').forEach(function (bar) {
         var mode = bar.getAttribute('data-sv-filter') || 'client';
+        var sheet = bar.querySelector('[data-sv-sheet]');
+        var backdrop = bar.querySelector('[data-sv-sheet-backdrop]');
+        var openSheetBtn = bar.querySelector('[data-sv-sheet-open]');
+        var closeSheetBtns = bar.querySelectorAll('[data-sv-sheet-close]');
+        var mobBadge = bar.querySelector('[data-sv-mob-badge]');
+
+        function setSheetOpen(open) {
+          if (sheet) sheet.classList.toggle('is-open', open);
+          if (backdrop) backdrop.classList.toggle('is-open', open);
+          document.body.style.overflow = open ? 'hidden' : '';
+        }
+        if (openSheetBtn) openSheetBtn.addEventListener('click', function () { setSheetOpen(true); });
+        if (backdrop) backdrop.addEventListener('click', function () { setSheetOpen(false); });
+        closeSheetBtns.forEach(function (c) { c.addEventListener('click', function () { setSheetOpen(false); }); });
+        document.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape') {
+            closeAllDropdowns(null);
+            setSheetOpen(false);
+          }
+        });
+
         if (mode !== 'client') return;
 
         var targetSel = bar.getAttribute('data-sv-target') || '';
@@ -597,7 +486,12 @@ $nav = $activeNav ?? '';
         var catOpts = bar.querySelectorAll('[data-filter-key]');
         var indOpts = bar.querySelectorAll('[data-industry-key]');
         var priceOpts = bar.querySelectorAll('[data-price-key]');
+        var sheetIndOpts = bar.querySelectorAll('[data-sheet-industry]');
+        var sheetCatOpts = bar.querySelectorAll('[data-sheet-cat]');
+        var sheetPriceOpts = bar.querySelectorAll('[data-sheet-price]');
+        var sheetResetBtn = bar.querySelector('[data-sv-sheet-reset]');
         var searchInput = bar.querySelector('[data-sv-search-input]');
+        var mobSearchInput = bar.querySelector('[data-sv-mob-search]');
         var clearBtn = bar.querySelector('[data-sv-search-clear]');
         var emptyEl = emptyId ? document.getElementById(emptyId) : null;
         var currentCat = 'all';
@@ -614,8 +508,19 @@ $nav = $activeNav ?? '';
           return true;
         }
 
+        function syncBadges() {
+          var cnt = (currentCat !== 'all' ? 1 : 0) + (currentIndustry !== 'all' ? 1 : 0) + (currentPrice !== 'all' ? 1 : 0);
+          if (mobBadge) {
+            mobBadge.textContent = String(cnt);
+            mobBadge.classList.toggle('hidden', cnt === 0);
+          }
+          sheetCatOpts.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-sheet-cat') === currentCat); });
+          sheetIndOpts.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-sheet-industry') === currentIndustry); });
+          sheetPriceOpts.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-sheet-price') === currentPrice); });
+        }
+
         function applyClientFilter() {
-          var rawQ = searchInput ? searchInput.value.trim() : '';
+          var rawQ = (searchInput ? searchInput.value : (mobSearchInput ? mobSearchInput.value : '')).trim();
           var normQ = normalizeVi(rawQ);
           var visible = 0;
 
@@ -646,96 +551,105 @@ $nav = $activeNav ?? '';
               && matchesPrice(cardPrice, currentPrice)
               && (!normQ || cardHay.indexOf(normQ) !== -1);
             card.classList.toggle('hidden', !show);
-            if (show) {
-              visible++;
-              card.classList.add('is-visible');
-            }
+            if (show) visible++;
           });
 
           if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
           if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
+          syncBadges();
         }
 
-        catOpts.forEach(function (opt) {
-          opt.addEventListener('click', function () {
-            currentCat = opt.getAttribute('data-filter-key') || 'all';
-            var lbl = opt.getAttribute('data-filter-label') || 'Tất cả';
-            catOpts.forEach(function (o) {
-              var on = o === opt;
-              o.classList.toggle('is-active', on);
-              o.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-            if (catDd) {
-              var valEl = catDd.querySelector('[data-sv-dd-value]');
-              var btnEl = catDd.querySelector('.sv-dd-btn');
-              if (valEl) valEl.textContent = lbl;
-              if (btnEl) btnEl.classList.toggle('is-filtered', currentCat !== 'all');
-            }
-            closeAllDropdowns(null);
+        function selectCat(key) {
+          currentCat = key || 'all';
+          var lbl = 'Tất cả loại';
+          catOpts.forEach(function (o) {
+            var on = (o.getAttribute('data-filter-key') || 'all') === currentCat;
+            o.classList.toggle('is-active', on);
+            o.setAttribute('aria-selected', on ? 'true' : 'false');
+            if (on) lbl = o.getAttribute('data-filter-label') || lbl;
+          });
+          if (catDd) {
+            var valEl = catDd.querySelector('[data-sv-dd-value]');
+            var btnEl = catDd.querySelector('.sv-dd-btn');
+            if (valEl) valEl.textContent = lbl;
+            if (btnEl) btnEl.classList.toggle('is-filtered', currentCat !== 'all');
+          }
+          closeAllDropdowns(null);
+          applyClientFilter();
+        }
+        function selectInd(key) {
+          currentIndustry = key || 'all';
+          var lbl = 'Tất cả ngành';
+          indOpts.forEach(function (o) {
+            var on = (o.getAttribute('data-industry-key') || 'all') === currentIndustry;
+            o.classList.toggle('is-active', on);
+            o.setAttribute('aria-selected', on ? 'true' : 'false');
+            if (on) lbl = o.getAttribute('data-industry-label') || lbl;
+          });
+          if (indDd) {
+            var valEl = indDd.querySelector('[data-sv-dd-value]');
+            var btnEl = indDd.querySelector('.sv-dd-btn');
+            if (valEl) valEl.textContent = lbl;
+            if (btnEl) btnEl.classList.toggle('is-filtered', currentIndustry !== 'all');
+          }
+          closeAllDropdowns(null);
+          applyClientFilter();
+        }
+        function selectPrice(key) {
+          currentPrice = key || 'all';
+          var lbl = 'Tất cả mức giá';
+          priceOpts.forEach(function (o) {
+            var on = (o.getAttribute('data-price-key') || 'all') === currentPrice;
+            o.classList.toggle('is-active', on);
+            o.setAttribute('aria-selected', on ? 'true' : 'false');
+            if (on) lbl = o.getAttribute('data-price-label') || lbl;
+          });
+          if (priceDd) {
+            var valEl = priceDd.querySelector('[data-sv-dd-value]');
+            var btnEl = priceDd.querySelector('.sv-dd-btn');
+            if (valEl) valEl.textContent = lbl;
+            if (btnEl) btnEl.classList.toggle('is-filtered', currentPrice !== 'all');
+          }
+          closeAllDropdowns(null);
+          applyClientFilter();
+        }
+
+        catOpts.forEach(function (o) { o.addEventListener('click', function () { selectCat(o.getAttribute('data-filter-key')); }); });
+        indOpts.forEach(function (o) { o.addEventListener('click', function () { selectInd(o.getAttribute('data-industry-key')); }); });
+        priceOpts.forEach(function (o) { o.addEventListener('click', function () { selectPrice(o.getAttribute('data-price-key')); }); });
+        sheetCatOpts.forEach(function (o) { o.addEventListener('click', function () { selectCat(o.getAttribute('data-sheet-cat')); }); });
+        sheetIndOpts.forEach(function (o) { o.addEventListener('click', function () { selectInd(o.getAttribute('data-sheet-industry')); }); });
+        sheetPriceOpts.forEach(function (o) { o.addEventListener('click', function () { selectPrice(o.getAttribute('data-sheet-price')); }); });
+
+        if (searchInput) {
+          searchInput.addEventListener('input', function () {
+            if (mobSearchInput) mobSearchInput.value = searchInput.value;
             applyClientFilter();
           });
-        });
-
-        indOpts.forEach(function (opt) {
-          opt.addEventListener('click', function () {
-            currentIndustry = opt.getAttribute('data-industry-key') || 'all';
-            var lbl = opt.getAttribute('data-industry-label') || 'Tất cả ngành';
-            indOpts.forEach(function (o) {
-              var on = o === opt;
-              o.classList.toggle('is-active', on);
-              o.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-            if (indDd) {
-              var valEl = indDd.querySelector('[data-sv-dd-value]');
-              var btnEl = indDd.querySelector('.sv-dd-btn');
-              if (valEl) valEl.textContent = lbl;
-              if (btnEl) btnEl.classList.toggle('is-filtered', currentIndustry !== 'all');
-            }
-            closeAllDropdowns(null);
+        }
+        if (mobSearchInput) {
+          mobSearchInput.addEventListener('input', function () {
+            if (searchInput) searchInput.value = mobSearchInput.value;
             applyClientFilter();
           });
-        });
-
-        priceOpts.forEach(function (opt) {
-          opt.addEventListener('click', function () {
-            currentPrice = opt.getAttribute('data-price-key') || 'all';
-            var lbl = opt.getAttribute('data-price-label') || 'Tất cả mức giá';
-            priceOpts.forEach(function (o) {
-              var on = o === opt;
-              o.classList.toggle('is-active', on);
-              o.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-            if (priceDd) {
-              var valEl = priceDd.querySelector('[data-sv-dd-value]');
-              var btnEl = priceDd.querySelector('.sv-dd-btn');
-              if (valEl) valEl.textContent = lbl;
-              if (btnEl) btnEl.classList.toggle('is-filtered', currentPrice !== 'all');
-            }
-            closeAllDropdowns(null);
-            applyClientFilter();
-          });
-        });
-
-        if (searchInput) searchInput.addEventListener('input', applyClientFilter);
+        }
         if (clearBtn) {
           clearBtn.addEventListener('click', function () {
             if (searchInput) { searchInput.value = ''; searchInput.focus(); }
+            if (mobSearchInput) mobSearchInput.value = '';
             applyClientFilter();
           });
         }
 
-        if (bar.id) {
-          svFilterResetters[bar.id] = function () {
-            if (searchInput) searchInput.value = '';
-            var firstCat = bar.querySelector('[data-filter-key="all"]');
-            var firstInd = bar.querySelector('[data-industry-key="all"]');
-            var firstPrice = bar.querySelector('[data-price-key="all"]');
-            if (firstCat) firstCat.click();
-            if (firstInd) firstInd.click();
-            if (firstPrice) firstPrice.click();
-            if (!firstCat && !firstInd && !firstPrice) applyClientFilter();
-          };
+        function resetAll() {
+          if (searchInput) searchInput.value = '';
+          if (mobSearchInput) mobSearchInput.value = '';
+          selectCat('all');
+          selectInd('all');
+          selectPrice('all');
         }
+        if (sheetResetBtn) sheetResetBtn.addEventListener('click', resetAll);
+        if (bar.id) svFilterResetters[bar.id] = resetAll;
       });
 
       // WebMCP: Register structured in-browser AI agent tools on page load
@@ -752,18 +666,13 @@ $nav = $activeNav ?? '';
           return fetch('/mcp', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: '2.0',
-              id: Date.now(),
-              method: 'tools/call',
-              params: { name: name, arguments: args || {} }
-            })
+            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name: name, arguments: args || {} } })
           })
             .then(function (r) { return r.json(); })
             .then(function (data) { return (data && data.result) ? data.result : { content: [{ type: 'text', text: JSON.stringify(data || {}) }] }; });
         }
 
-        var tools = [
+        [
           {
             name: 'search_templates',
             description: 'Tìm kiếm kho mẫu giao diện trang web thực tế tại SyncViet theo từ khóa, loại trang hoặc ngành nghề.',
@@ -806,9 +715,7 @@ $nav = $activeNav ?? '';
             annotations: { readOnlyHint: true },
             execute: function (args) { return callSyncVietMcp('search_articles', args); }
           }
-        ];
-
-        tools.forEach(function (tool) {
+        ].forEach(function (tool) {
           try { Promise.resolve(registerTool(tool)).catch(function () {}); } catch (_) {}
         });
       })();
@@ -820,17 +727,11 @@ $nav = $activeNav ?? '';
         var csrfPromise = null;
         function ensureCsrf() {
           if (csrfPromise) return csrfPromise;
-          csrfPromise = fetch('/api/csrf', {
-            method: 'GET',
-            credentials: 'same-origin',
-            headers: { 'Accept': 'application/json' }
-          })
+          csrfPromise = fetch('/api/csrf', { method: 'GET', credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
               var token = (data && typeof data.csrf === 'string') ? data.csrf : '';
-              if (token) {
-                csrfInputs.forEach(function (inp) { inp.value = token; });
-              }
+              if (token) csrfInputs.forEach(function (inp) { inp.value = token; });
               return token;
             })
             .catch(function () { csrfPromise = null; return ''; });
@@ -853,7 +754,7 @@ $nav = $activeNav ?? '';
         });
       })();
 
-      // Prevent accidental pinch-zoom & double-tap zoom on mobile (especially iOS Safari)
+      // Prevent accidental pinch-zoom on mobile
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
       document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
       document.addEventListener('touchmove', function (e) {
