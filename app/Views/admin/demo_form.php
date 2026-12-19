@@ -288,8 +288,17 @@ $selectedIndustry = trim((string) ($demo['industry_slug'] ?? ''));
     }
   });
 
-  // 1-Click Auto Capture Crisp 1440x900 WebP Thumbnail
+  // 1-Click Auto Capture Crisp 1440x900 WebP Thumbnail & Instant Delete Live Zip
   var capBtn = document.getElementById('btnAutoCaptureThumb');
+  var capText = document.getElementById('captureBtnText');
+  var capMsg = document.getElementById('captureStatusMsg');
+  var previewWrap = document.getElementById('thumbPreviewWrap');
+  var thumbUrlInput = document.getElementById('thumbnailUrlInput');
+  var thumbFileInput = document.getElementById('thumbnailFileInput');
+  var useAutoCheck = document.getElementById('useAutoThumbCheck');
+  var csrfInput = form.querySelector('input[name="_csrf"]');
+  var liveUrlInput = form.querySelector('input[name="live_url"]');
+  var slugInput = form.querySelector('input[name="slug"]');
   var removeLiveBtn = document.getElementById('btnRemoveLiveZip');
   var liveActiveBox = document.getElementById('liveZipActiveBox');
   var removeLiveMsg = document.getElementById('removeLiveStatusMsg');
@@ -321,6 +330,10 @@ $selectedIndustry = trim((string) ($demo['industry_slug'] ?? ''));
             if (liveUrlInput) liveUrlInput.value = '';
             if (zipInput) zipInput.value = '';
             if (data.cleared_thumb && thumbUrlInput) thumbUrlInput.value = '';
+            if (previewWrap && previewWrap.querySelector('.sv-live-shot')) {
+              previewWrap.innerHTML = '';
+              previewWrap.classList.add('hidden');
+            }
             if (liveActiveBox) liveActiveBox.remove();
             if (removeLiveMsg) {
               removeLiveMsg.textContent = data.message || 'Đã xóa sạch gói chạy thử cũ. Bạn có thể tải gói .zip mới ngay bên trên!';
@@ -340,15 +353,6 @@ $selectedIndustry = trim((string) ($demo['industry_slug'] ?? ''));
         });
     });
   }
-  var capText = document.getElementById('captureBtnText');
-  var capMsg = document.getElementById('captureStatusMsg');
-  var previewWrap = document.getElementById('thumbPreviewWrap');
-  var thumbUrlInput = document.getElementById('thumbnailUrlInput');
-  var thumbFileInput = document.getElementById('thumbnailFileInput');
-  var useAutoCheck = document.getElementById('useAutoThumbCheck');
-  var csrfInput = form.querySelector('input[name="_csrf"]');
-  var liveUrlInput = form.querySelector('input[name="live_url"]');
-  var slugInput = form.querySelector('input[name="slug"]');
 
   function showStaticPreview(src, badgeText) {
     if (!previewWrap) return;

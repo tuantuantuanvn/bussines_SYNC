@@ -334,6 +334,9 @@ final class PublicController
         $demo['live_url'] = $cleanLive;
 
         header('X-Robots-Tag: noindex, nofollow');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('X-LiteSpeed-Cache-Control: no-cache');
         $settings = Settings::all();
         require SYNCVIET_APP.'/Views/public/preview.php';
     }

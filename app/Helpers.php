@@ -623,9 +623,23 @@ final class Helpers
             \RecursiveIteratorIterator::CHILD_FIRST
         );
         foreach ($it as $f) {
-            $f->isDir() && ! $f->isLink() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+            $path = $f->getPathname();
+            if ($f->isDir() && ! $f->isLink()) {
+                if (! @rmdir($path)) {
+                    @chmod($path, 0777);
+                    @rmdir($path);
+                }
+            } else {
+                if (! @unlink($path)) {
+                    @chmod($path, 0777);
+                    @unlink($path);
+                }
+            }
         }
-        @rmdir($dir);
+        if (! @rmdir($dir)) {
+            @chmod($dir, 0777);
+            @rmdir($dir);
+        }
     }
 
     public static function extractLiveSlug(string $liveUrl): string
@@ -640,14 +654,72 @@ final class Helpers
         return preg_match('/^[a-z0-9-]+$/', $first) ? $first : '';
     }
 
-    public static function removeDemoPackage(string $slug): void
+    /**
+     * Build a globally unique versioned folder slug under /live/ for each uploaded package
+     * (e.g. "lumi-beauty-v6b264e12a3f9") so browsers, LiteSpeed, CDNs, and screenshot services
+     * can NEVER serve stale HTML, CSS, JS, or assets from a previously uploaded .zip.
+     */
+    public static function makeVersionedLiveSlug(string $demoSlug): string
+    {
+        $base = preg_replace('/[^a-z0-9-]+/', '-', strtolower(trim($demoSlug))) ?? '';
+        $base = trim((string) preg_replace('/-+/', '-', $base), '-');
+        if ($base === '') {
+            $base = 'demo';
+        }
+        $base = rtrim(substr($base, 0, 160), '-');
+        if ($base === '') {
+            $base = 'demo';
+        }
+        $ver = dechex(time()).bin2hex(random_bytes(2));
+
+        return $base.'-v'.$ver;
+    }
+
+    public static function removeDemoPackage(string $slug, bool $keepAutoCover = false): void
     {
         if ($slug !== '' && preg_match('/^[a-z0-9-]+$/', $slug)) {
             self::rrmdir(self::liveDemoDir($slug));
             self::rrmdir(self::liveAppDir($slug));
-            @unlink(SYNCVIET_PUBLIC.'/uploads/demos/auto-'.$slug.'.webp');
+            if (! $keepAutoCover) {
+                @unlink(SYNCVIET_PUBLIC.'/uploads/demos/auto-'.$slug.'.webp');
+            }
             foreach (glob(SYNCVIET_PUBLIC.'/uploads/demos/snap-'.$slug.'-*') ?: [] as $oldSnap) {
                 @unlink($oldSnap);
+            }
+        }
+    }
+
+    /**
+     * Remove both legacy (/live/<slug>) and all versioned (/live/<slug>-v<hex>) packages for a demo slug,
+     * optionally preserving one newly installed live folder ($keepLiveSlug).
+     */
+    public static function removeDemoPackagesForSlug(string $demoSlug, ?string $keepLiveSlug = null): void
+    {
+        $clean = trim($demoSlug);
+        if ($clean === '' || ! preg_match('/^[a-z0-9-]+$/', $clean)) {
+            return;
+        }
+        if ($keepLiveSlug === null || $keepLiveSlug !== $clean) {
+            self::removeDemoPackage($clean, $keepLiveSlug !== null);
+        }
+
+        $prefix = rtrim(substr($clean, 0, 160), '-');
+        if ($prefix === '') {
+            return;
+        }
+        $pattern = '/^'.preg_quote($prefix, '/').'-v[0-9a-f]{6,16}$/';
+        foreach ([SYNCVIET_PUBLIC.'/live', SYNCVIET_ROOT.'/live_apps'] as $rootDir) {
+            if (! is_dir($rootDir)) {
+                continue;
+            }
+            foreach (glob($rootDir.'/'.$prefix.'-v*') ?: [] as $candidate) {
+                $name = basename($candidate);
+                if ($keepLiveSlug !== null && $name === $keepLiveSlug) {
+                    continue;
+                }
+                if (preg_match($pattern, $name)) {
+                    self::rrmdir($candidate);
+                }
             }
         }
     }
@@ -1436,13 +1508,22 @@ PHP;
      *
      * @return array{ok: bool, error?: string, url?: string, files?: int, size?: int, mode?: string, label?: string}
      */
-    public static function installDemoPackage(array $file, string $slug): array
+    public static function installDemoPackage(array $file, string $slug, ?string $coverSlug = null): array
     {
         if (! preg_match('/^[a-z0-9-]+$/', $slug)) {
             return ['ok' => false, 'error' => 'Slug không hợp lệ.'];
         }
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || ! is_uploaded_file((string) $file['tmp_name'])) {
-            return ['ok' => false, 'error' => 'Tải tệp thất bại (kiểm tra giới hạn upload_max_filesize / post_max_size trên hosting).'];
+        $uploadErr = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($uploadErr !== UPLOAD_ERR_OK || ! is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
+            $errMsg = match ($uploadErr) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Tệp tải lên vượt quá giới hạn dung lượng của máy chủ PHP (upload_max_filesize / post_max_size).',
+                UPLOAD_ERR_PARTIAL => 'Tệp tải lên bị gián đoạn giữa chừng. Vui lòng thử tải lại.',
+                UPLOAD_ERR_NO_TMP_DIR => 'Máy chủ thiếu thư mục tạm để nhận tệp tải lên.',
+                UPLOAD_ERR_CANT_WRITE => 'Máy chủ không thể ghi tệp tải lên xuống ổ đĩa.',
+                default => 'Tải tệp thất bại (kiểm tra giới hạn upload_max_filesize / post_max_size trên hosting).',
+            };
+
+            return ['ok' => false, 'error' => $errMsg];
         }
         if ((int) $file['size'] > self::DEMO_MAX_ZIP) {
             return ['ok' => false, 'error' => 'Tệp quá lớn (tối đa '.(self::DEMO_MAX_ZIP / 1048576).' MB).'];
@@ -1843,8 +1924,21 @@ PHP;
             self::rewriteExtractedSubfolderPaths($tmpPub, $baseHref);
         } elseif ($mode === 'web_custom_entry') {
             self::rewriteExtractedSubfolderPaths($tmpPub, $baseHref);
-            $safeTarget = addslashes($customEntryFile);
-            file_put_contents($tmpPub.'/index.php', "<?php header('Location: ./{$safeTarget}'); exit;\n");
+            $entryExt = strtolower(pathinfo($customEntryFile, PATHINFO_EXTENSION));
+            if (in_array($entryExt, ['html', 'htm'], true) && ! str_contains($customEntryFile, '/') && is_file($tmpPub.'/'.$customEntryFile) && ! is_file($tmpPub.'/index.html')) {
+                // Serve static custom HTML directly as index.html (200 OK, zero 302 redirect & zero query-string loss)
+                @copy($tmpPub.'/'.$customEntryFile, $tmpPub.'/index.html');
+            } else {
+                $safeTarget = addslashes($customEntryFile);
+                $redirPhp = "<?php\n"
+                    ."header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');\n"
+                    ."header('Pragma: no-cache');\n"
+                    ."\$qs = (string) (\$_SERVER['QUERY_STRING'] ?? '');\n"
+                    ."\$loc = './{$safeTarget}' . (\$qs !== '' ? (str_contains('{$safeTarget}', '?') ? '&' : '?') . \$qs : '');\n"
+                    ."header('Location: ' . \$loc, true, 302);\n"
+                    ."exit;\n";
+                file_put_contents($tmpPub.'/index.php', $redirPhp);
+            }
         } elseif ($mode === 'react_single') {
             $entryPath = $tmpPub.'/'.$customEntryFile;
             $rawReact = is_file($entryPath) ? (string) file_get_contents($entryPath) : '';
@@ -1881,7 +1975,9 @@ PHP;
             return ['ok' => false, 'error' => 'Không thể kích hoạt thư mục /live/'.$slug.'.'];
         }
 
-        self::extractAutoCoverFromDir($finalPub, $slug);
+        $finalCoverSlug = $coverSlug ?? $slug;
+        @unlink(SYNCVIET_PUBLIC.'/uploads/demos/auto-'.$finalCoverSlug.'.webp');
+        self::extractAutoCoverFromDir($finalPub, $finalCoverSlug);
 
         return [
             'ok' => true,

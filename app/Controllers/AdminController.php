@@ -450,11 +450,18 @@ final class AdminController
         Auth::requireAdmin();
         $this->requireCsrf('/admin/demos');
 
-        $row = Database::pdo()->prepare('SELECT slug FROM demos WHERE id = ?');
+        $row = Database::pdo()->prepare('SELECT slug, live_url FROM demos WHERE id = ?');
         $row->execute([$id]);
-        $delSlug = (string) ($row->fetchColumn() ?: '');
+        $delRow = $row->fetch();
+        $delSlug = is_array($delRow) ? (string) ($delRow['slug'] ?? '') : '';
+        $delLiveSlug = is_array($delRow) ? Helpers::extractLiveSlug((string) ($delRow['live_url'] ?? '')) : '';
         Database::pdo()->prepare('DELETE FROM demos WHERE id = ?')->execute([$id]);
-        Helpers::removeDemoPackage($delSlug);
+        if ($delLiveSlug !== '') {
+            Helpers::removeDemoPackage($delLiveSlug);
+        }
+        if ($delSlug !== '') {
+            Helpers::removeDemoPackagesForSlug($delSlug);
+        }
         Performance::flushPublicCache();
         if ($delSlug !== '') {
             $base = Helpers::baseUrl();
@@ -526,8 +533,8 @@ final class AdminController
         if ($liveSlug !== '') {
             Helpers::removeDemoPackage($liveSlug);
         }
-        if ($slug !== '' && $slug !== $liveSlug) {
-            Helpers::removeDemoPackage($slug);
+        if ($slug !== '') {
+            Helpers::removeDemoPackagesForSlug($slug);
         }
 
         $thumb = (string) ($demo['thumbnail_url'] ?? '');
@@ -696,31 +703,34 @@ final class AdminController
         $ignoreId = $existing !== null ? (int) $existing['id'] : null;
         $slug = Helpers::uniqueSlug('demos', $rawSlug !== '' ? $rawSlug : $title, $ignoreId);
 
-        // Handle live demo package (.zip — any language / framework) -> /live/<slug>/?v=<ts>
+        // Handle live demo package (.zip — any language / framework) -> unique /live/<slug>-v<hex>/
         $liveNotice = '';
-        $hasNewZip = ! empty($_FILES['demo_zip']['name']);
+        $zipErrCode = (int) ($_FILES['demo_zip']['error'] ?? UPLOAD_ERR_NO_FILE);
+        $hasNewZip = ! empty($_FILES['demo_zip']['name']) || $zipErrCode !== UPLOAD_ERR_NO_FILE;
         if ($hasNewZip) {
-            // Wipe any previous live package folders cleanly before unpacking the new zip
-            if ($existing !== null) {
-                $oldLiveSlug = Helpers::extractLiveSlug((string) ($existing['live_url'] ?? ''));
-                if ($oldLiveSlug !== '') {
-                    Helpers::removeDemoPackage($oldLiveSlug);
-                }
-                $oldSlug = (string) ($existing['slug'] ?? '');
-                if ($oldSlug !== '' && $oldSlug !== $oldLiveSlug) {
-                    Helpers::removeDemoPackage($oldSlug);
-                }
-            }
-            Helpers::removeDemoPackage($slug);
-
-            $pkg = Helpers::installDemoPackage($_FILES['demo_zip'], $slug);
+            $liveFolder = Helpers::makeVersionedLiveSlug($slug);
+            $pkg = Helpers::installDemoPackage($_FILES['demo_zip'], $liveFolder, $slug);
             if (! $pkg['ok']) {
                 return ['error' => (string) ($pkg['error'] ?? 'Lỗi tải gói mã nguồn mẫu.')];
             }
+
+            // Atomic cleanup: wipe ALL previous live package folders (legacy + old versions) only after the new build succeeds
+            if ($existing !== null) {
+                $oldLiveSlug = Helpers::extractLiveSlug((string) ($existing['live_url'] ?? ''));
+                if ($oldLiveSlug !== '' && $oldLiveSlug !== $liveFolder) {
+                    Helpers::removeDemoPackage($oldLiveSlug);
+                }
+                $oldSlug = (string) ($existing['slug'] ?? '');
+                if ($oldSlug !== '') {
+                    Helpers::removeDemoPackagesForSlug($oldSlug, $liveFolder);
+                }
+            }
+            Helpers::removeDemoPackagesForSlug($slug, $liveFolder);
+
             $baseLiveUrl = rtrim(explode('?', (string) $pkg['url'], 2)[0], '/').'/';
-            $liveUrl = $baseLiveUrl.'?v='.time();
+            $liveUrl = $baseLiveUrl;
             $liveNotice = sprintf(
-                ' Đã bung bản chạy thử [%s]: %d tệp (%.1f MB) tại %s',
+                ' Đã bung bản chạy thử mới [%s]: %d tệp (%.1f MB) tại %s',
                 (string) ($pkg['label'] ?? 'Tự động'),
                 (int) ($pkg['files'] ?? 0),
                 ((int) ($pkg['size'] ?? 0)) / 1048576,
@@ -731,16 +741,18 @@ final class AdminController
             if ($oldLiveSlug !== '') {
                 Helpers::removeDemoPackage($oldLiveSlug);
             }
-            Helpers::removeDemoPackage((string) ($existing['slug'] ?? ''));
-            Helpers::removeDemoPackage($slug);
+            Helpers::removeDemoPackagesForSlug((string) ($existing['slug'] ?? ''));
+            Helpers::removeDemoPackagesForSlug($slug);
             if (str_starts_with($liveUrl, '/live/')) {
                 $liveUrl = '';
             }
         } elseif ($existing !== null) {
             $oldSlug = (string) ($existing['slug'] ?? '');
-            if ($oldSlug !== '' && $oldSlug !== $slug && str_starts_with((string) ($existing['live_url'] ?? ''), '/live/'.$oldSlug.'/')) {
-                Helpers::renameDemoPackage($oldSlug, $slug);
-                $liveUrl = '/live/'.$slug.'/?v='.time();
+            $oldLiveSlug = Helpers::extractLiveSlug((string) ($existing['live_url'] ?? ''));
+            if ($oldSlug !== '' && $oldSlug !== $slug && $oldLiveSlug !== '' && is_dir(Helpers::liveDemoDir($oldLiveSlug))) {
+                $newLiveFolder = Helpers::makeVersionedLiveSlug($slug);
+                Helpers::renameDemoPackage($oldLiveSlug, $newLiveFolder);
+                $liveUrl = '/live/'.$newLiveFolder.'/';
             }
         }
         if (! $hasNewZip && empty($_POST['remove_live_package']) && $liveUrl === '') {
@@ -754,6 +766,13 @@ final class AdminController
         $thumbUrl = trim((string) ($_POST['thumbnail_url'] ?? ''));
         if (! empty($_POST['use_auto_thumbnail'])) {
             $thumbUrl = '';
+        }
+        if ($hasNewZip && $thumbUrl !== '' && str_starts_with($thumbUrl, '/uploads/demos/')) {
+            $thumbFile = SYNCVIET_PUBLIC.rawurldecode(explode('?', $thumbUrl, 2)[0]);
+            if (! is_file($thumbFile)) {
+                // Old auto/snap thumbnail belonged to the replaced zip and was cleaned up
+                $thumbUrl = '';
+            }
         }
         if (! empty($_FILES['thumbnail_file']['name'])) {
             $saved = Helpers::saveUploadedImage($_FILES['thumbnail_file'], 'demos');
@@ -2226,6 +2245,11 @@ final class AdminController
      */
     private function render(string $view, array $data = []): void
     {
+        if (PHP_SAPI !== 'cli' && ! headers_sent()) {
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
+            header('X-LiteSpeed-Cache-Control: no-cache');
+        }
         $settings = Settings::all();
         $flash = Helpers::pullFlash();
         $csrf = Helpers::csrfToken();
