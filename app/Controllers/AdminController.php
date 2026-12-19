@@ -9,8 +9,10 @@ use SyncViet\Contracts;
 use SyncViet\Database;
 use SyncViet\Helpers;
 use SyncViet\Industries;
+use SyncViet\Performance;
 use SyncViet\Seo;
 use SyncViet\Settings;
+use SyncViet\TwoFactor;
 
 final class AdminController
 {
@@ -23,6 +25,8 @@ final class AdminController
         $csrf = Helpers::csrfToken();
         $flash = Helpers::pullFlash();
         $settings = Settings::all();
+        $step = 'password';
+        $pendingEmail = '';
         require SYNCVIET_APP.'/Views/admin/login.php';
     }
 
@@ -34,21 +38,145 @@ final class AdminController
         }
 
         $ip = Helpers::clientIp();
-        if (! Helpers::hitRateLimit('admin-login:'.$ip, 8, 600)) {
-            Helpers::flash('error', 'Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau 10 phút.');
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $password = (string) ($_POST['password'] ?? '');
+
+        $ipOk = Helpers::hitRateLimit('admin-login-ip:'.$ip, 8, 600);
+        $emailOk = $email === '' || Helpers::hitRateLimit('admin-login-em:'.$email, 6, 600);
+        if (! $ipOk || ! $emailOk) {
+            Helpers::sendTelegramNotification(
+                "⚠️ <b>CẢNH BÁO BẢO MẬT SYNCVIET</b>\nPhát hiện đăng nhập sai quá nhiều lần vào trang quản trị.\n• <b>Email thử:</b> <code>".Helpers::e($email ?: '(trống)')."</code>\n• <b>IP:</b> <code>".Helpers::e($ip).'</code>'
+            );
+            Helpers::flash('error', 'Quá nhiều lần đăng nhập sai. Tài khoản tạm khóa 10 phút để bảo vệ.');
             Helpers::redirect('/admin/login');
         }
 
-        $email = trim((string) ($_POST['email'] ?? ''));
-        $password = (string) ($_POST['password'] ?? '');
-
-        if (! Auth::attempt($email, $password)) {
+        $adminRow = Auth::verifyCredentials($email, $password);
+        if ($adminRow === null) {
+            $failKey = 'admin_login_fail_'.md5($ip.'|'.$email);
+            $_SESSION[$failKey] = ((int) ($_SESSION[$failKey] ?? 0)) + 1;
+            if ((int) $_SESSION[$failKey] >= 3) {
+                Helpers::sendTelegramNotification(
+                    "⚠️ <b>Cảnh báo nhập sai mật khẩu Admin (".(int) $_SESSION[$failKey]." lần)</b>\n• <b>Email:</b> <code>".Helpers::e($email)."</code>\n• <b>IP:</b> <code>".Helpers::e($ip).'</code>'
+                );
+            }
             Helpers::flash('error', 'Thư điện tử hoặc mật khẩu không chính xác.');
             Helpers::redirect('/admin/login');
         }
 
+        // Step 2 required if 2FA is enabled on this admin account
+        if ($adminRow['totp_enabled']) {
+            session_regenerate_id(true);
+            $_SESSION['admin_2fa_pending'] = [
+                'id' => $adminRow['id'],
+                'email' => $adminRow['email'],
+                'name' => $adminRow['name'],
+                'expires' => time() + 300,
+                'fails' => 0,
+            ];
+            Helpers::redirect('/admin/login/2fa');
+        }
+
+        Auth::completeLogin($adminRow['id']);
+        Helpers::sendTelegramNotification(
+            "🔐 <b>Admin SyncViet vừa đăng nhập</b>\n• <b>Tài khoản:</b> ".Helpers::e($adminRow['email'])."\n• <b>IP:</b> <code>".Helpers::e($ip)."</code>\n• <b>2FA:</b> Chưa bật (nên bật trong /admin/settings)"
+        );
         Helpers::flash('success', 'Đăng nhập quản trị thành công!');
         Helpers::redirect('/admin');
+    }
+
+    public function loginTwoFactorForm(): void
+    {
+        if (Auth::check()) {
+            Helpers::redirect('/admin');
+        }
+        $pending = $_SESSION['admin_2fa_pending'] ?? null;
+        if (! is_array($pending) || (int) ($pending['expires'] ?? 0) < time()) {
+            unset($_SESSION['admin_2fa_pending']);
+            Helpers::flash('error', 'Phiên xác thực 2FA đã hết hạn. Vui lòng đăng nhập lại.');
+            Helpers::redirect('/admin/login');
+        }
+
+        $csrf = Helpers::csrfToken();
+        $flash = Helpers::pullFlash();
+        $settings = Settings::all();
+        $step = '2fa';
+        $pendingEmail = (string) ($pending['email'] ?? '');
+        require SYNCVIET_APP.'/Views/admin/login.php';
+    }
+
+    public function loginTwoFactorSubmit(): void
+    {
+        if (! Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
+            Helpers::flash('error', 'Phiên xác thực không hợp lệ. Vui lòng thử lại.');
+            Helpers::redirect('/admin/login/2fa');
+        }
+
+        $pending = $_SESSION['admin_2fa_pending'] ?? null;
+        if (! is_array($pending) || (int) ($pending['expires'] ?? 0) < time()) {
+            unset($_SESSION['admin_2fa_pending']);
+            Helpers::flash('error', 'Phiên xác thực 2FA đã hết hạn (quá 5 phút). Vui lòng đăng nhập lại.');
+            Helpers::redirect('/admin/login');
+        }
+
+        $adminId = (int) ($pending['id'] ?? 0);
+        $ip = Helpers::clientIp();
+        if (! Helpers::hitRateLimit('admin-2fa:'.$ip.':'.$adminId, 6, 600)) {
+            unset($_SESSION['admin_2fa_pending']);
+            Helpers::sendTelegramNotification(
+                "🚨 <b>CẢNH BÁO: Nhập sai mã 2FA quá nhiều lần!</b>\n• <b>Tài khoản:</b> ".Helpers::e((string) ($pending['email'] ?? ''))."\n• <b>IP:</b> <code>".Helpers::e($ip).'</code>'
+            );
+            Helpers::flash('error', 'Nhập sai mã 2FA quá nhiều lần. Vui lòng đợi 10 phút và đăng nhập lại.');
+            Helpers::redirect('/admin/login');
+        }
+
+        $code = trim((string) ($_POST['code'] ?? ''));
+        $state = Auth::twoFactorState($adminId);
+        if (! $state['enabled']) {
+            Auth::completeLogin($adminId);
+            Helpers::redirect('/admin');
+        }
+
+        // 1. Try 6-digit TOTP authenticator code
+        $matchedStep = TwoFactor::verifyCode($state['secret'], $code, $state['last_step'], 1);
+        if ($matchedStep !== null) {
+            Auth::updateTotpLastStep($adminId, $matchedStep);
+            Auth::completeLogin($adminId);
+            Helpers::sendTelegramNotification(
+                "🔐 <b>Admin SyncViet vừa đăng nhập (2FA ✓)</b>\n• <b>Tài khoản:</b> ".Helpers::e((string) ($pending['email'] ?? ''))."\n• <b>IP:</b> <code>".Helpers::e($ip).'</code>'
+            );
+            Helpers::flash('success', 'Xác thực 2FA thành công! Chào mừng trở lại.');
+            Helpers::redirect('/admin');
+        }
+
+        // 2. Try 8-character one-time recovery code
+        $remaining = TwoFactor::consumeRecoveryCode($state['recovery_hashes'], $code);
+        if ($remaining !== null) {
+            Auth::updateRecoveryHashes($adminId, $remaining);
+            Auth::completeLogin($adminId);
+            $leftCount = count($remaining);
+            Helpers::sendTelegramNotification(
+                "🛡️ <b>Admin SyncViet vừa đăng nhập bằng MÃ KHÔI PHỤC 2FA</b>\n• <b>Tài khoản:</b> ".Helpers::e((string) ($pending['email'] ?? ''))."\n• <b>IP:</b> <code>".Helpers::e($ip)."</code>\n• <b>Mã dự phòng còn lại:</b> {$leftCount}/8"
+            );
+            Helpers::flash('success', "Đăng nhập bằng mã khôi phục thành công! Bạn còn {$leftCount} mã dự phòng.");
+            Helpers::redirect('/admin');
+        }
+
+        $_SESSION['admin_2fa_pending']['fails'] = ((int) ($pending['fails'] ?? 0)) + 1;
+        if ((int) $_SESSION['admin_2fa_pending']['fails'] >= 3) {
+            Helpers::sendTelegramNotification(
+                "⚠️ <b>Cảnh báo nhập sai mã 2FA Admin (".(int) $_SESSION['admin_2fa_pending']['fails']." lần)</b>\n• <b>Tài khoản:</b> ".Helpers::e((string) ($pending['email'] ?? ''))."\n• <b>IP:</b> <code>".Helpers::e($ip).'</code>'
+            );
+        }
+
+        Helpers::flash('error', 'Mã 2FA hoặc mã khôi phục không đúng (hoặc vừa được sử dụng). Vui lòng kiểm tra lại.');
+        Helpers::redirect('/admin/login/2fa');
+    }
+
+    public function loginTwoFactorCancel(): void
+    {
+        unset($_SESSION['admin_2fa_pending']);
+        Helpers::redirect('/admin/login');
     }
 
     public function logout(): void
@@ -92,9 +220,59 @@ final class AdminController
     public function demosIndex(): void
     {
         $admin = Auth::requireAdmin();
-        Industries::ensureSchema();
-        $demos = Database::pdo()->query('SELECT * FROM demos ORDER BY sort_order ASC, id DESC')->fetchAll();
+        Performance::ensureOptimizedSchema();
+        $pdo = Database::pdo();
+
+        $q = trim((string) ($_GET['q'] ?? ''));
+        $indFilter = trim((string) ($_GET['ind'] ?? '__all'));
+        $catFilter = trim((string) ($_GET['cat'] ?? 'all'));
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $perPage = 24;
+
+        $where = ['1=1'];
+        $params = [];
+
+        if ($catFilter !== '' && $catFilter !== 'all' && array_key_exists($catFilter, Helpers::demoCategories())) {
+            $where[] = 'category = ?';
+            $params[] = $catFilter;
+        } else {
+            $catFilter = 'all';
+        }
+
+        if ($indFilter === '__empty') {
+            $where[] = "(industry_slug IS NULL OR industry_slug = '')";
+        } elseif ($indFilter !== '' && $indFilter !== '__all' && Industries::exists($indFilter)) {
+            $where[] = 'industry_slug = ?';
+            $params[] = $indFilter;
+        } else {
+            $indFilter = '__all';
+        }
+
+        if ($q !== '') {
+            $where[] = '(title LIKE ? OR slug LIKE ? OR tagline LIKE ?)';
+            $like = '%'.$q.'%';
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        $whereSql = implode(' AND ', $where);
+        $cntStmt = $pdo->prepare("SELECT COUNT(*) FROM demos WHERE {$whereSql}");
+        $cntStmt->execute($params);
+        $filteredTotal = (int) $cntStmt->fetchColumn();
+
+        $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
+        $page = min($page, $lastPage);
+        $offset = ($page - 1) * $perPage;
+
+        $listSql = "SELECT id, title, slug, category, industry_slug, price_label, live_url, thumbnail_url, is_featured, is_published, sort_order, views_count FROM demos WHERE {$whereSql} ORDER BY sort_order ASC, id DESC LIMIT {$perPage} OFFSET {$offset}";
+        $listStmt = $pdo->prepare($listSql);
+        $listStmt->execute($params);
+        $demos = $listStmt->fetchAll();
         Helpers::syncInstalledLiveDemos($demos);
+
+        $totalAllDemos = (int) $pdo->query('SELECT COUNT(*) FROM demos')->fetchColumn();
+        $unassignedTotal = (int) $pdo->query("SELECT COUNT(*) FROM demos WHERE industry_slug IS NULL OR industry_slug = ''")->fetchColumn();
 
         $this->render('admin/demos', [
             'pageTitle' => 'Quản lý Kho mẫu giao diện',
@@ -102,6 +280,14 @@ final class AdminController
             'admin' => $admin,
             'demos' => $demos,
             'industries' => Industries::all(false),
+            'totalAllDemos' => $totalAllDemos,
+            'unassignedTotal' => $unassignedTotal,
+            'filteredTotal' => $filteredTotal,
+            'q' => $q,
+            'indFilter' => $indFilter,
+            'catFilter' => $catFilter,
+            'page' => $page,
+            'lastPage' => $lastPage,
         ]);
     }
 
@@ -122,7 +308,7 @@ final class AdminController
     {
         Auth::requireAdmin();
         $this->requireCsrf('/admin/demos');
-        Industries::ensureSchema();
+        Performance::ensureOptimizedSchema();
 
         $data = $this->extractDemoPayload(null);
         if ($data['error'] !== null) {
@@ -134,9 +320,9 @@ final class AdminController
         $stmt = Database::ensureConnected()->prepare('
             INSERT INTO demos (
                 title, slug, category, industry_slug, tagline, summary, description, features_json,
-                tech_stack, price_label, delivery_time, live_url, thumbnail_url, gallery_json,
+                tech_stack, price_label, price_amount, delivery_time, live_url, thumbnail_url, gallery_json,
                 is_featured, is_published, sort_order, views_count, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
         ');
         $stmt->execute([
             $data['title'],
@@ -149,6 +335,7 @@ final class AdminController
             $data['features_json'],
             $data['tech_stack'],
             $data['price_label'],
+            $data['price_amount'],
             $data['delivery_time'],
             $data['live_url'],
             $data['thumbnail_url'],
@@ -160,6 +347,7 @@ final class AdminController
             $now,
         ]);
 
+        Performance::flushPublicCache();
         if ($data['is_published'] === 1) {
             $base = Helpers::baseUrl();
             Seo::pingUrlsSilently([$base.'/demo/'.$data['slug'], $base.'/demo', $base.'/']);
@@ -196,7 +384,7 @@ final class AdminController
     {
         Auth::requireAdmin();
         $this->requireCsrf('/admin/demos');
-        Industries::ensureSchema();
+        Performance::ensureOptimizedSchema();
 
         $stmt = Database::pdo()->prepare('SELECT * FROM demos WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
@@ -215,7 +403,7 @@ final class AdminController
         Database::ensureConnected()->prepare('
             UPDATE demos SET
                 title = ?, slug = ?, category = ?, industry_slug = ?, tagline = ?, summary = ?, description = ?,
-                features_json = ?, tech_stack = ?, price_label = ?, delivery_time = ?, live_url = ?,
+                features_json = ?, tech_stack = ?, price_label = ?, price_amount = ?, delivery_time = ?, live_url = ?,
                 thumbnail_url = ?, gallery_json = ?, is_featured = ?, is_published = ?, sort_order = ?, updated_at = ?
             WHERE id = ?
         ')->execute([
@@ -229,6 +417,7 @@ final class AdminController
             $data['features_json'],
             $data['tech_stack'],
             $data['price_label'],
+            $data['price_amount'],
             $data['delivery_time'],
             $data['live_url'],
             $data['thumbnail_url'],
@@ -239,6 +428,8 @@ final class AdminController
             date('Y-m-d H:i:s'),
             $id,
         ]);
+
+        Performance::flushPublicCache();
 
         $base = Helpers::baseUrl();
         $pingUrls = [$base.'/demo/'.$data['slug'], $base.'/demo', $base.'/'];
@@ -264,6 +455,7 @@ final class AdminController
         $delSlug = (string) ($row->fetchColumn() ?: '');
         Database::pdo()->prepare('DELETE FROM demos WHERE id = ?')->execute([$id]);
         Helpers::removeDemoPackage($delSlug);
+        Performance::flushPublicCache();
         if ($delSlug !== '') {
             $base = Helpers::baseUrl();
             Seo::pingUrlsSilently([$base.'/demo/'.$delSlug, $base.'/demo', $base.'/']);
@@ -279,6 +471,7 @@ final class AdminController
 
         Database::pdo()->prepare('UPDATE demos SET is_published = CASE WHEN is_published = 1 THEN 0 ELSE 1 END, updated_at = ? WHERE id = ?')
             ->execute([date('Y-m-d H:i:s'), $id]);
+        Performance::flushPublicCache();
 
         $slugRow = Database::pdo()->prepare('SELECT slug FROM demos WHERE id = ?');
         $slugRow->execute([$id]);
@@ -367,6 +560,7 @@ final class AdminController
         if ($existing !== null && ! empty($captured['url'])) {
             Database::ensureConnected()->prepare('UPDATE demos SET thumbnail_url = ?, updated_at = ? WHERE id = ?')
                 ->execute([(string) $captured['url'], date('Y-m-d H:i:s'), (int) $existing['id']]);
+            Performance::flushPublicCache();
             $savedToDb = true;
         }
 
@@ -528,6 +722,7 @@ final class AdminController
             'features_json' => json_encode($features, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]',
             'tech_stack' => mb_substr($techStack, 0, 255),
             'price_label' => mb_substr($priceLabel, 0, 100),
+            'price_amount' => Helpers::extractPriceAmount($priceLabel),
             'delivery_time' => mb_substr($deliveryTime, 0, 80),
             'live_url' => mb_substr($liveUrl, 0, 500),
             'thumbnail_url' => mb_substr($thumbUrl, 0, 500),
@@ -581,6 +776,7 @@ final class AdminController
         $saveSlug = $rawSlug !== '' ? $rawSlug : null;
         $pdo->prepare('UPDATE demos SET industry_slug = ?, updated_at = ? WHERE id = ?')
             ->execute([$saveSlug, date('Y-m-d H:i:s'), $id]);
+        Performance::flushPublicCache();
 
         $label = $saveSlug !== null ? Industries::label($saveSlug) : 'Chưa chọn ngành nghề';
         echo json_encode([
@@ -656,6 +852,7 @@ final class AdminController
             }
 
             Industries::resetCache();
+            Performance::flushPublicCache();
             Helpers::flash('success', 'Đã cập nhật ngành nghề "'.$name.'".');
         } else {
             $slug = Helpers::uniqueSlug('industries', $rawSlug !== '' ? $rawSlug : $name, null);
@@ -669,6 +866,7 @@ final class AdminController
             ')->execute([$name, $slug, $sortOrder, $isActive, $now, $now]);
 
             Industries::resetCache();
+            Performance::flushPublicCache();
             Helpers::flash('success', 'Đã thêm ngành nghề mới "'.$name.'".');
         }
 
@@ -695,6 +893,7 @@ final class AdminController
             ->execute([(string) $row['slug']]);
         $pdo->prepare('DELETE FROM industries WHERE id = ?')->execute([$id]);
         Industries::resetCache();
+        Performance::flushPublicCache();
 
         Helpers::flash('success', 'Đã xóa ngành nghề "'.(string) $row['name'].'" (các mẫu liên kết được chuyển về Chưa chọn ngành nghề).');
         Helpers::redirect('/admin/industries');
@@ -1336,6 +1535,7 @@ final class AdminController
             Helpers::flash('success', 'Đã thêm gói dịch vụ mới.');
         }
 
+        Performance::flushPublicCache();
         Helpers::redirect('/admin/packages');
     }
 
@@ -1345,6 +1545,7 @@ final class AdminController
         $this->requireCsrf('/admin/packages');
 
         Database::pdo()->prepare('DELETE FROM packages WHERE id = ?')->execute([$id]);
+        Performance::flushPublicCache();
         Helpers::flash('success', 'Đã xóa gói dịch vụ.');
         Helpers::redirect('/admin/packages');
     }
@@ -1419,6 +1620,7 @@ final class AdminController
             INSERT INTO posts (title, slug, category, excerpt, content, cover_url, is_published, views_count, published_at, scheduled_at, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
         ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $isPublished ? $now : null, $scheduledAt, $now, $now]);
+        Performance::flushPublicCache();
 
         if ($scheduledAt !== null) {
             Helpers::flash('success', 'Đã hẹn lịch tự động đăng bài vào '.Helpers::formatDateTime($scheduledAt).'!');
@@ -1504,6 +1706,7 @@ final class AdminController
             UPDATE posts SET title = ?, slug = ?, category = ?, excerpt = ?, content = ?, cover_url = ?, is_published = ?, published_at = ?, scheduled_at = ?, updated_at = ?
             WHERE id = ?
         ')->execute([$title, $slug, $category, $excerpt, $content, $coverUrl !== '' ? $coverUrl : null, $isPublished, $publishedAt, $scheduledAt, $now, $id]);
+        Performance::flushPublicCache();
 
         if ($isPublished === 1 || ! empty($existing['is_published'])) {
             $base = Helpers::baseUrl();
@@ -1531,6 +1734,7 @@ final class AdminController
         $postRow = $row->fetch();
 
         Database::pdo()->prepare('DELETE FROM posts WHERE id = ?')->execute([$id]);
+        Performance::flushPublicCache();
         if ($postRow && ! empty($postRow['is_published'])) {
             $base = Helpers::baseUrl();
             Seo::pingUrlsSilently([$base.'/bai-viet/'.(string) $postRow['slug'], $base.'/bai-viet', $base.'/']);
@@ -1558,11 +1762,132 @@ final class AdminController
     public function settingsForm(): void
     {
         $admin = Auth::requireAdmin();
+        $twoFa = Auth::twoFactorState($admin['id']);
+        $pendingSecret = is_string($_SESSION['_pending_totp_secret'] ?? null) ? $_SESSION['_pending_totp_secret'] : '';
+        $pendingUri = $pendingSecret !== ''
+            ? TwoFactor::otpAuthUri(Settings::get('site_name', 'SyncViet'), $admin['email'], $pendingSecret)
+            : '';
+        $freshRecoveryCodes = is_array($_SESSION['_fresh_recovery_codes'] ?? null) ? $_SESSION['_fresh_recovery_codes'] : [];
+        unset($_SESSION['_fresh_recovery_codes']);
+
         $this->render('admin/settings', [
             'pageTitle' => 'Cài đặt Trang web & Tích hợp',
             'activeMenu' => 'settings',
             'admin' => $admin,
+            'twoFa' => $twoFa,
+            'pendingSecret' => $pendingSecret,
+            'pendingSecretFormatted' => $pendingSecret !== '' ? TwoFactor::formatSecretForHuman($pendingSecret) : '',
+            'pendingOtpAuthUri' => $pendingUri,
+            'freshRecoveryCodes' => $freshRecoveryCodes,
         ]);
+    }
+
+    public function twoFactorStart(): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->requireCsrf('/admin/settings');
+        TwoFactor::ensureSchema();
+
+        $_SESSION['_pending_totp_secret'] = TwoFactor::generateSecret(20);
+        Helpers::flash('success', 'Đã tạo khóa bí mật 2FA. Hãy quét mã QR bằng Google Authenticator rồi nhập 6 số bên dưới để kích hoạt.');
+        Helpers::redirect('/admin/settings#bao-mat-2fa');
+    }
+
+    public function twoFactorCancel(): void
+    {
+        Auth::requireAdmin();
+        $this->requireCsrf('/admin/settings');
+        unset($_SESSION['_pending_totp_secret']);
+        Helpers::redirect('/admin/settings#bao-mat-2fa');
+    }
+
+    public function twoFactorConfirm(): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->requireCsrf('/admin/settings');
+        TwoFactor::ensureSchema();
+
+        $pendingSecret = is_string($_SESSION['_pending_totp_secret'] ?? null) ? trim($_SESSION['_pending_totp_secret']) : '';
+        $password = (string) ($_POST['current_password'] ?? '');
+        $code = trim((string) ($_POST['totp_code'] ?? ''));
+
+        if ($pendingSecret === '') {
+            Helpers::flash('error', 'Phiên thiết lập 2FA đã hết hạn. Vui lòng bấm "Thiết lập bảo mật 2FA" lại.');
+            Helpers::redirect('/admin/settings#bao-mat-2fa');
+        }
+        if (! Auth::verifyPasswordById($admin['id'], $password)) {
+            Helpers::flash('error', 'Mật khẩu hiện tại chưa chính xác.');
+            Helpers::redirect('/admin/settings#bao-mat-2fa');
+        }
+
+        $matchedStep = TwoFactor::verifyCode($pendingSecret, $code, null, 1);
+        if ($matchedStep === null) {
+            Helpers::flash('error', 'Mã 6 số 2FA chưa khớp. Hãy kiểm tra giờ điện thoại (tự động) và nhập mã đang hiển thị.');
+            Helpers::redirect('/admin/settings#bao-mat-2fa');
+        }
+
+        $codes = TwoFactor::generateRecoveryCodes(8);
+        Auth::enableTwoFactor($admin['id'], $pendingSecret, $codes['hashes'], $matchedStep);
+        unset($_SESSION['_pending_totp_secret']);
+        $_SESSION['_fresh_recovery_codes'] = $codes['plain'];
+
+        Helpers::sendTelegramNotification(
+            "🛡️ <b>Đã BẬT bảo mật 2 lớp (2FA) cho Admin SyncViet!</b>\n• <b>Tài khoản:</b> ".Helpers::e($admin['email'])."\n• <b>IP:</b> <code>".Helpers::e(Helpers::clientIp()).'</code>'
+        );
+        Helpers::flash('success', 'Đã kích hoạt 2FA thành công! Hãy lưu ngay 8 mã khôi phục dự phòng bên dưới ở nơi an toàn.');
+        Helpers::redirect('/admin/settings#bao-mat-2fa');
+    }
+
+    public function twoFactorRegenerateCodes(): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->requireCsrf('/admin/settings');
+
+        $password = (string) ($_POST['current_password'] ?? '');
+        if (! Auth::verifyPasswordById($admin['id'], $password)) {
+            Helpers::flash('error', 'Mật khẩu hiện tại không đúng.');
+            Helpers::redirect('/admin/settings#bao-mat-2fa');
+        }
+
+        $codes = TwoFactor::generateRecoveryCodes(8);
+        Auth::updateRecoveryHashes($admin['id'], $codes['hashes']);
+        $_SESSION['_fresh_recovery_codes'] = $codes['plain'];
+
+        Helpers::flash('success', 'Đã tạo bộ 8 mã khôi phục 2FA mới (các mã cũ đã bị vô hiệu hóa).');
+        Helpers::redirect('/admin/settings#bao-mat-2fa');
+    }
+
+    public function twoFactorDisable(): void
+    {
+        $admin = Auth::requireAdmin();
+        $this->requireCsrf('/admin/settings');
+
+        $password = (string) ($_POST['current_password'] ?? '');
+        $code = trim((string) ($_POST['totp_code'] ?? ''));
+
+        if (! Auth::verifyPasswordById($admin['id'], $password)) {
+            Helpers::flash('error', 'Mật khẩu hiện tại không đúng.');
+            Helpers::redirect('/admin/settings#bao-mat-2fa');
+        }
+
+        $state = Auth::twoFactorState($admin['id']);
+        if (! $state['enabled']) {
+            Helpers::redirect('/admin/settings#bao-mat-2fa');
+        }
+
+        $okTotp = TwoFactor::verifyCode($state['secret'], $code, $state['last_step'], 1) !== null;
+        $okRec = ! $okTotp && TwoFactor::consumeRecoveryCode($state['recovery_hashes'], $code) !== null;
+        if (! $okTotp && ! $okRec) {
+            Helpers::flash('error', 'Cần nhập đúng mã 6 số 2FA (hoặc 1 mã khôi phục) để tắt bảo mật 2 lớp.');
+            Helpers::redirect('/admin/settings#bao-mat-2fa');
+        }
+
+        Auth::disableTwoFactor($admin['id']);
+        Helpers::sendTelegramNotification(
+            "⚠️ <b>Bảo mật 2 lớp (2FA) của Admin SyncViet vừa được TẮT!</b>\n• <b>Tài khoản:</b> ".Helpers::e($admin['email'])."\n• <b>IP:</b> <code>".Helpers::e(Helpers::clientIp()).'</code>'
+        );
+        Helpers::flash('success', 'Đã tắt xác thực 2FA trên tài khoản quản trị.');
+        Helpers::redirect('/admin/settings#bao-mat-2fa');
     }
 
     public function settingsSave(): void
@@ -1596,6 +1921,7 @@ final class AdminController
         }
 
         Settings::setMany($pairs);
+        Performance::flushPublicCache();
         Helpers::flash('success', 'Đã lưu toàn bộ cài đặt trang web.');
         Helpers::redirect('/admin/settings');
     }

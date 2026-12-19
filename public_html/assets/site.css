@@ -2699,21 +2699,33 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.6; resize: ver
 .search { display: flex; width: 100%; max-width: 340px; }
 .search .input { height: 42px; border-radius: var(--r-sm) 0 0 var(--r-sm); border-right: 0; }
 .search .btn { height: 42px; border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 0 18px; }
-.pager { margin-top: 56px; display: flex; justify-content: center; gap: 8px; }
+.pager { margin-top: 56px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .pager a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
+  min-width: 40px;
   height: 40px;
+  padding: 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   background: var(--surface);
   font: 600 13.5px/1 var(--mono);
   transition: border-color 0.2s, background 0.2s, color 0.2s;
 }
+.pager a.pager-nav { font-family: var(--sans); padding: 0 14px; }
 .pager a:hover { border-color: var(--ink); }
 .pager a.is-active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.pager .pager-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 40px;
+  color: var(--muted);
+  font: 600 14px/1 var(--mono);
+  user-select: none;
+}
 
 .crumbs {
   padding: 16px 0;

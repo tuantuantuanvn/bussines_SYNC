@@ -10,22 +10,59 @@ use SyncViet\Contracts;
 use SyncViet\Database;
 use SyncViet\Helpers;
 use SyncViet\Industries;
+use SyncViet\Performance;
 use SyncViet\Seo;
 use SyncViet\Settings;
 
 final class PublicController
 {
+    private const DEMO_CARD_COLS = 'id, title, slug, category, industry_slug, tagline, summary, price_label, price_amount, delivery_time, live_url, thumbnail_url, is_featured, sort_order';
+
+    private const POST_CARD_COLS = 'id, title, slug, category, excerpt, cover_url, published_at, created_at';
+
+    /**
+     * @return array{cat: array<string, int>, ind: array<string, int>, total: int}
+     */
+    private function demoCounts(): array
+    {
+        return Performance::remember('demo_counts', 300, static function (): array {
+            $pdo = Database::pdo();
+            $catCounts = ['all' => 0];
+            foreach ($pdo->query('SELECT category, COUNT(*) AS cnt FROM demos WHERE is_published = 1 GROUP BY category')->fetchAll() as $cr) {
+                $cKey = (string) ($cr['category'] ?? '');
+                $cNum = (int) ($cr['cnt'] ?? 0);
+                $catCounts[$cKey] = $cNum;
+                $catCounts['all'] += $cNum;
+            }
+
+            $indCounts = ['all' => $catCounts['all']];
+            foreach ($pdo->query("SELECT industry_slug, COUNT(*) AS cnt FROM demos WHERE is_published = 1 AND industry_slug IS NOT NULL AND industry_slug != '' GROUP BY industry_slug")->fetchAll() as $ir) {
+                $iKey = (string) ($ir['industry_slug'] ?? '');
+                if ($iKey !== '') {
+                    $indCounts[$iKey] = (int) ($ir['cnt'] ?? 0);
+                }
+            }
+
+            return [
+                'cat' => $catCounts,
+                'ind' => $indCounts,
+                'total' => $catCounts['all'],
+            ];
+        });
+    }
+
     public function home(bool $forceMarkdown = false): void
     {
-        Industries::ensureSchema();
+        Performance::ensureOptimizedSchema();
         if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
             AgentReadiness::sendMarkdown(AgentReadiness::buildLlmsMarkdown(), Helpers::baseUrl().'/');
 
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/index.md', true);
+        Performance::emitPublicCacheHeaders(180);
         $pdo = Database::pdo();
-        $demos = $pdo->query('SELECT * FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT 12')->fetchAll();
+        $demos = $pdo->query('SELECT '.self::DEMO_CARD_COLS.' FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC LIMIT 12')->fetchAll();
         Helpers::syncInstalledLiveDemos($demos);
         foreach ($demos as &$d) {
             $d['title'] = Helpers::vietnamizePublicText((string) ($d['title'] ?? ''));
@@ -43,7 +80,7 @@ final class PublicController
             $pkg['features_json'] = json_encode(array_map([Helpers::class, 'vietnamizePublicText'], $feats), JSON_UNESCAPED_UNICODE);
         }
         unset($pkg);
-        $posts = $pdo->query('SELECT * FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 3')->fetchAll();
+        $posts = $pdo->query('SELECT '.self::POST_CARD_COLS.' FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 3')->fetchAll();
         foreach ($posts as &$p) {
             $p['title'] = Helpers::vietnamizePublicText((string) ($p['title'] ?? ''));
             $p['category'] = Helpers::vietnamizePublicText((string) ($p['category'] ?? ''));
@@ -51,7 +88,8 @@ final class PublicController
         }
         unset($p);
 
-        $totalDemos = (int) $pdo->query('SELECT COUNT(*) FROM demos WHERE is_published = 1')->fetchColumn();
+        $counts = $this->demoCounts();
+        $totalDemos = $counts['total'];
 
         $this->render('public/home', [
             'seoPage' => 'home',
@@ -73,7 +111,7 @@ final class PublicController
 
     public function demos(bool $forceMarkdown = false): void
     {
-        Industries::ensureSchema();
+        Performance::ensureOptimizedSchema();
         $pdo = Database::pdo();
         $category = trim((string) ($_GET['cat'] ?? 'all'));
         $industry = trim((string) ($_GET['industry'] ?? 'all'));
@@ -134,49 +172,35 @@ final class PublicController
             }
         }
 
-        $whereSql = implode(' AND ', $where);
-        $stmt = $pdo->prepare("SELECT * FROM demos WHERE {$whereSql} ORDER BY is_featured DESC, sort_order ASC, id DESC");
-        $stmt->execute($params);
-        $allMatching = $stmt->fetchAll();
-
-        // Apply price filter or price sort cleanly using parsed numeric VNĐ bounds
-        if ($price !== 'all') {
-            if (in_array($price, ['under-1m', '1m-3m', 'over-3m', 'contact'], true)) {
-                $allMatching = array_values(array_filter($allMatching, static function (array $row) use ($price): bool {
-                    $amt = Helpers::extractPriceAmount((string) ($row['price_label'] ?? ''));
-
-                    return match ($price) {
-                        'under-1m' => $amt !== null && $amt < 1_000_000,
-                        '1m-3m' => $amt !== null && $amt >= 1_000_000 && $amt <= 3_000_000,
-                        'over-3m' => $amt !== null && $amt > 3_000_000,
-                        'contact' => $amt === null,
-                        default => true,
-                    };
-                }));
-            } elseif ($price === 'asc' || $price === 'desc') {
-                usort($allMatching, static function (array $a, array $b) use ($price): int {
-                    $pa = Helpers::extractPriceAmount((string) ($a['price_label'] ?? ''));
-                    $pb = Helpers::extractPriceAmount((string) ($b['price_label'] ?? ''));
-                    if ($pa === null && $pb === null) {
-                        return 0;
-                    }
-                    if ($pa === null) {
-                        return 1; // Keep "Liên hệ báo giá" at the end
-                    }
-                    if ($pb === null) {
-                        return -1;
-                    }
-
-                    return $price === 'asc' ? ($pa <=> $pb) : ($pb <=> $pa);
-                });
-            }
+        // Pure-SQL indexed price filter (scales to 1,000+ templates with LIMIT/OFFSET)
+        if ($price === 'under-1m') {
+            $where[] = 'price_amount IS NOT NULL AND price_amount < 1000000';
+        } elseif ($price === '1m-3m') {
+            $where[] = 'price_amount IS NOT NULL AND price_amount >= 1000000 AND price_amount <= 3000000';
+        } elseif ($price === 'over-3m') {
+            $where[] = 'price_amount IS NOT NULL AND price_amount > 3000000';
+        } elseif ($price === 'contact') {
+            $where[] = 'price_amount IS NULL';
         }
 
-        $total = count($allMatching);
+        $orderSql = match ($price) {
+            'asc' => 'CASE WHEN price_amount IS NULL THEN 1 ELSE 0 END ASC, price_amount ASC, is_featured DESC, sort_order ASC, id DESC',
+            'desc' => 'CASE WHEN price_amount IS NULL THEN 1 ELSE 0 END ASC, price_amount DESC, is_featured DESC, sort_order ASC, id DESC',
+            default => 'is_featured DESC, sort_order ASC, id DESC',
+        };
+
+        $whereSql = implode(' AND ', $where);
+        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM demos WHERE {$whereSql}");
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
+
         $lastPage = max(1, (int) ceil($total / $perPage));
         $page = min($page, $lastPage);
         $offset = ($page - 1) * $perPage;
-        $demos = array_slice($allMatching, $offset, $perPage);
+
+        $stmt = $pdo->prepare('SELECT '.self::DEMO_CARD_COLS." FROM demos WHERE {$whereSql} ORDER BY {$orderSql} LIMIT {$perPage} OFFSET {$offset}");
+        $stmt->execute($params);
+        $demos = $stmt->fetchAll();
 
         Helpers::syncInstalledLiveDemos($demos);
         foreach ($demos as &$d) {
@@ -186,23 +210,9 @@ final class PublicController
         }
         unset($d);
 
-        $catCounts = ['all' => 0];
-        $catRows = $pdo->query('SELECT category, COUNT(*) AS cnt FROM demos WHERE is_published = 1 GROUP BY category')->fetchAll();
-        foreach ($catRows as $cr) {
-            $cKey = (string) ($cr['category'] ?? '');
-            $cNum = (int) ($cr['cnt'] ?? 0);
-            $catCounts[$cKey] = $cNum;
-            $catCounts['all'] += $cNum;
-        }
-
-        $indCounts = ['all' => $catCounts['all']];
-        $indRows = $pdo->query("SELECT industry_slug, COUNT(*) AS cnt FROM demos WHERE is_published = 1 AND industry_slug IS NOT NULL AND industry_slug != '' GROUP BY industry_slug")->fetchAll();
-        foreach ($indRows as $ir) {
-            $iKey = (string) ($ir['industry_slug'] ?? '');
-            if ($iKey !== '') {
-                $indCounts[$iKey] = (int) ($ir['cnt'] ?? 0);
-            }
-        }
+        $counts = $this->demoCounts();
+        $catCounts = $counts['cat'];
+        $indCounts = $counts['ind'];
 
         if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
             AgentReadiness::sendMarkdown(
@@ -213,6 +223,7 @@ final class PublicController
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/demo.md');
+        Performance::emitPublicCacheHeaders($q === '' ? 180 : 60);
 
         $this->render('public/demos', [
             'seoPage' => 'demos',
@@ -238,7 +249,7 @@ final class PublicController
 
     public function demoShow(string $slug, bool $forceMarkdown = false): void
     {
-        Industries::ensureSchema();
+        Performance::ensureOptimizedSchema();
         $pdo = Database::pdo();
         $stmt = $pdo->prepare('SELECT * FROM demos WHERE slug = ? AND is_published = 1 LIMIT 1');
         $stmt->execute([$slug]);
@@ -268,17 +279,14 @@ final class PublicController
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/demo/'.(string) $demo['slug'].'.md');
-
-        // Increment view counter cleanly
-        $pdo->prepare('UPDATE demos SET views_count = views_count + 1 WHERE id = ?')->execute([(int) $demo['id']]);
-        $demo['views_count'] = (int) $demo['views_count'] + 1;
+        Performance::emitPublicCacheHeaders(300);
 
         $demoIndSlug = trim((string) ($demo['industry_slug'] ?? ''));
         if ($demoIndSlug !== '') {
-            $relatedStmt = $pdo->prepare('SELECT * FROM demos WHERE is_published = 1 AND id != ? ORDER BY (industry_slug = ?) DESC, (category = ?) DESC, sort_order ASC, id DESC LIMIT 3');
+            $relatedStmt = $pdo->prepare('SELECT '.self::DEMO_CARD_COLS.' FROM demos WHERE is_published = 1 AND id != ? ORDER BY (industry_slug = ?) DESC, (category = ?) DESC, sort_order ASC, id DESC LIMIT 3');
             $relatedStmt->execute([(int) $demo['id'], $demoIndSlug, (string) $demo['category']]);
         } else {
-            $relatedStmt = $pdo->prepare('SELECT * FROM demos WHERE is_published = 1 AND id != ? ORDER BY (category = ?) DESC, sort_order ASC, id DESC LIMIT 3');
+            $relatedStmt = $pdo->prepare('SELECT '.self::DEMO_CARD_COLS.' FROM demos WHERE is_published = 1 AND id != ? ORDER BY (category = ?) DESC, sort_order ASC, id DESC LIMIT 3');
             $relatedStmt->execute([(int) $demo['id'], (string) $demo['category']]);
         }
         $related = $relatedStmt->fetchAll();
@@ -301,6 +309,8 @@ final class PublicController
             'demo' => $demo,
             'industryMap' => $industryMap,
             'related' => $related,
+            'trackViewEntity' => 'demo',
+            'trackViewId' => (int) $demo['id'],
         ]);
     }
 
@@ -328,25 +338,32 @@ final class PublicController
 
     public function blog(bool $forceMarkdown = false): void
     {
+        Performance::ensureOptimizedSchema();
         $pdo = Database::pdo();
         $category = trim((string) ($_GET['cat'] ?? 'all'));
         $q = trim((string) ($_GET['q'] ?? ''));
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 9;
 
-        // Collect all published categories with counts
-        $rawCats = $pdo->query('SELECT category, COUNT(*) AS cnt FROM posts WHERE is_published = 1 GROUP BY category ORDER BY cnt DESC, category ASC')->fetchAll();
-        $catCounts = ['all' => 0];
-        $blogCategories = [];
-        foreach ($rawCats as $cr) {
-            $rawName = trim((string) ($cr['category'] ?? ''));
-            $cnt = (int) ($cr['cnt'] ?? 0);
-            $catCounts['all'] += $cnt;
-            if ($rawName !== '') {
-                $blogCategories[$rawName] = Helpers::vietnamizePublicText($rawName);
-                $catCounts[$rawName] = $cnt;
+        // Collect all published categories with counts (cached 5 min)
+        $catAgg = Performance::remember('blog_categories', 300, static function () use ($pdo): array {
+            $rawCats = $pdo->query('SELECT category, COUNT(*) AS cnt FROM posts WHERE is_published = 1 GROUP BY category ORDER BY cnt DESC, category ASC')->fetchAll();
+            $catCounts = ['all' => 0];
+            $blogCategories = [];
+            foreach ($rawCats as $cr) {
+                $rawName = trim((string) ($cr['category'] ?? ''));
+                $cnt = (int) ($cr['cnt'] ?? 0);
+                $catCounts['all'] += $cnt;
+                if ($rawName !== '') {
+                    $blogCategories[$rawName] = Helpers::vietnamizePublicText($rawName);
+                    $catCounts[$rawName] = $cnt;
+                }
             }
-        }
+
+            return ['counts' => $catCounts, 'categories' => $blogCategories];
+        });
+        $catCounts = $catAgg['counts'];
+        $blogCategories = $catAgg['categories'];
 
         $where = ['is_published = 1'];
         $params = [];
@@ -372,7 +389,7 @@ final class PublicController
         $page = min($page, $lastPage);
         $offset = ($page - 1) * $perPage;
 
-        $stmt = $pdo->prepare("SELECT * FROM posts WHERE {$whereSql} ORDER BY published_at DESC, id DESC LIMIT {$perPage} OFFSET {$offset}");
+        $stmt = $pdo->prepare('SELECT '.self::POST_CARD_COLS." FROM posts WHERE {$whereSql} ORDER BY published_at DESC, id DESC LIMIT {$perPage} OFFSET {$offset}");
         $stmt->execute($params);
         $posts = $stmt->fetchAll();
         foreach ($posts as &$p) {
@@ -391,6 +408,7 @@ final class PublicController
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/bai-viet.md');
+        Performance::emitPublicCacheHeaders($q === '' ? 180 : 60);
 
         $this->render('public/blog', [
             'seoPage' => 'blog',
@@ -412,6 +430,7 @@ final class PublicController
 
     public function postShow(string $slug, bool $forceMarkdown = false): void
     {
+        Performance::ensureOptimizedSchema();
         $pdo = Database::pdo();
         $stmt = $pdo->prepare('SELECT * FROM posts WHERE slug = ? AND is_published = 1 LIMIT 1');
         $stmt->execute([$slug]);
@@ -437,11 +456,9 @@ final class PublicController
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/bai-viet/'.(string) $post['slug'].'.md');
+        Performance::emitPublicCacheHeaders(300);
 
-        $pdo->prepare('UPDATE posts SET views_count = views_count + 1 WHERE id = ?')->execute([(int) $post['id']]);
-        $post['views_count'] = (int) $post['views_count'] + 1;
-
-        $recentStmt = $pdo->prepare('SELECT * FROM posts WHERE is_published = 1 AND id != ? ORDER BY published_at DESC, id DESC LIMIT 3');
+        $recentStmt = $pdo->prepare('SELECT id, title, slug, category FROM posts WHERE is_published = 1 AND id != ? ORDER BY published_at DESC, id DESC LIMIT 3');
         $recentStmt->execute([(int) $post['id']]);
         $recent = $recentStmt->fetchAll();
         foreach ($recent as &$rp) {
@@ -460,20 +477,22 @@ final class PublicController
             'activeNav' => 'blog',
             'post' => $post,
             'recent' => $recent,
+            'trackViewEntity' => 'post',
+            'trackViewId' => (int) $post['id'],
         ]);
     }
 
     public function about(bool $forceMarkdown = false): void
     {
-        Industries::ensureSchema();
+        Performance::ensureOptimizedSchema();
         if ($forceMarkdown || AgentReadiness::wantsMarkdown()) {
             AgentReadiness::sendMarkdown(AgentReadiness::buildStaticPageMarkdown('about'), Helpers::baseUrl().'/about');
 
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/about.md');
-        $pdo = Database::pdo();
-        $totalDemos = (int) $pdo->query('SELECT COUNT(*) FROM demos WHERE is_published = 1')->fetchColumn();
+        Performance::emitPublicCacheHeaders(300);
+        $totalDemos = $this->demoCounts()['total'];
         $totalIndustries = count(Industries::all(true));
 
         $this->render('public/about', [
@@ -496,6 +515,7 @@ final class PublicController
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/contact.md');
+        Performance::emitPublicCacheHeaders(300);
 
         $this->render('public/contact', [
             'seoPage' => 'contact',
@@ -517,6 +537,7 @@ final class PublicController
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/terms.md');
+        Performance::emitPublicCacheHeaders(300);
 
         $this->render('public/terms', [
             'seoPage' => 'terms',
@@ -536,6 +557,7 @@ final class PublicController
             return;
         }
         AgentReadiness::emitDiscoveryHeaders('/privacy.md');
+        Performance::emitPublicCacheHeaders(300);
 
         $this->render('public/privacy', [
             'seoPage' => 'privacy',
@@ -685,12 +707,54 @@ final class PublicController
         Helpers::redirect('/hop-dong/'.$token);
     }
 
+    public function csrfEndpoint(): void
+    {
+        if (PHP_SAPI !== 'cli' && session_status() !== PHP_SESSION_ACTIVE) {
+            session_name('syncviet_agency_sid');
+            session_start();
+        }
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store, private');
+        header('X-LiteSpeed-Cache-Control: no-cache');
+        header('X-Robots-Tag: noindex, nofollow');
+        echo json_encode(['csrf' => Helpers::csrfToken()], JSON_UNESCAPED_SLASHES);
+    }
+
+    public function trackViewEndpoint(): void
+    {
+        header('Cache-Control: no-store, private');
+        header('X-LiteSpeed-Cache-Control: no-cache');
+        header('X-Robots-Tag: noindex, nofollow');
+
+        $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        if ($ua === '' || preg_match('/bot|crawl|spider|slurp|bingpreview|lighthouse|headless|facebookexternalhit|telegrambot/i', $ua)) {
+            http_response_code(204);
+
+            return;
+        }
+
+        $entity = trim((string) ($_POST['entity'] ?? ''));
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($entity === '' || $id <= 0) {
+            $raw = (string) file_get_contents('php://input');
+            if ($raw !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    $entity = trim((string) ($decoded['entity'] ?? ''));
+                    $id = (int) ($decoded['id'] ?? 0);
+                }
+            }
+        }
+
+        if (in_array($entity, ['demo', 'post'], true) && $id > 0 && $id < 1000000000) {
+            Performance::recordView($entity, $id);
+        }
+        http_response_code(204);
+    }
+
     public function submitLead(): void
     {
-        $backUrl = trim((string) ($_POST['return_to'] ?? '/#bao-gia'));
-        if (! str_starts_with($backUrl, '/')) {
-            $backUrl = '/#bao-gia';
-        }
+        $backUrl = Helpers::safeInternalReturnUrl((string) ($_POST['return_to'] ?? '/#bao-gia'), '/#bao-gia');
 
         if (! Helpers::verifyCsrf($_POST['_csrf'] ?? null)) {
             Helpers::flash('error', 'Phiên gửi yêu cầu đã hết hạn. Vui lòng thử lại.');
@@ -928,7 +992,8 @@ final class PublicController
         echo "Disallow: /live/\n";
         echo "Disallow: /cron/\n";
         echo "Disallow: /hop-dong/\n";
-        echo "Disallow: /hd/\n\n";
+        echo "Disallow: /hd/\n";
+        echo "Disallow: /api/\n\n";
         echo "Sitemap: {$base}/sitemap.xml\n";
     }
 

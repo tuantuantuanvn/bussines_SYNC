@@ -7,6 +7,7 @@
 /** @var int $total */
 
 use SyncViet\Helpers;
+use SyncViet\Performance;
 
 $e = static fn (?string $s): string => Helpers::e($s);
 $categories = Helpers::demoCategories();
@@ -165,7 +166,7 @@ $domainByCategory = [
               <?php if ($media['auto_live']): ?>
                 <?= Helpers::renderLiveShot($liveUrl) ?>
               <?php else: ?>
-                <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy">
+                <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy" decoding="async">
               <?php endif; ?>
               <span class="demo-thumb-overlay" aria-hidden="true">
                 <span class="demo-thumb-cta"><?= $liveUrl !== '' ? 'Mở bản chạy thử ↗' : 'Xem chi tiết mẫu →' ?></span>
@@ -205,20 +206,35 @@ $domainByCategory = [
       </div>
 
       <?php if ($lastPage > 1): ?>
-        <nav class="pager" aria-label="Phân trang">
-          <?php for ($p = 1; $p <= $lastPage; $p++): ?>
-            <?php
+        <?php
+          $pagerUrl = static function (int $pNum) use ($category, $industry, $price, $q): string {
               $qs = http_build_query(array_filter([
                   'cat' => $category !== 'all' ? $category : null,
                   'industry' => $industry !== 'all' ? $industry : null,
                   'price' => ($price ?? 'all') !== 'all' ? $price : null,
                   'q' => $q !== '' ? $q : null,
-                  'page' => $p > 1 ? $p : null,
+                  'page' => $pNum > 1 ? $pNum : null,
               ]));
-              $href = '/demo'.($qs !== '' ? '?'.$qs : '');
-            ?>
-            <a href="<?= $e($href) ?>" class="<?= $p === $page ? 'is-active' : '' ?>"><?= $p ?></a>
-          <?php endfor; ?>
+
+              return '/demo'.($qs !== '' ? '?'.$qs : '');
+          };
+          $pagerItems = Performance::paginationWindow($page, $lastPage, 2);
+        ?>
+        <nav class="pager" aria-label="Phân trang">
+          <?php if ($page > 1): ?>
+            <a href="<?= $e($pagerUrl($page - 1)) ?>" class="pager-nav" rel="prev">← Trước</a>
+          <?php endif; ?>
+          <?php foreach ($pagerItems as $pItem): ?>
+            <?php if ($pItem === '...'): ?>
+              <span class="pager-gap" aria-hidden="true">…</span>
+            <?php else: ?>
+              <?php $pNum = (int) $pItem; ?>
+              <a href="<?= $e($pagerUrl($pNum)) ?>" class="<?= $pNum === $page ? 'is-active' : '' ?>" <?= $pNum === $page ? 'aria-current="page"' : '' ?>><?= $pNum ?></a>
+            <?php endif; ?>
+          <?php endforeach; ?>
+          <?php if ($page < $lastPage): ?>
+            <a href="<?= $e($pagerUrl($page + 1)) ?>" class="pager-nav" rel="next">Sau →</a>
+          <?php endif; ?>
         </nav>
       <?php endif; ?>
     <?php endif; ?>

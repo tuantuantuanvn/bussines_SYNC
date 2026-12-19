@@ -54,9 +54,16 @@ final class Industries
      * Idempotently ensure the `industries` table and `demos.industry_slug` column exist,
      * seeding the initial 17 industries once on first run.
      */
-    public static function ensureSchema(): void
+    public static function ensureSchema(bool $force = false): void
     {
-        if (self::$schemaEnsured) {
+        if (self::$schemaEnsured && ! $force) {
+            return;
+        }
+
+        $flagPath = Performance::cacheDir().'/industries_schema_v1.flag';
+        if (! $force && is_file($flagPath)) {
+            self::$schemaEnsured = true;
+
             return;
         }
 
@@ -116,6 +123,7 @@ final class Industries
             Settings::setMany(['industries_seeded' => '1']);
         }
 
+        @file_put_contents($flagPath, date('c'), LOCK_EX);
         self::$schemaEnsured = true;
     }
 
@@ -126,8 +134,11 @@ final class Industries
     {
         self::ensureSchema();
         if (self::$cache === null) {
-            $pdo = Database::ensureConnected();
-            self::$cache = $pdo->query('SELECT * FROM industries ORDER BY sort_order ASC, name ASC, id ASC')->fetchAll();
+            self::$cache = Performance::remember('industries_all', 600, static function (): array {
+                $pdo = Database::pdo();
+
+                return $pdo->query('SELECT * FROM industries ORDER BY sort_order ASC, name ASC, id ASC')->fetchAll();
+            });
         }
         if (! $onlyActive) {
             return self::$cache;

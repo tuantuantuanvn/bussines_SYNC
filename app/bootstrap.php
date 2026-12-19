@@ -19,7 +19,8 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
-// Secure session & HTTP headers (skip when running CLI cron scripts)
+// Lazy secure session & HTTP security headers (skip when running CLI cron scripts)
+// Anonymous public GET pages skip session_start() so LiteSpeed Cache serves 200-500+ concurrent visitors from RAM.
 if (PHP_SAPI !== 'cli') {
     $isHttps = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
@@ -29,9 +30,23 @@ if (PHP_SAPI !== 'cli') {
     ini_set('session.cookie_samesite', 'Lax');
     if ($isHttps) {
         ini_set('session.cookie_secure', '1');
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
 
-    if (session_status() !== PHP_SESSION_ACTIVE) {
+    $reqMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    $reqPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+    $isStatelessEndpoint = $reqPath === '/api/view' || $reqPath === '/mcp';
+    $needsSession = ! $isStatelessEndpoint && (
+        ! in_array($reqMethod, ['GET', 'HEAD', 'OPTIONS'], true)
+        || ! empty($_COOKIE['syncviet_agency_sid'])
+        || str_starts_with($reqPath, '/admin')
+        || str_starts_with($reqPath, '/install')
+        || str_starts_with($reqPath, '/hop-dong')
+        || str_starts_with($reqPath, '/hd/')
+        || $reqPath === '/api/csrf'
+    );
+
+    if ($needsSession && session_status() !== PHP_SESSION_ACTIVE) {
         session_name('syncviet_agency_sid');
         session_start();
     }
@@ -40,6 +55,7 @@ if (PHP_SAPI !== 'cli') {
     header('X-Frame-Options: SAMEORIGIN');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 }
 
 $configPath = SYNCVIET_ROOT.'/config.php';

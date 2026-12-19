@@ -1,6 +1,10 @@
-# Live demo packages: any stack. PHP executes normally (admin-uploaded, trusted projects only).
-Options -Indexes -MultiViews
-DirectoryIndex index.html index.htm index.php
+# Live demo sandboxes: static HTML/JS/CSS/TSX previews only.
+# Strictly forbid server-side script execution inside uploaded demos to isolate /admin and config.php.
+Options -Indexes -MultiViews -ExecCGI
+DirectoryIndex index.html index.htm
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phar|pl|py|jsp|asp|sh|cgi)$">
+    Require all denied
+</FilesMatch>
 # Never expose secrets / databases / dumps over HTTP
 <FilesMatch "(^\.env.*|\.(sql|sqlite|sqlite3|db|log|bak|zip|lock|ini|md)|composer\.(json|lock))$">
     Require all denied
@@ -8,6 +12,7 @@ DirectoryIndex index.html index.htm index.php
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
     Header set X-Robots-Tag "noindex, nofollow"
+    Header set Referrer-Policy "no-referrer"
 </IfModule>
 <IfModule mod_deflate.c>
     AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml

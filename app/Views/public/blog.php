@@ -9,6 +9,7 @@
 /** @var int $total */
 
 use SyncViet\Helpers;
+use SyncViet\Performance;
 
 $e = static fn (?string $s): string => Helpers::e($s);
 $category = $category ?? 'all';
@@ -81,7 +82,7 @@ $assetImg = static function (string $url): string {
           <article class="post">
             <?php if (! empty($post['cover_url'])): ?>
               <a href="/bai-viet/<?= $e((string) $post['slug']) ?>" class="post-thumb">
-                <img src="<?= $e($assetImg((string) $post['cover_url'])) ?>" alt="<?= $e((string) $post['title']) ?>" loading="lazy">
+                <img src="<?= $e($assetImg((string) $post['cover_url'])) ?>" alt="<?= $e((string) $post['title']) ?>" loading="lazy" decoding="async">
               </a>
             <?php endif; ?>
             <div class="post-body">
@@ -94,17 +95,33 @@ $assetImg = static function (string $url): string {
       </div>
 
       <?php if ($lastPage > 1): ?>
-        <nav class="pager" aria-label="Phân trang">
-          <?php for ($p = 1; $p <= $lastPage; $p++): ?>
-            <?php
+        <?php
+          $blogPagerUrl = static function (int $pNum) use ($category, $q): string {
               $bqs = http_build_query(array_filter([
                   'cat' => $category !== 'all' ? $category : null,
                   'q' => $q !== '' ? $q : null,
-                  'page' => $p > 1 ? $p : null,
+                  'page' => $pNum > 1 ? $pNum : null,
               ]));
-            ?>
-            <a href="/bai-viet<?= $bqs !== '' ? '?'.$bqs : '' ?>" class="<?= $p === $page ? 'is-active' : '' ?>"><?= $p ?></a>
-          <?php endfor; ?>
+
+              return '/bai-viet'.($bqs !== '' ? '?'.$bqs : '');
+          };
+          $blogPagerItems = Performance::paginationWindow($page, $lastPage, 2);
+        ?>
+        <nav class="pager" aria-label="Phân trang">
+          <?php if ($page > 1): ?>
+            <a href="<?= $e($blogPagerUrl($page - 1)) ?>" class="pager-nav" rel="prev">← Trước</a>
+          <?php endif; ?>
+          <?php foreach ($blogPagerItems as $pItem): ?>
+            <?php if ($pItem === '...'): ?>
+              <span class="pager-gap" aria-hidden="true">…</span>
+            <?php else: ?>
+              <?php $pNum = (int) $pItem; ?>
+              <a href="<?= $e($blogPagerUrl($pNum)) ?>" class="<?= $pNum === $page ? 'is-active' : '' ?>" <?= $pNum === $page ? 'aria-current="page"' : '' ?>><?= $pNum ?></a>
+            <?php endif; ?>
+          <?php endforeach; ?>
+          <?php if ($page < $lastPage): ?>
+            <a href="<?= $e($blogPagerUrl($page + 1)) ?>" class="pager-nav" rel="next">Sau →</a>
+          <?php endif; ?>
         </nav>
       <?php endif; ?>
     <?php endif; ?>

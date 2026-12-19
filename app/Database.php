@@ -153,6 +153,7 @@ final class Database
                 features_json {$textLong} NULL,
                 tech_stack VARCHAR(255) NULL,
                 price_label VARCHAR(100) NULL,
+                price_amount BIGINT NULL DEFAULT NULL,
                 delivery_time VARCHAR(80) NULL,
                 live_url VARCHAR(500) NULL,
                 thumbnail_url VARCHAR(500) NULL,
@@ -609,7 +610,9 @@ final class Database
             }
         }
         // Ensure industries table & default 17 industries are ready
-        Industries::ensureSchema();
+        Industries::ensureSchema(true);
         Contracts::ensureSchema();
+        TwoFactor::ensureSchema();
+        Performance::ensureOptimizedSchema(true);
     }
 }

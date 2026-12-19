@@ -191,7 +191,7 @@ $previewDomain = $domainBySlug[$slug]
               <?php if ($relMedia['auto_live']): ?>
                 <?= Helpers::renderLiveShot($relMedia['live_url']) ?>
               <?php else: ?>
-                <img src="<?= $e($relMedia['img']) ?>" alt="<?= $e((string) $item['title']) ?>" loading="lazy">
+                <img src="<?= $e($relMedia['img']) ?>" alt="<?= $e((string) $item['title']) ?>" loading="lazy" decoding="async">
               <?php endif; ?>
             </a>
             <div class="demo-body">

@@ -13,6 +13,9 @@ final class Helpers
 
     public static function csrfToken(): string
     {
+        if (PHP_SAPI !== 'cli' && session_status() !== PHP_SESSION_ACTIVE) {
+            return '';
+        }
         if (empty($_SESSION['_csrf_token']) || ! is_string($_SESSION['_csrf_token'])) {
             $_SESSION['_csrf_token'] = bin2hex(random_bytes(32));
         }
@@ -60,14 +63,35 @@ final class Helpers
 
     public static function clientIp(): string
     {
-        $cfIp = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
-        if (is_string($cfIp) && filter_var($cfIp, FILTER_VALIDATE_IP)) {
-            return $cfIp;
+        // Always trust REMOTE_ADDR directly so attackers cannot spoof CF-Connecting-IP / X-Forwarded-For to bypass rate limits.
+        // Only honor CF-Connecting-IP when explicitly enabled in config.php (`trust_cloudflare => true`).
+        $config = $GLOBALS['SYNCVIET_CONFIG'] ?? [];
+        if (! empty($config['trust_cloudflare'])) {
+            $cfIp = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
+            if (is_string($cfIp) && filter_var($cfIp, FILTER_VALIDATE_IP)) {
+                return $cfIp;
+            }
         }
 
         $remote = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
-        return is_string($remote) ? $remote : '127.0.0.1';
+        return is_string($remote) && filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '127.0.0.1';
+    }
+
+    public static function safeInternalReturnUrl(?string $url, string $fallback = '/#bao-gia'): string
+    {
+        $clean = trim((string) ($url ?? ''));
+        if (
+            $clean === ''
+            || ! str_starts_with($clean, '/')
+            || str_starts_with($clean, '//')
+            || str_contains($clean, '\\')
+            || preg_match('/[\r\n]/', $clean)
+        ) {
+            return $fallback;
+        }
+
+        return $clean;
     }
 
     public static function hitRateLimit(string $bucketKey, int $maxHits, int $windowSeconds): bool
@@ -2102,11 +2126,19 @@ HTML;
     public static function sanitizeUrl(?string $url): string
     {
         $trimmed = trim((string) ($url ?? ''));
-        if ($trimmed === '') {
+        if ($trimmed === '' || preg_match('/[\r\n\0]/', $trimmed)) {
+            return '';
+        }
+
+        if (preg_match('/^(?:javascript|data|vbscript|file):/i', $trimmed)) {
             return '';
         }
 
         if (str_starts_with($trimmed, '/')) {
+            if (str_starts_with($trimmed, '//') || str_contains($trimmed, '\\')) {
+                return '';
+            }
+
             return $trimmed;
         }
 

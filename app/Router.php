@@ -138,6 +138,16 @@ final class Router
 
             return;
         }
+        if ($method === 'GET' && $path === '/api/csrf') {
+            $public->csrfEndpoint();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/api/view') {
+            $public->trackViewEndpoint();
+
+            return;
+        }
         if ($method === 'POST' && ($path === '/lien-he' || $path === '/contact')) {
             $public->submitLead();
 
@@ -153,6 +163,21 @@ final class Router
                 return;
             }
             $admin->loginForm();
+
+            return;
+        }
+        if ($path === '/admin/login/2fa') {
+            if ($method === 'POST') {
+                $admin->loginTwoFactorSubmit();
+
+                return;
+            }
+            $admin->loginTwoFactorForm();
+
+            return;
+        }
+        if ($method === 'GET' && $path === '/admin/login/2fa/cancel') {
+            $admin->loginTwoFactorCancel();
 
             return;
         }
@@ -362,6 +387,31 @@ final class Router
         }
         if ($method === 'POST' && $path === '/admin/settings/password') {
             $admin->changePassword();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/settings/2fa/start') {
+            $admin->twoFactorStart();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/settings/2fa/cancel') {
+            $admin->twoFactorCancel();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/settings/2fa/confirm') {
+            $admin->twoFactorConfirm();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/settings/2fa/regenerate') {
+            $admin->twoFactorRegenerateCodes();
+
+            return;
+        }
+        if ($method === 'POST' && $path === '/admin/settings/2fa/disable') {
+            $admin->twoFactorDisable();
 
             return;
         }

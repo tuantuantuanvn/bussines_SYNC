@@ -356,7 +356,7 @@ $steps = [
             <?php if ($media['auto_live']): ?>
               <?= Helpers::renderLiveShot($liveUrl) ?>
             <?php else: ?>
-              <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy">
+              <img src="<?= $e($thumb) ?>" alt="<?= $e((string) $demo['title']) ?>" loading="lazy" decoding="async">
             <?php endif; ?>
             <span class="demo-thumb-overlay" aria-hidden="true">
               <span class="demo-thumb-cta"><?= $liveUrl !== '' ? 'Mở bản chạy thử ↗' : 'Xem chi tiết mẫu →' ?></span>

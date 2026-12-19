@@ -76,7 +76,7 @@ $nav = $activeNav ?? '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=31">
+  <link rel="stylesheet" href="/assets/site.css?v=32">
   <script>document.documentElement.classList.add('js');</script>
 
   <?php if (preg_match('/^G-[A-Z0-9]{6,16}$/', $ga4)): ?>
@@ -258,7 +258,6 @@ $nav = $activeNav ?? '';
           <a href="/terms">Điều khoản</a>
           <a href="/privacy">Bảo mật</a>
           <a href="/sitemap.xml">Sơ đồ trang</a>
-          <a href="/admin">Cổng quản trị</a>
         </div>
       </div>
     </div>
@@ -729,6 +728,46 @@ $nav = $activeNav ?? '';
         });
       })();
 
+      // Lazy CSRF hydration for LiteSpeed-cached anonymous public pages
+      (function () {
+        var csrfInputs = document.querySelectorAll('form input[name="_csrf"]');
+        if (!csrfInputs.length) return;
+        var csrfPromise = null;
+        function ensureCsrf() {
+          if (csrfPromise) return csrfPromise;
+          csrfPromise = fetch('/api/csrf', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' }
+          })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              var token = (data && typeof data.csrf === 'string') ? data.csrf : '';
+              if (token) {
+                csrfInputs.forEach(function (inp) { inp.value = token; });
+              }
+              return token;
+            })
+            .catch(function () { csrfPromise = null; return ''; });
+          return csrfPromise;
+        }
+        var forms = [];
+        csrfInputs.forEach(function (inp) {
+          var f = inp.form;
+          if (!f || forms.indexOf(f) !== -1) return;
+          forms.push(f);
+          if (!inp.value) {
+            f.addEventListener('focusin', function () { ensureCsrf(); }, { once: true });
+            f.addEventListener('pointerdown', function () { ensureCsrf(); }, { once: true });
+          }
+          f.addEventListener('submit', function (ev) {
+            if (inp.value) return;
+            ev.preventDefault();
+            ensureCsrf().then(function () { f.submit(); });
+          });
+        });
+      })();
+
       // Prevent accidental pinch-zoom & double-tap zoom on mobile (especially iOS Safari)
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
       document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
@@ -737,5 +776,22 @@ $nav = $activeNav ?? '';
       }, { passive: false });
     })();
   </script>
+  <?php if (! empty($trackViewEntity) && ! empty($trackViewId)): ?>
+    <script>
+      (function () {
+        var payload = 'entity=<?= $e((string) $trackViewEntity) ?>&id=<?= (int) $trackViewId ?>';
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/view', new Blob([payload], { type: 'application/x-www-form-urlencoded;charset=UTF-8' }));
+        } else {
+          fetch('/api/view', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: payload,
+            keepalive: true
+          }).catch(function () {});
+        }
+      })();
+    </script>
+  <?php endif; ?>
 </body>
 </html>

@@ -165,116 +165,116 @@ final class Seo
      */
     public static function collectSiteUrls(): array
     {
-        $base = Helpers::baseUrl();
-        $pdo = Database::pdo();
-        $now = date('Y-m-d H:i:s');
+        return Performance::remember('sitemap_urls', 300, static function (): array {
+            $base = Helpers::baseUrl();
+            $pdo = Database::pdo();
+            $now = date('Y-m-d H:i:s');
 
-        $demos = $pdo->query('SELECT slug, title, thumbnail_url, live_url, updated_at FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC')->fetchAll();
-        $posts = $pdo->query('SELECT slug, title, cover_url, updated_at FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC')->fetchAll();
+            $demos = $pdo->query('SELECT slug, title, thumbnail_url, live_url, updated_at FROM demos WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC')->fetchAll();
+            $posts = $pdo->query('SELECT slug, title, cover_url, updated_at FROM posts WHERE is_published = 1 ORDER BY published_at DESC, id DESC')->fetchAll();
 
-        $maxDemo = $now;
-        if ($demos !== []) {
-            $tsList = array_filter(array_map(static fn (array $r): int => strtotime((string) ($r['updated_at'] ?? '')) ?: 0, $demos));
-            if ($tsList !== []) {
-                $maxDemo = date('Y-m-d H:i:s', max($tsList));
+            $maxDemo = $now;
+            if ($demos !== []) {
+                $tsList = array_filter(array_map(static fn (array $r): int => strtotime((string) ($r['updated_at'] ?? '')) ?: 0, $demos));
+                if ($tsList !== []) {
+                    $maxDemo = date('Y-m-d H:i:s', max($tsList));
+                }
             }
-        }
-        $maxPost = $now;
-        if ($posts !== []) {
-            $tsList = array_filter(array_map(static fn (array $r): int => strtotime((string) ($r['updated_at'] ?? '')) ?: 0, $posts));
-            if ($tsList !== []) {
-                $maxPost = date('Y-m-d H:i:s', max($tsList));
+            $maxPost = $now;
+            if ($posts !== []) {
+                $tsList = array_filter(array_map(static fn (array $r): int => strtotime((string) ($r['updated_at'] ?? '')) ?: 0, $posts));
+                if ($tsList !== []) {
+                    $maxPost = date('Y-m-d H:i:s', max($tsList));
+                }
             }
-        }
-        $maxHomeTs = max(strtotime($maxDemo) ?: time(), strtotime($maxPost) ?: time());
-        $maxHome = date('Y-m-d H:i:s', $maxHomeTs);
+            $maxHomeTs = max(strtotime($maxDemo) ?: time(), strtotime($maxPost) ?: time());
+            $maxHome = date('Y-m-d H:i:s', $maxHomeTs);
 
-        $siteName = Settings::get('site_name', 'SyncViet');
-        $ogImg = $base.'/assets/og-share.png';
+            $siteName = Settings::get('site_name', 'SyncViet');
+            $ogImg = $base.'/assets/og-share.png';
 
-        $items = [
-            [
-                'url' => $base.'/',
-                'updated_at' => $maxHome,
-                'type' => 'home',
-                'title' => $siteName.' — Thiết kế trang web & vận hành trọn gói',
-                'image' => $ogImg,
-            ],
-            [
-                'url' => $base.'/demo',
-                'updated_at' => $maxDemo,
-                'type' => 'demos',
-                'title' => 'Kho giao diện mẫu thực tế — '.$siteName,
-                'image' => $ogImg,
-            ],
-            [
-                'url' => $base.'/bai-viet',
-                'updated_at' => $maxPost,
-                'type' => 'blog',
-                'title' => 'Kiến thức thiết kế trang web — '.$siteName,
-                'image' => $ogImg,
-            ],
-            [
-                'url' => $base.'/about',
-                'updated_at' => $maxHome,
-                'type' => 'page',
-                'title' => 'Giới thiệu — '.$siteName,
-                'image' => $ogImg,
-            ],
-            [
-                'url' => $base.'/contact',
-                'updated_at' => $maxHome,
-                'type' => 'page',
-                'title' => 'Liên hệ — '.$siteName,
-                'image' => $ogImg,
-            ],
-            [
-                'url' => $base.'/terms',
-                'updated_at' => $maxHome,
-                'type' => 'page',
-                'title' => 'Điều khoản dịch vụ — '.$siteName,
-                'image' => $ogImg,
-            ],
-            [
-                'url' => $base.'/privacy',
-                'updated_at' => $maxHome,
-                'type' => 'page',
-                'title' => 'Chính sách bảo mật — '.$siteName,
-                'image' => $ogImg,
-            ],
-        ];
-
-        foreach ($demos as $d) {
-            Helpers::syncInstalledLiveDemo($d);
-            $media = Helpers::demoMedia($d);
-            $img = (string) ($media['og_img'] ?? '');
-            if ($img !== '' && ! str_starts_with($img, 'http')) {
-                $img = $base.$img;
-            }
-            $items[] = [
-                'url' => $base.'/demo/'.(string) $d['slug'],
-                'updated_at' => (string) ($d['updated_at'] ?: $now),
-                'type' => 'demo',
-                'title' => Helpers::vietnamizePublicText((string) ($d['title'] ?? '')),
-                'image' => $img !== '' ? $img : $ogImg,
+            $items = [
+                [
+                    'url' => $base.'/',
+                    'updated_at' => $maxHome,
+                    'type' => 'home',
+                    'title' => $siteName.' — Thiết kế trang web & vận hành trọn gói',
+                    'image' => $ogImg,
+                ],
+                [
+                    'url' => $base.'/demo',
+                    'updated_at' => $maxDemo,
+                    'type' => 'demos',
+                    'title' => 'Kho giao diện mẫu thực tế — '.$siteName,
+                    'image' => $ogImg,
+                ],
+                [
+                    'url' => $base.'/bai-viet',
+                    'updated_at' => $maxPost,
+                    'type' => 'blog',
+                    'title' => 'Kiến thức thiết kế trang web — '.$siteName,
+                    'image' => $ogImg,
+                ],
+                [
+                    'url' => $base.'/about',
+                    'updated_at' => $maxHome,
+                    'type' => 'page',
+                    'title' => 'Giới thiệu — '.$siteName,
+                    'image' => $ogImg,
+                ],
+                [
+                    'url' => $base.'/contact',
+                    'updated_at' => $maxHome,
+                    'type' => 'page',
+                    'title' => 'Liên hệ — '.$siteName,
+                    'image' => $ogImg,
+                ],
+                [
+                    'url' => $base.'/terms',
+                    'updated_at' => $maxHome,
+                    'type' => 'page',
+                    'title' => 'Điều khoản dịch vụ — '.$siteName,
+                    'image' => $ogImg,
+                ],
+                [
+                    'url' => $base.'/privacy',
+                    'updated_at' => $maxHome,
+                    'type' => 'page',
+                    'title' => 'Chính sách bảo mật — '.$siteName,
+                    'image' => $ogImg,
+                ],
             ];
-        }
 
-        foreach ($posts as $p) {
-            $img = trim((string) ($p['cover_url'] ?? ''));
-            if ($img !== '' && ! str_starts_with($img, 'http')) {
-                $img = $base.$img;
+            foreach ($demos as $d) {
+                $thumb = trim((string) ($d['thumbnail_url'] ?? ''));
+                $img = ($thumb !== '' && ! Helpers::isDefaultSeededThumb($thumb))
+                    ? (str_starts_with($thumb, 'http') ? $thumb : $base.$thumb)
+                    : $ogImg;
+                $items[] = [
+                    'url' => $base.'/demo/'.(string) $d['slug'],
+                    'updated_at' => (string) ($d['updated_at'] ?: $now),
+                    'type' => 'demo',
+                    'title' => Helpers::vietnamizePublicText((string) ($d['title'] ?? '')),
+                    'image' => $img,
+                ];
             }
-            $items[] = [
-                'url' => $base.'/bai-viet/'.(string) $p['slug'],
-                'updated_at' => (string) ($p['updated_at'] ?: $now),
-                'type' => 'post',
-                'title' => Helpers::vietnamizePublicText((string) ($p['title'] ?? '')),
-                'image' => $img !== '' ? $img : $ogImg,
-            ];
-        }
 
-        return $items;
+            foreach ($posts as $p) {
+                $img = trim((string) ($p['cover_url'] ?? ''));
+                if ($img !== '' && ! str_starts_with($img, 'http')) {
+                    $img = $base.$img;
+                }
+                $items[] = [
+                    'url' => $base.'/bai-viet/'.(string) $p['slug'],
+                    'updated_at' => (string) ($p['updated_at'] ?: $now),
+                    'type' => 'post',
+                    'title' => Helpers::vietnamizePublicText((string) ($p['title'] ?? '')),
+                    'image' => $img !== '' ? $img : $ogImg,
+                ];
+            }
+
+            return $items;
+        });
     }
 
     /**
@@ -772,6 +772,9 @@ final class Seo
 
         if ($task === 'publish' || $task === 'all') {
             $out['publish'] = self::publishScheduledPosts();
+            if (($out['publish']['published'] ?? 0) > 0) {
+                Performance::flushPublicCache();
+            }
         }
         if ($task === 'indexnow' || $task === 'all') {
             $items = array_map(
@@ -781,6 +784,7 @@ final class Seo
             $out['indexnow'] = self::submitIndexNow($items, $task === 'indexnow', 'cron');
         }
         if ($task === 'cleanup' || $task === 'all') {
+            $out['views_flushed'] = Performance::flushBufferedViews();
             $out['cleanup'] = self::cleanupMaintenance();
         }
         if ($task === 'audit') {
