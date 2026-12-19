@@ -1,10 +1,6 @@
-# Live demo sandboxes: static HTML/JS/CSS/TSX previews only.
-# Strictly forbid server-side script execution inside uploaded demos to isolate /admin and config.php.
-Options -Indexes -MultiViews -ExecCGI
-DirectoryIndex index.html index.htm
-<FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phar|pl|py|jsp|asp|sh|cgi)$">
-    Require all denied
-</FilesMatch>
+# Live demo packages: any stack (admin-uploaded, trusted projects only).
+Options -Indexes -MultiViews
+DirectoryIndex index.html index.htm index.php
 # Never expose secrets / databases / dumps over HTTP
 <FilesMatch "(^\.env.*|\.(sql|sqlite|sqlite3|db|log|bak|zip|lock|ini|md)|composer\.(json|lock))$">
     Require all denied
